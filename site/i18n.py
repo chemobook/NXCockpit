@@ -203,3 +203,20 @@ for _c, _v in {
  "zh": ("感谢 Phone Master", "巴统的这家维修店修好了我们的 Nintendo Switch。现在能用它做的一切，都要感谢他们。", "Phone Master（巴统）"),
 }.items():
     LANGS[_c]["thanks"] = _v
+
+# Cardputer: connect steps, screenshots caption, test status of the current firmware
+for _c, _v in {
+ "en": (["Turn the Cardputer on and choose the language (<b>1</b> English, <b>2</b> Russian).","Press <b>1</b> for home Wi-Fi (2.4 GHz), pick your network, type the password, press Enter.","Start <b>swmon</b> on the Switch. The Cardputer finds it by itself.","To change settings, open <b>S</b> › Pairing, then on the Switch hold <b>ZL+ZR</b> and press <b>−</b>."],
+        "Cardputer screens (from the simulator)", "All keys", "Firmware {v} has so far been tested only on a computer simulator, not yet on a real Cardputer and Switch."),
+ "ru": (["Включите Cardputer и выберите язык (<b>1</b> English, <b>2</b> Русский).","Нажмите <b>1</b> (домашний Wi-Fi 2,4 ГГц), выберите свою сеть, наберите пароль, Enter.","Запустите <b>swmon</b> на Switch. Cardputer найдёт приставку сам.","Чтобы менять настройки, откройте <b>S</b> › Сопряжение, затем на Switch зажмите <b>ZL+ZR</b> и нажмите <b>−</b>."],
+        "Экраны Cardputer (из имитатора)", "Все клавиши", "Прошивка {v} пока проверена только на имитаторе на компьютере, не на настоящих Cardputer и приставке."),
+ "es": (["Enciende el Cardputer y elige el idioma (<b>1</b> inglés, <b>2</b> ruso).","Pulsa <b>1</b> (Wi-Fi de casa, 2,4 GHz), elige tu red, escribe la contraseña y pulsa Enter.","Inicia <b>swmon</b> en la Switch. El Cardputer la encuentra solo.","Para cambiar ajustes, abre <b>S</b> › Pairing y en la Switch mantén <b>ZL+ZR</b> y pulsa <b>−</b>."],
+        "Pantallas del Cardputer (del simulador; interfaz en inglés o ruso)", "Todas las teclas", "El firmware {v} por ahora solo se ha probado en un simulador, todavía no en un Cardputer y una Switch reales."),
+ "de": (["Cardputer einschalten und Sprache wählen (<b>1</b> Englisch, <b>2</b> Russisch).","<b>1</b> drücken (Heim-WLAN, 2,4 GHz), Netz wählen, Passwort eingeben, Enter.","<b>swmon</b> auf der Switch starten. Der Cardputer findet sie selbst.","Für Änderungen <b>S</b> › Pairing öffnen, dann an der Switch <b>ZL+ZR</b> halten und <b>−</b> drücken."],
+        "Cardputer-Bildschirme (aus dem Simulator; Oberfläche auf Englisch oder Russisch)", "Alle Tasten", "Firmware {v} wurde bisher nur im Simulator getestet, noch nicht auf echtem Cardputer und echter Switch."),
+ "fr": (["Allumez le Cardputer et choisissez la langue (<b>1</b> anglais, <b>2</b> russe).","Appuyez sur <b>1</b> (Wi-Fi domestique, 2,4 GHz), choisissez votre réseau, tapez le mot de passe, Entrée.","Lancez <b>swmon</b> sur la Switch. Le Cardputer la trouve tout seul.","Pour modifier des réglages, ouvrez <b>S</b> › Pairing, puis sur la Switch maintenez <b>ZL+ZR</b> et appuyez sur <b>−</b>."],
+        "Écrans du Cardputer (depuis le simulateur ; interface en anglais ou en russe)", "Toutes les touches", "Le firmware {v} n'a pour l'instant été testé que sur simulateur, pas encore sur un vrai Cardputer et une vraie Switch."),
+ "zh": (["打开 Cardputer，选择语言（<b>1</b> 英语，<b>2</b> 俄语）。","按 <b>1</b>（家用 Wi-Fi，2.4 GHz），选择网络，输入密码，按回车。","在 Switch 上启动 <b>swmon</b>，Cardputer 会自动找到它。","如需修改设置，打开 <b>S</b> › Pairing，然后在 Switch 上按住 <b>ZL+ZR</b> 再按 <b>−</b>。"],
+        "Cardputer 屏幕（来自模拟器；界面为英语或俄语）", "全部按键", "固件 {v} 目前只在电脑模拟器上测试过，尚未在真实的 Cardputer 和 Switch 上测试。"),
+}.items():
+    LANGS[_c]["s3"], LANGS[_c]["shots"], LANGS[_c]["keys_link"], LANGS[_c]["fw_status"] = _v

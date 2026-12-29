@@ -13,7 +13,7 @@ h1{font-size:clamp(28px,6vw,42px);line-height:1.15;letter-spacing:-.02em;margin:
 h2{font-size:21px;margin:0 0 14px;letter-spacing:-.01em}
 .lead{font-size:18px;color:var(--mut);margin:0 0 24px}
 .btns{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}
-.btn{display:inline-block;border:1px solid var(--acc);background:var(--acc);color:var(--on);border-radius:10px;padding:10px 18px;font:600 15px/1.4 inherit;font-family:inherit;text-decoration:none;cursor:pointer}
+.btn{display:inline-block;border:1px solid var(--acc);background:var(--acc);color:var(--on);border-radius:10px;padding:10px 18px;font-family:inherit;font-size:15px;font-weight:600;line-height:1.4;text-decoration:none;cursor:pointer}
 .btn.alt{background:transparent;color:var(--acc)}
 section{padding:36px 0;border-top:1px solid var(--line)}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
@@ -32,3 +32,7 @@ details{border-bottom:1px solid var(--line);padding:10px 0}
 summary{cursor:pointer;font-weight:600}
 details p{margin:8px 0 0;color:var(--mut)}
 footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--mut);font-size:14px}
+figure.shots{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:28px 0 36px}
+.shots img{width:100%;height:auto;border-radius:8px;display:block;background:#0a1110}
+.shots figcaption{grid-column:1/-1;margin:0}
+@media (max-width:600px){figure.shots{grid-template-columns:1fr}}

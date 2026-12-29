@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Builds the static site into ../docs (GitHub Pages).  python3 site/build.py
-Firmware: put the merged ESP32-S3 image at docs/firmware/nxcockpit-cardputer.bin
-and its version in docs/firmware/version.txt, then rebuild: the install button appears."""
+The newest cardputer/release/nxcockpit-cardputer-adv-X.Y.Z.bin is published with a web installer.
+After the firmware has passed tests on real devices, set FW_TESTED to its version."""
 import json, html, re, shutil, zipfile
 from pathlib import Path
 from i18n import LANGS
@@ -12,9 +12,12 @@ BASE = "https://chemobook.github.io/NXCockpit/"
 GH = "https://github.com/chemobook/NXCockpit"
 BIN = "nxcockpit-cardputer.bin"
 CID = "atmosphere/contents/0100000000005357/"
-FW = OUT / "firmware" / BIN
-HAS_FW = FW.exists()
-VER = (OUT / "firmware/version.txt").read_text().strip() if HAS_FW else ""
+FW_TESTED = ""  # version confirmed on a real Cardputer and Switch
+_rel = sorted((ROOT / "cardputer/release").glob("nxcockpit-cardputer-adv-*.bin"),
+              key=lambda p: [int(x) for x in p.stem.split("-")[-1].split(".")])
+FW = _rel[-1] if _rel else None
+HAS_FW = FW is not None
+VER = FW.stem.split("-")[-1] if HAS_FW else ""
 
 def path(l): return "" if l == "en" else l + "/"
 def strip(s): return html.unescape(re.sub(r"<[^>]+>", "", s))
@@ -51,6 +54,8 @@ def page(l, t):
               f'<span slot="not-allowed" class="note warn">{t["nosupport"]}</span></esp-web-install-button>'
               f'<a class="btn alt" href="{up}firmware/{BIN}" download>{t["b_bin"]} · v{e(VER)}</a></div>'
               f'<p class="mut">{t["manual"].format(bin=BIN)}</p>')
+        if VER != FW_TESTED:
+            fw = f'<p class="note warn">{t["fw_status"].format(v=VER)}</p>' + fw
         script = f'<script type="module" src="{up}vendor/esp-web-tools/install-button.js"></script>'
     else:
         fw = f'<p class="note">{t["fw_wait"]}</p>'
@@ -87,6 +92,7 @@ def page(l, t):
 <h1>{t["h1"]}</h1>
 <p class="lead">{t["lead"]}</p>
 <div class="btns"><a class="btn" href="#cardputer">{t["b_fw"]}</a><a class="btn alt" href="#switch">{t["b_sw"]}</a></div>
+<figure class="shots">{"".join(f'<img src="{up}shots/{"ru" if l == "ru" else "en"}-{n}.png" width="480" height="270" alt="NXCockpit Cardputer: {n}">' for n in ("overview", "cpu", "cheats"))}<figcaption class="mut">{t["shots"]}</figcaption></figure>
 <section><h2>{t["h_what"]}</h2><div class="grid">{"".join(f'<div class="card"><h3>{a}</h3><p>{b}</p></div>' for a, b in t["what"])}</div></section>
 <section><h2>{t["h_need"]}</h2><ul>{items(t["need"])}</ul><p class="mut">{t["tested"]}</p></section>
 <section id="switch"><h2>{t["h_s1"]}</h2><ol>{items(t["s1"])}</ol>
@@ -100,7 +106,7 @@ def page(l, t):
          └─ toolbox.json</code></pre>
 <p class="mut">{t["s1_auto"]}</p></section>
 <section id="cardputer"><h2>{t["h_s2"]}</h2><ol>{items(t["s2"])}</ol>{fw}</section>
-<section><h2>{t["h_s3"]}</h2><ol>{items(t["s3"])}</ol></section>
+<section><h2>{t["h_s3"]}</h2><ol>{items(t["s3"])}</ol><p class="mut"><a href="{GH}/tree/main/cardputer#keys">{t["keys_link"]}</a></p></section>
 <section><h2>{t["h_safe"]}</h2><p class="note warn">{t["safe"]}</p></section>
 <section><h2>{t["h_faq"]}</h2>{"".join(f"<details><summary>{q}</summary><p>{a}</p></details>" for q, a in faq)}</section>
 <section><h2>{t["thanks"][0]}</h2><p>{t["thanks"][1]}</p><p><a href="https://phonemaster.ge/" rel="noopener">{t["thanks"][2]} →</a></p></section>
@@ -126,7 +132,10 @@ def main():
         for src, name in ((ROOT / "switch/release/exefs.nsp", "exefs.nsp"), (ROOT / "switch/toolbox.json", "toolbox.json")):
             i = zipfile.ZipInfo(CID + name, (2026, 1, 1, 0, 0, 0)); i.compress_type = zipfile.ZIP_DEFLATED; i.external_attr = 0o644 << 16
             z.writestr(i, src.read_bytes())
+    shutil.copytree(ROOT / "site/shots", OUT / "shots", dirs_exist_ok=True)
     if HAS_FW:
+        (OUT / "firmware").mkdir(exist_ok=True)
+        shutil.copy(FW, OUT / "firmware" / BIN)
         (OUT / "firmware/manifest.json").write_text(json.dumps({"name": "NXCockpit", "version": VER, "new_install_prompt_erase": True,
             "builds": [{"chipFamily": "ESP32-S3", "parts": [{"path": BIN, "offset": 0}]}]}, indent=1) + "\n")
     urls = "".join(f"<url><loc>{BASE}{path(c)}</loc>" + "".join(

@@ -36,6 +36,7 @@
 <h1>口袋里的 Switch 仪表盘</h1>
 <p class="lead">NXCockpit 把 M5Stack Cardputer ADV 变成改机 Nintendo Switch 的遥控器：通过你的 Wi-Fi 查看实时数据、调整 Horizon OC 频率、开关金手指。免费且开源。</p>
 <div class="btns"><a class="btn" href="#cardputer">安装到 Cardputer</a><a class="btn alt" href="#switch">下载 Switch 程序</a></div>
+<figure class="shots"><img src="../shots/en-overview.png" width="480" height="270" alt="NXCockpit Cardputer: overview"><img src="../shots/en-cpu.png" width="480" height="270" alt="NXCockpit Cardputer: cpu"><img src="../shots/en-cheats.png" width="480" height="270" alt="NXCockpit Cardputer: cheats"><figcaption class="mut">Cardputer 屏幕（来自模拟器；界面为英语或俄语）</figcaption></figure>
 <section><h2>功能</h2><div class="grid"><div class="card"><h3>实时数据</h3><p>CPU、GPU、内存频率，负载、电压、温度、风扇、电池和帧率。</p></div><div class="card"><h3>频率控制</h3><p>Horizon OC 游戏配置和临时频率，限制在内置范围内。</p></div><div class="card"><h3>金手指</h3><p>开关正在运行游戏的 Atmosphère 金手指。</p></div><div class="card"><h3>默认安全</h3><p>任何修改都需要配对，并在主机上按键确认。</p></div></div></section>
 <section><h2>需要准备</h2><ul><li>已运行 Atmosphère 和 Horizon OC 的 Switch</li><li>M5Stack Cardputer ADV 和一根 USB-C 数据线</li><li>两者连接同一个 Wi-Fi</li></ul><p class="mut">主机程序只在一台主机上测试过：Switch OLED，系统 23.5.0，Atmosphère 1.12.2，Horizon OC 2.6.1。显示帧率还需要 SaltyNX。</p></section>
 <section id="switch"><h2>1. Switch：把程序复制到 SD 卡</h2><ol><li>下载压缩包，解压到 SD 卡根目录。如有提示，选择合并文件夹。</li><li>插回卡，开机，打开 ovlSysmodules 插件。</li><li>启用 <b>swmon</b>，完成。</li></ol>
@@ -48,14 +49,14 @@
          ├─ exefs.nsp
          └─ toolbox.json</code></pre>
 <p class="mut">重启后它不会自动运行。稳定使用一周后，可在同一文件夹中新建空文件 <code>flags/boot2.flag</code> 以开机自启。</p></section>
-<section id="cardputer"><h2>2. Cardputer：安装固件</h2><ol><li>在电脑上用 Chrome 或 Edge 打开本页。</li><li>关闭 Cardputer，按住 <b>G0</b> 键，插入 USB 线，然后松开。</li><li>点击<b>安装</b>并选择端口。</li></ol><p class="note">Cardputer 固件仍在准备中，安装按钮稍后会出现在这里。</p></section>
-<section><h2>3. 连接</h2><ol><li>打开 Cardputer，选择你的 Wi-Fi。</li><li>它会自动寻找 Switch。</li><li>如需修改设置，发起配对，在主机上按住 <b>ZL+ZR</b> 再按 <b>−</b>。</li></ol></section>
+<section id="cardputer"><h2>2. Cardputer：安装固件</h2><ol><li>在电脑上用 Chrome 或 Edge 打开本页。</li><li>关闭 Cardputer，按住 <b>G0</b> 键，插入 USB 线，然后松开。</li><li>点击<b>安装</b>并选择端口。</li></ol><p class="note warn">固件 0.1.0 目前只在电脑模拟器上测试过，尚未在真实的 Cardputer 和 Switch 上测试。</p><div class="btns"><esp-web-install-button manifest="../firmware/manifest.json"><button class="btn" slot="activate">安装</button><span slot="unsupported" class="note warn">此浏览器无法刷写设备。请在电脑上使用 Chrome 或 Edge，或下载 .bin 文件。</span><span slot="not-allowed" class="note warn">此浏览器无法刷写设备。请在电脑上使用 Chrome 或 Edge，或下载 .bin 文件。</span></esp-web-install-button><a class="btn alt" href="../firmware/nxcockpit-cardputer.bin" download>下载固件 (.bin) · v0.1.0</a></div><p class="mut">不用浏览器：<code>esptool.py --chip esp32s3 write_flash 0x0 nxcockpit-cardputer.bin</code></p></section>
+<section><h2>3. 连接</h2><ol><li>打开 Cardputer，选择语言（<b>1</b> 英语，<b>2</b> 俄语）。</li><li>按 <b>1</b>（家用 Wi-Fi，2.4 GHz），选择网络，输入密码，按回车。</li><li>在 Switch 上启动 <b>swmon</b>，Cardputer 会自动找到它。</li><li>如需修改设置，打开 <b>S</b> › Pairing，然后在 Switch 上按住 <b>ZL+ZR</b> 再按 <b>−</b>。</li></ol><p class="mut"><a href="https://github.com/chemobook/NXCockpit/tree/main/cardputer#keys">全部按键</a></p></section>
 <section><h2>超频之前</h2><p class="note warn">超频可能导致死机、过热和数据丢失。请备份 SD 卡和 NAND，风险自负。连接使用未加密的 HTTP，请只在可信网络中使用。</p></section>
 <section><h2>常见问题</h2><details><summary>如何卸载？</summary><p>删除 SD 卡上的 <code>/atmosphere/contents/0100000000005357/</code>，需要的话再删除 <code>/config/swmon/</code>。</p></details><details><summary>没有 Cardputer 能用吗？</summary><p><a href="https://github.com/chemobook/NXCockpit/tree/main/web">web 文件夹</a>里还有浏览器页面，目前只在模拟器上测试过。</p></details><details><summary>它会给 Switch 破解吗？</summary><p>不会。需要主机已经运行 Atmosphère。</p></details><details><summary>免费吗？</summary><p>是的，代码以 GPL-2.0 开源。</p></details></section>
 <section><h2>感谢 Phone Master</h2><p>巴统的这家维修店修好了我们的 Nintendo Switch。现在能用它做的一切，都要感谢他们。</p><p><a href="https://phonemaster.ge/" rel="noopener">Phone Master（巴统） →</a></p></section>
 </main>
 <footer><div class="w"><p><a href="https://github.com/chemobook/NXCockpit">GitHub 源代码</a> · GPL-2.0</p><p>本项目与 Nintendo、M5Stack 无关联，未获其认可。</p></div></footer>
 <script>document.getElementById('lang').onchange=function(){var c=this.value;try{localStorage.setItem('lang',c)}catch(e){}location.href='../'+(c==='en'?'':c+'/')||'./'}</script>
-
+<script type="module" src="../vendor/esp-web-tools/install-button.js"></script>
 </body>
 </html>
