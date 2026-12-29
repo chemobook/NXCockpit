@@ -34,7 +34,7 @@ NXCockpit состоит из программы на приставке и кл
 
 ### Установка
 
-1. Скачайте `exefs.nsp` со страницы Releases или соберите сами (ниже).
+1. Скачайте [`switch/release/exefs.nsp`](switch/release/exefs.nsp) или соберите сами (ниже).
 2. Положите на SD-карту:
    - `/atmosphere/contents/0100000000005357/exefs.nsp`
    - `/atmosphere/contents/0100000000005357/toolbox.json` (из папки [`switch/`](switch/))
@@ -69,7 +69,7 @@ NXCockpit is a program on the console plus clients that talk to it over a small 
 
 > **Warning.** Overclocking can cause crashes, overheating and data loss. Use at your own risk and back up your SD card and NAND.
 
-**Install:** put `exefs.nsp` (from Releases) and `switch/toolbox.json` into `/atmosphere/contents/0100000000005357/`, then start **swmon** from ovlSysmodules. Check `http://switchmon.local:8765/api/v1/info`.
+**Install:** put [`exefs.nsp`](switch/release/exefs.nsp) and `switch/toolbox.json` into `/atmosphere/contents/0100000000005357/`, then start **swmon** from ovlSysmodules. Check `http://switchmon.local:8765/api/v1/info`.
 
 **Security:** anyone on your network can read; changes require pairing confirmed with buttons on the console (hold ZL+ZR, press −). Plain HTTP, so use trusted networks only. A button press approves the latest pairing request.
 

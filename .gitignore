@@ -8,3 +8,4 @@ __pycache__/
 swmon-host
 sdroot/
 .DS_Store
+!switch/release/*.nsp
