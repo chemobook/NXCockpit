@@ -15,6 +15,7 @@ const uint32_t kUnitColor[3] = {CPU, GPU, RAM};
 
 struct Font { lgfx::PointerWrapper data; lgfx::VLWfont f; void load(const uint8_t* p, size_t n) { data.set(p, n); f.loadFont(&data); } };
 Font fS, fM, fB, fT, fXL;
+int levels(int p);
 
 enum Page { OVER, PCPU, PGPU, PRAM, PTEMP, PPOWER, PPROFILE, PCHEATS, PSET, PAGES };
 enum Screen { MAIN, LANG, MODE, SCAN, TEXT, APINFO, PAIRING, CONFIRM, HELP, ABOUT };
@@ -24,7 +25,7 @@ Platform* P;
 Settings cfg;
 Shared sh;
 Screen screen = MAIN, confirmBack = MAIN;
-int page = OVER, level = 0, cursor = 0, window = 0, pending[3] = {0, 0, 0};
+int page = OVER, level = 0, cursor = 0, cursorHelp = 0, window = 0, pending[3] = {0, 0, 0};
 bool paused = false, wizard = false;
 std::string textTitle, textValue, confirmText, toast;
 bool textSecret = false;
@@ -50,7 +51,7 @@ const char* pageName(int p) {
         case PCPU: return tr("CPU", "ЦП");
         case PGPU: return tr("GPU", "ГП");
         case PRAM: return tr("RAM", "ОЗУ");
-        case PTEMP: return tr("Temp / Fan", "Темп / Вент");
+        case PTEMP: return tr("Temp", "Темп");
         case PPOWER: return tr("Power", "Питание");
         case PPROFILE: return tr("Profile", "Профиль");
         case PCHEATS: return tr("Cheats", "Читы");
@@ -91,7 +92,7 @@ void startPair() {
 
 bool canChange() {
     if (sh.conn != Conn::Online) { say(tr("Not connected", "Нет связи"), BAD); return false; }
-    if (!sh.paired) { ask(tr("Pair with the Switch first?", "Сначала сопрячь со Switch?"), startPair); return false; }
+    if (!sh.paired) { ask(tr("Connected, view only. To change settings, pair once. Start now?", "Подключено только для просмотра. Чтобы менять, нужно сопряжение. Начать?"), startPair); return false; }
     return true;
 }
 
@@ -196,6 +197,9 @@ void openSetting(int i) {
 }
 
 // ---------------------------------------------------------------- drawing helpers
+// Sizes are picked for the real 1.14" screen: nothing under 13 px, one topic per screen, the rest below (↓).
+constexpr int TOP = 20;  // height of the top bar
+
 void text(M5Canvas& c, Font& f, int x, int y, const std::string& s, uint32_t color, textdatum_t d = textdatum_t::top_left) {
     c.setFont(&f.f);
     c.setTextColor(color);
@@ -217,7 +221,7 @@ int wrap(M5Canvas& c, Font& f, int x, int y, int w, const std::string& s, uint32
     std::string line, word;
     auto flush = [&] {
         text(c, f, center ? x + w / 2 : x, y, line, color, center ? textdatum_t::top_center : textdatum_t::top_left);
-        y += 13;
+        y += 17;
         line.clear();
     };
     for (size_t i = 0; i <= s.size(); i++) {
@@ -241,12 +245,12 @@ std::string dec(float v, const char* unit = "") {
 }
 std::string deg(float v) { return v <= -100 ? "—" : std::to_string((int)lroundf(v)) + "°"; }
 
-void graph(M5Canvas& c, int x, int y, int w, int h, int series, float lo, float hi, uint32_t color, const std::string& label, const std::string& value) {
-    c.fillRoundRect(x, y, w, h, 3, PANEL);
-    text(c, fS, x + 5, y + 3, label, T2);
-    text(c, fB, x + w - 5, y + 2, value, T1, textdatum_t::top_right);
-    int gx = x + 4, gw = w - 8, gy = y + 15, gh = h - 19;
-    for (int i = 0; i <= 2; i++) c.drawFastHLine(gx, gy + gh * i / 2, gw, GRID);
+void graph(M5Canvas& c, int y, int h, int series, float lo, float hi, uint32_t color, const std::string& label, const std::string& value) {
+    c.fillRoundRect(3, y, 230, h, 4, PANEL);
+    text(c, fS, 9, y + 2, label, T2);
+    text(c, fB, 227, y + 1, value, T1, textdatum_t::top_right);
+    int gx = 8, gw = 220, gy = y + 19, gh = h - 23;
+    for (int i = 0; i <= 1; i++) c.drawFastHLine(gx, gy + gh * i, gw, GRID);
     int span = window == 0 ? 60 : window == 1 ? 120 : HIST;
     int n = std::min(histLen, span), px = -1, py = 0;
     for (int i = 0; i < n; i++) {
@@ -254,57 +258,68 @@ void graph(M5Canvas& c, int x, int y, int w, int h, int series, float lo, float 
         if (v <= -100) { px = -1; continue; }
         int cx = gx + gw - 1 - (n - 1 - i) * (gw - 1) / (span - 1);
         int cy = gy + gh - (int)(std::max(0.0f, std::min(1.0f, (v - lo) / (hi - lo))) * gh);
-        if (px >= 0) c.drawLine(px, py, cx, cy, color); else c.drawPixel(cx, cy, color);
+        if (px >= 0) { c.drawLine(px, py, cx, cy, color); c.drawLine(px, py + 1, cx, cy + 1, color); } else c.drawPixel(cx, cy, color);
         px = cx; py = cy;
     }
 }
 
-void tile(M5Canvas& c, int x, int y, int w, int h, uint32_t color, const std::string& label, const std::string& value, const std::string& sub) {
-    c.fillRoundRect(x, y, w, h, 3, PANEL);
-    c.fillSmoothCircle(x + 7, y + 8, 2, color);
-    text(c, fS, x + 12, y + 3, label, T2);
-    text(c, fT, x + 6, y + 15, value, T1);
-    text(c, fS, x + w - 5, y + h - 13, sub, T2, textdatum_t::top_right);
+// A large card: label on top, one big value.
+void tile(M5Canvas& c, int x, int y, int w, int h, uint32_t color, const std::string& label, const std::string& value) {
+    c.fillRoundRect(x, y, w, h, 4, PANEL);
+    c.fillRect(x, y + 4, 3, h - 8, color);
+    text(c, fS, x + 8, y + 3, cut(c, fS, label, w - 10), T2);
+    Font& f = width(c, fXL, value) <= w - 12 ? fXL : fT;
+    text(c, f, x + 8, y + h - 2, value, T1, textdatum_t::bottom_left);
+}
+void tileAt(M5Canvas& c, int i, uint32_t color, const std::string& label, const std::string& value) {
+    tile(c, 3 + (i % 2) * 116, TOP + 2 + (i / 2) * 57, 114, 55, color, label, value);
+}
+
+void row(M5Canvas& c, int y, const std::string& label, const std::string& value, uint32_t color) {
+    c.fillRoundRect(3, y, 230, 35, 4, PANEL);
+    c.fillRect(3, y + 4, 3, 27, color);
+    text(c, fM, 12, y + 9, label, T2);
+    text(c, fT, 226, y + 6, value, T1, textdatum_t::top_right);
 }
 
 void list(M5Canvas& c, int y0, int rows, const std::vector<std::pair<std::string, std::string>>& items) {
     int top = std::max(0, std::min(cursor - rows / 2, (int)items.size() - rows));
     for (int i = top; i < (int)items.size() && i < top + rows; i++) {
-        int y = y0 + (i - top) * 14;
-        if (i == cursor) { c.fillRoundRect(3, y, 231, 14, 3, SEL); c.fillRect(3, y, 2, 14, CPU); }
-        int rw = width(c, fS, items[i].second);
-        text(c, fM, 9, y + 1, cut(c, fM, items[i].first, 218 - rw), i == cursor ? T1 : T2);
-        text(c, fS, 229, y + 2, items[i].second, i == cursor ? T1 : T3, textdatum_t::top_right);
+        int y = y0 + (i - top) * 19;
+        if (i == cursor) { c.fillRoundRect(3, y, 231, 19, 4, SEL); c.fillRect(3, y, 3, 19, CPU); }
+        std::string right = cut(c, fS, items[i].second, 110);
+        int rw = width(c, fS, right);
+        text(c, fM, 10, y + 1, cut(c, fM, items[i].first, 212 - rw), i == cursor ? T1 : T2);
+        text(c, fS, 229, y + 2, right, i == cursor ? T1 : T3, textdatum_t::top_right);
     }
-    if ((int)items.size() > rows) c.fillRect(236, y0 + top * (rows * 14) / items.size(), 2, rows * rows * 14 / items.size(), T3);
+    if ((int)items.size() > rows) c.fillRect(236, y0 + top * (rows * 19) / items.size(), 3, rows * rows * 19 / items.size(), T3);
 }
 
-void statusBar(M5Canvas& c) {
-    c.fillRect(0, 0, 240, 13, BAR);
+int levels(int p) { return p == OVER ? 3 : p == PTEMP || p == PPOWER ? 2 : p >= PCPU && p <= PRAM ? 1 : 0; }
+
+// Top bar: signal, link state, page name, console mode, Cardputer battery.
+void topBar(M5Canvas& c) {
+    c.fillRect(0, 0, 240, TOP, BAR);
     int bars = !P->wifiUp() ? 0 : cfg.apMode ? 4 : P->rssi() > -55 ? 4 : P->rssi() > -65 ? 3 : P->rssi() > -75 ? 2 : 1;
-    for (int i = 0; i < 4; i++) c.fillRect(3 + i * 3, 9 - i * 2, 2, 2 + i * 2, i < bars ? T1 : T3);
-    text(c, fS, 17, 1, cfg.apMode ? "AP" : "Wi-Fi", T2);
+    for (int i = 0; i < 4; i++) c.fillRect(3 + i * 4, 13 - i * 3, 3, 3 + i * 3, i < bars ? T1 : T3);
     bool on = sh.conn == Conn::Online;
-    c.fillSmoothCircle(48, 6, 2, on ? OK : BAD);
-    std::string who = on ? sh.name : sh.conn == Conn::Searching ? tr("Searching…", "Поиск…") : tr("No network", "Нет сети");
-    text(c, fB, 54, 0, cut(c, fB, who, on ? 205 - 58 - width(c, fS, modeName(sh.live.mode)) : 150), T1);
-    if (on) text(c, fS, 205, 1, modeName(sh.live.mode), T2, textdatum_t::top_right);
+    c.fillSmoothCircle(25, 10, 3, on ? OK : BAD);
+    text(c, fB, 111, 2, std::string("‹ ") + pageName(page) + " ›", T1, textdatum_t::top_center);
+    if (on) {
+        const std::string& m = sh.live.mode;
+        text(c, fS, 208, 3, m == "docked" ? tr("Dock", "Док") : m == "handheld" ? tr("Hand", "Порт") : tr("Chrg", "Зар"), T2, textdatum_t::top_right);
+    }
     int b = P->battery();
-    c.drawRect(212, 3, 22, 8, T2);
-    c.fillRect(234, 5, 2, 4, T2);
-    if (b >= 0) c.fillRect(214, 5, 18 * std::min(b, 100) / 100, 4, b < 20 ? BAD : OK);
+    c.drawRect(213, 6, 22, 9, T2);
+    c.fillRect(235, 8, 2, 5, T2);
+    if (b >= 0) c.fillRect(215, 8, 18 * std::min(b, 100) / 100, 5, b < 20 ? BAD : OK);
 }
 
-void footer(M5Canvas& c, const std::string& s) {
-    c.fillRect(0, 123, 240, 12, BAR);
-    text(c, fS, 120, 123, s, T2, textdatum_t::top_center);
-}
-
-void title(M5Canvas& c) {
-    text(c, fB, 120, 13, pageName(page), T1, textdatum_t::top_center);
-    text(c, fS, 3, 14, std::string("‹ ") + pageName((page + PAGES - 1) % PAGES), T3);
-    text(c, fS, 237, 14, std::string(pageName((page + 1) % PAGES)) + " ›", T3, textdatum_t::top_right);
-    for (int i = 0; i < PAGES; i++) c.fillRect(120 - PAGES * 4 + i * 8 + 2, 27, 4, 2, i == page ? T1 : GRID);
+// Dots on the right edge: how many screens there are below this one.
+void scrollDots(M5Canvas& c) {
+    int n = levels(page) + 1;
+    if (n < 2) return;
+    for (int i = 0; i < n; i++) c.fillSmoothCircle(237, 77 - n * 5 + i * 10, 2, i == level ? T1 : T3);
 }
 
 // swmon's power figure comes from the battery fuel gauge: it is the flow into (+) or out of (-) the
@@ -321,139 +336,126 @@ void unitPage(M5Canvas& c, int unit) {
     const Unit& u = unit == 0 ? sh.live.cpu : unit == 1 ? sh.live.gpu : sh.live.ram;
     uint32_t color = kUnitColor[unit];
     if (level == 1) {
-        graph(c, 3, 31, 234, 44, unit, 0, 100, color, tr("load", "загрузка"), num((int)lroundf(u.load), "%"));
-        int series = H_TEMP;
-        graph(c, 3, 77, 234, 44, series, 20, 90, TEMP, tr("SoC temperature", "температура SoC"), deg(sh.live.tSoc));
-        footer(c, tr("↑ back  [ ] time  P pause", "↑ назад  [ ] время  P пауза"));
+        graph(c, 22, 55, unit, 0, 100, color, tr("Load", "Загрузка"), num((int)lroundf(u.load), "%"));
+        graph(c, 79, 55, H_TEMP, 20, 90, TEMP, tr("SoC temperature", "Температура SoC"), deg(sh.live.tSoc));
         return;
     }
-    c.fillRoundRect(3, 31, 115, 52, 3, PANEL);
-    c.fillRect(3, 31, 3, 52, color);
-    text(c, fS, 11, 33, tr("clock, MHz", "частота, МГц"), T2);
-    text(c, fXL, 11, 45, num(u.mhz), T1);
-    text(c, fS, 11, 70, u.overrideMhz ? tr("manual, until reboot", "вручную, до перезагр.") : tr("by profile", "по профилю"), u.overrideMhz ? PWR : T3);
-    c.fillRoundRect(122, 31, 115, 52, 3, PANEL);
-    text(c, fS, 129, 33, tr("load", "загрузка"), T2);
-    text(c, fT, 231, 31, num((int)lroundf(u.load), "%"), T1, textdatum_t::top_right);
-    if (unit == 2) {
-        std::string used = sh.live.ramUsed < 0 ? "—" : dec(sh.live.ramUsed / 1024.0f) + " / " + dec(sh.live.ramTotal / 1024.0f, " GB");
-        text(c, fS, 129, 50, tr("used ", "занято ") + used, T2);
-        text(c, fS, 129, 66, "VDD2 " + num(sh.live.vdd2, " mV"), T2);
-    } else {
-        text(c, fS, 129, 50, tr("voltage", "напряжение"), T2);
-        text(c, fT, 129, 62, num(u.mv, " mV"), T1);
-    }
-    c.fillRoundRect(3, 86, 234, 35, 3, pending[unit] ? SEL : PANEL);
-    text(c, fS, 9, 89, tr("new clock", "новая частота"), T2);
-    text(c, fT, 120, 99, "−  " + std::to_string(pending[unit] ? pending[unit] : u.mhz) + "  +", pending[unit] ? T1 : T3, textdatum_t::top_center);
-    if (pending[unit]) text(c, fS, 231, 89, tr("Enter apply", "Enter применить"), OK, textdatum_t::top_right);
-    footer(c, tr("−+ clock  W to profile  X reset  ↓", "−+ частота  W в профиль  X сброс  ↓"));
+    c.fillRoundRect(3, 22, 126, 64, 4, PANEL);
+    c.fillRect(3, 26, 3, 56, color);
+    text(c, fS, 11, 24, u.overrideMhz ? tr("MHz, manual", "МГц, вручную") : tr("MHz", "МГц"), u.overrideMhz ? PWR : T2);
+    text(c, fXL, 11, 84, num(u.mhz), T1, textdatum_t::bottom_left);
+    c.fillRoundRect(132, 22, 101, 64, 4, PANEL);
+    text(c, fS, 139, 24, tr("load", "загрузка"), T2);
+    text(c, fT, 139, 38, num((int)lroundf(u.load), "%"), T1);
+    std::string extra = unit == 2 ? (sh.live.ramUsed < 0 ? "—" : dec(sh.live.ramUsed / 1024.0f, " GB")) : num(u.mv, " mV");
+    text(c, fM, 139, 66, extra, T2);
+    c.fillRoundRect(3, 89, 230, 44, 4, pending[unit] ? SEL : PANEL);
+    text(c, fT, 120, 90, "−   " + std::to_string(pending[unit] ? pending[unit] : u.mhz) + "   +", pending[unit] ? T1 : T3, textdatum_t::top_center);
+    text(c, fS, 120, 115, !sh.paired ? tr("view only: not paired (S)", "только просмотр: нет пары (S)") : pending[unit] ? tr("Enter apply · W profile", "Enter да · W в профиль") : tr("keys − =  change clock", "клавиши − =  частота"), !sh.paired ? PWR : pending[unit] ? OK : T3, textdatum_t::top_center);
 }
 
 void pages(M5Canvas& c) {
     const Live& v = sh.live;
-    title(c);
     if (sh.conn != Conn::Online && page != PSET) {
-        const char* a = !P->wifiUp() ? tr("Waiting for Wi-Fi…", "Жду Wi-Fi…") : tr("Looking for the Switch…", "Ищу Switch…");
-        text(c, fT, 120, 40, a, T1, textdatum_t::top_center);
+        const char* a = !P->wifiUp() ? tr("Waiting for Wi-Fi…", "Жду Wi-Fi…") : tr("Looking for Switch…", "Ищу Switch…");
+        text(c, fT, 120, 30, a, T1, textdatum_t::top_center);
         std::string net = cfg.apMode ? tr("Connect the Switch to ", "Подключи Switch к сети ") + P->apName() : tr("Network: ", "Сеть: ") + (cfg.ssid.empty() ? tr("not set", "не выбрана") : cfg.ssid);
-        int y = wrap(c, fS, 10, 64, 220, net, T2, true);
-        wrap(c, fS, 10, y + 4, 220, tr("swmon must be running on the Switch (ovlSysmodules).", "На Switch должен быть запущен swmon (ovlSysmodules)."), T3, true);
-        footer(c, tr("S settings  H help", "S настройки  H помощь"));
+        int y = wrap(c, fM, 6, 58, 228, net, T2, true);
+        wrap(c, fS, 6, y + 4, 228, tr("Start swmon on the Switch. S: settings", "Запусти swmon на Switch. S — настройки"), T3, true);
         return;
     }
+    scrollDots(c);
     switch (page) {
         case OVER:
-            if (level == 1) {
-                graph(c, 3, 31, 116, 44, H_CPU, 0, 100, CPU, tr("CPU", "ЦП"), num((int)lroundf(v.cpu.load), "%"));
-                graph(c, 121, 31, 116, 44, H_GPU, 0, 100, GPU, tr("GPU", "ГП"), num((int)lroundf(v.gpu.load), "%"));
-                graph(c, 3, 77, 234, 44, H_TEMP, 20, 90, TEMP, "SoC", deg(v.tSoc));
-                footer(c, tr("↑ back  [ ] time  P pause", "↑ назад  [ ] время  P пауза"));
-                return;
+            if (level == 0) {
+                tileAt(c, 0, CPU, tr("CPU MHz", "ЦП МГц"), num(v.cpu.mhz));
+                tileAt(c, 1, GPU, tr("GPU MHz", "ГП МГц"), num(v.gpu.mhz));
+                tileAt(c, 2, RAM, tr("RAM MHz", "ОЗУ МГц"), num(v.ram.mhz));
+                tileAt(c, 3, TEMP, "SoC", deg(v.tSoc));
+            } else if (level == 1) {
+                tileAt(c, 0, FAN, tr("Fan", "Вентилятор"), num(v.fan, "%"));
+                tileAt(c, 1, PWR, onBattery() ? tr("Draw, W", "Расход, Вт") : tr("To battery, W", "В батарею, Вт"), v.hasPower ? (onBattery() ? dec(fabsf(v.powerW)) : dec(v.powerW)) : "—");
+                tileAt(c, 2, OK, tr("Battery", "Батарея"), num((int)lroundf(v.batPct), "%"));
+                tileAt(c, 3, T2, "FPS", num(v.fps));
+            } else if (level == 2) {
+                graph(c, 22, 55, H_CPU, 0, 100, CPU, tr("CPU load", "Загрузка ЦП"), num((int)lroundf(v.cpu.load), "%"));
+                graph(c, 79, 55, H_GPU, 0, 100, GPU, tr("GPU load", "Загрузка ГП"), num((int)lroundf(v.gpu.load), "%"));
+            } else {
+                graph(c, 22, 55, H_RAM, 0, 100, RAM, tr("RAM load", "Загрузка ОЗУ"), num((int)lroundf(v.ram.load), "%"));
+                graph(c, 79, 55, H_TEMP, 20, 90, TEMP, tr("SoC temperature", "Температура SoC"), deg(v.tSoc));
             }
-            tile(c, 3, 31, 76, 44, CPU, tr("CPU", "ЦП"), num(v.cpu.mhz), num((int)lroundf(v.cpu.load), "%"));
-            tile(c, 82, 31, 76, 44, GPU, tr("GPU", "ГП"), num(v.gpu.mhz), num((int)lroundf(v.gpu.load), "%"));
-            tile(c, 161, 31, 76, 44, RAM, tr("RAM", "ОЗУ"), num(v.ram.mhz), v.ramUsed < 0 ? "" : dec(v.ramUsed / 1024.0f, " GB"));
-            tile(c, 3, 77, 76, 44, TEMP, "SoC", deg(v.tSoc), v.fps < 0 ? "" : std::to_string(v.fps) + " FPS");
-            tile(c, 82, 77, 76, 44, FAN, tr("Fan", "Вент"), num(v.fan, "%"), "");
-            tile(c, 161, 77, 76, 44, PWR, onBattery() ? tr("Draw", "Расход") : tr("To batt.", "В акб"), flow(v.powerW), num((int)lroundf(v.batPct), "%"));
-            footer(c, tr("‹› pages  ↓ graphs  H help", "‹› карточки  ↓ графики  H помощь"));
             return;
         case PCPU: unitPage(c, 0); return;
         case PGPU: unitPage(c, 1); return;
         case PRAM: unitPage(c, 2); return;
         case PTEMP:
-            if (level == 1) {
-                graph(c, 3, 31, 234, 44, H_TEMP, 20, 90, TEMP, "SoC", deg(v.tSoc));
-                graph(c, 3, 77, 234, 44, H_FAN, 0, 100, FAN, tr("fan", "вентилятор"), num(v.fan, "%"));
-                footer(c, tr("↑ back  [ ] time  P pause", "↑ назад  [ ] время  P пауза"));
-                return;
+            if (level == 0) {
+                tile(c, 3, 26, 114, 80, TEMP, "SoC", deg(v.tSoc));
+                tile(c, 119, 26, 114, 80, FAN, tr("Fan", "Вентилятор"), num(v.fan, "%"));
+                text(c, fS, 118, 114, tr("↓ board, skin, battery", "↓ плата, корпус, батарея"), T3, textdatum_t::top_center);
+            } else if (level == 1) {
+                row(c, 23, tr("Board", "Плата"), deg(v.tPcb), TEMP);
+                row(c, 61, tr("Skin", "Корпус"), deg(v.tSkin), TEMP);
+                row(c, 99, tr("Battery", "Батарея"), deg(v.tBat), TEMP);
+            } else {
+                graph(c, 22, 55, H_TEMP, 20, 90, TEMP, "SoC", deg(v.tSoc));
+                graph(c, 79, 55, H_FAN, 0, 100, FAN, tr("Fan", "Вентилятор"), num(v.fan, "%"));
             }
-            tile(c, 3, 31, 115, 44, TEMP, "SoC", deg(v.tSoc), "");
-            tile(c, 122, 31, 115, 44, FAN, tr("Fan", "Вентилятор"), num(v.fan, "%"), "");
-            tile(c, 3, 77, 76, 44, TEMP, tr("Board", "Плата"), deg(v.tPcb), "");
-            tile(c, 82, 77, 76, 44, TEMP, tr("Skin", "Корпус"), deg(v.tSkin), "");
-            tile(c, 161, 77, 76, 44, TEMP, tr("Battery", "Батарея"), deg(v.tBat), "");
-            footer(c, tr("‹› pages  ↓ graphs", "‹› карточки  ↓ графики"));
             return;
         case PPOWER:
-            if (level == 1) {
-                graph(c, 3, 31, 234, 90, H_POWER, 0, 20, PWR, onBattery() ? tr("console draw, W", "расход консоли, Вт") : tr("battery flow, W", "ток батареи, Вт"), flow(v.powerW));
-                footer(c, tr("↑ back  [ ] time  P pause", "↑ назад  [ ] время  P пауза"));
-                return;
+            if (level == 0) {
+                row(c, 23, onBattery() ? tr("Console draw", "Расход консоли") : tr("Into battery", "В батарею"), flow(v.powerW), PWR);
+                row(c, 61, tr("Battery", "Батарея"), num((int)lroundf(v.batPct), "%"), OK);
+                wrap(c, fS, 6, 99, 228, onBattery() ? tr("All the console takes, from the battery", "Всё, что берёт консоль из батареи") : tr("On a charger the console draw is not measured", "От зарядки расход консоли не измеряется"), T3, true);
+            } else if (level == 1) {
+                row(c, 23, tr("Average", "Среднее"), flow(v.powerAvgW), PWR);
+                row(c, 61, tr("Voltage", "Напряжение"), num(v.batMv, " mV"), OK);
+            } else {
+                graph(c, 22, 110, H_POWER, 0, 20, PWR, onBattery() ? tr("Draw, 0–20 W", "Расход, 0–20 Вт") : tr("Battery flow", "Ток батареи"), flow(v.powerW));
             }
-            tile(c, 3, 31, 115, 44, PWR, onBattery() ? tr("Console draw", "Расход консоли") : tr("Into battery", "В батарею"), flow(v.powerW), "");
-            tile(c, 122, 31, 115, 44, PWR, tr("Average", "Среднее"), flow(v.powerAvgW), "");
-            tile(c, 3, 77, 115, 44, OK, tr("Battery", "Батарея"), num((int)lroundf(v.batPct), "%"), "");
-            tile(c, 122, 77, 115, 44, OK, tr("Voltage", "Напряжение"), num(v.batMv, " mV"), "");
-            footer(c, onBattery() ? tr("‹› pages  ↓ graph", "‹› карточки  ↓ график") : tr("On charger the console draw is not measured", "От зарядки расход консоли не измеряется"));
             return;
         case PPROFILE: {
-            std::string who = v.tid.empty() ? tr("global profile", "общий профиль") : tr("game ", "игра ") + v.tid;
-            text(c, fS, 120, 30, who, T2, textdatum_t::top_center);
-            text(c, fS, 122, 43, tr("CPU", "ЦП"), CPU, textdatum_t::top_right);
-            text(c, fS, 176, 43, tr("GPU", "ГП"), GPU, textdatum_t::top_right);
-            text(c, fS, 230, 43, tr("RAM", "ОЗУ"), RAM, textdatum_t::top_right);
+            text(c, fS, 8, 23, v.tid.empty() ? tr("global", "общий") : tr("this game", "эта игра"), T3);
+            text(c, fS, 135, 23, tr("CPU", "ЦП"), CPU, textdatum_t::top_right);
+            text(c, fS, 184, 23, tr("GPU", "ГП"), GPU, textdatum_t::top_right);
+            text(c, fS, 232, 23, tr("RAM", "ОЗУ"), RAM, textdatum_t::top_right);
+            const char* names[4] = {tr("Handheld", "Портатив"), "USB", tr("Charger", "Зарядка"), tr("Dock", "Док")};
             for (int m = 0; m < 4; m++) {
-                int y = 56 + m * 14;
+                int y = 41 + m * 19;
                 bool cur = v.mode == kModes[m];
-                if (cur) c.fillRoundRect(3, y - 1, 234, 14, 3, SEL);
-                text(c, fM, 9, y, modeName(kModes[m]), cur ? T1 : T2);
+                if (cur) c.fillRoundRect(3, y - 1, 234, 19, 4, SEL);
+                text(c, fM, 8, y, names[m], cur ? T1 : T2);
                 for (int k = 0; k < 3; k++)
-                    text(c, fM, 122 + k * 54, y, sh.profileOk && sh.profile[m][k] ? std::to_string(sh.profile[m][k]) : "·", cur ? T1 : T2, textdatum_t::top_right);
+                    text(c, fM, 135 + k * 49 - (k == 2 ? 1 : 0), y, sh.profileOk && sh.profile[m][k] ? std::to_string(sh.profile[m][k]) : "·", cur ? T1 : T2, textdatum_t::top_right);
             }
-            text(c, fS, 120, 111, tr("· = not set. Edit on CPU/GPU/RAM, key W", "· = не задано. Менять: ЦП/ГП/ОЗУ, W"), T3, textdatum_t::top_center);
-            footer(c, tr("X reset manual clocks", "X сбросить ручные частоты"));
+            text(c, fS, 120, 119, tr("X: remove manual clocks", "X — снять ручные частоты"), T3, textdatum_t::top_center);
             return;
         }
         case PCHEATS: {
-            if (v.tid.empty()) text(c, fM, 120, 60, tr("Start a game on the Switch", "Запусти игру на Switch"), T2, textdatum_t::top_center);
-            else if (!sh.cheatsOk) text(c, fM, 120, 60, tr("Reading cheats…", "Читаю читы…"), T2, textdatum_t::top_center);
+            if (v.tid.empty()) wrap(c, fM, 6, 58, 228, tr("Start a game on the Switch", "Запусти игру на Switch"), T2, true);
+            else if (!sh.cheatsOk) wrap(c, fM, 6, 58, 228, tr("Reading cheats…", "Читаю читы…"), T2, true);
             else if (sh.cheats.empty())
-                wrap(c, fM, 10, 52, 220, sh.hasCheatBuild ? tr("No cheats for this game.", "Для этой игры читов нет.") : tr("No cheat file for this game version on the SD card.", "На SD нет файла читов для этой версии игры."), T2, true);
+                wrap(c, fM, 6, 46, 228, sh.hasCheatBuild ? tr("No cheats for this game.", "Для этой игры читов нет.") : tr("No cheat file for this game version on the SD card.", "На SD нет файла читов для этой версии игры."), T2, true);
             else {
                 std::vector<std::pair<std::string, std::string>> items;
                 for (auto& ch : sh.cheats) items.push_back({ch.name, ch.master ? "master" : ch.on ? tr("ON", "ВКЛ") : "—"});
                 cursor = std::min(cursor, (int)items.size() - 1);
-                list(c, 31, 6, items);
+                list(c, 21, 6, items);
             }
-            footer(c, tr("↑↓ choose  Enter on/off", "↑↓ выбор  Enter вкл/выкл"));
             return;
         }
         case PSET: {
-            std::string pass = cfg.apPass;
             std::vector<std::pair<std::string, std::string>> items = {
                 {tr("Language", "Язык"), tr("English", "Русский")},
-                {tr("Connection", "Связь"), cfg.apMode ? tr("Cardputer network", "Сеть Cardputer") : tr("Home Wi-Fi", "Домашний Wi-Fi")},
-                {cfg.apMode ? tr("Cardputer network", "Сеть Cardputer") : tr("Wi-Fi network", "Сеть Wi-Fi"), cut(c, fS, cfg.apMode ? P->apName() : cfg.ssid, 100)},
-                {tr("AP password", "Пароль AP"), cut(c, fS, pass, 100)},
-                {tr("Switch address", "Адрес Switch"), cfg.manualIp.empty() ? tr("auto ", "авто ") + (sh.conn == Conn::Online ? sh.ip : std::string()) : cfg.manualIp},
-                {tr("Pairing", "Сопряжение"), sh.paired ? tr("paired", "есть") : tr("none", "нет")},
+                {tr("Connection", "Связь"), cfg.apMode ? "Cardputer" : "Wi-Fi"},
+                {tr("Network", "Сеть"), cfg.apMode ? P->apName() : cfg.ssid},
+                {tr("AP password", "Пароль AP"), cfg.apPass},
+                {tr("Switch IP", "IP Switch"), cfg.manualIp.empty() ? (sh.conn == Conn::Online ? sh.ip : tr("auto", "авто")) : cfg.manualIp},
+                {tr("Pairing", "Сопряжение"), sh.paired ? tr("yes", "есть") : tr("no", "нет")},
                 {tr("Brightness", "Яркость"), std::to_string((cfg.brightness + 1) * 25) + "%"},
-                {tr("Snapshot on Switch", "Снимок настроек"), ""},
+                {tr("Snapshot", "Снимок настроек"), ""},
                 {tr("About", "О программе"), APP_VERSION}};
-            list(c, 31, 6, items);
-            footer(c, tr("↑↓ choose  Enter open  Esc back", "↑↓ выбор  Enter открыть  Esc назад"));
+            list(c, 21, 6, items);
             return;
         }
     }
@@ -461,15 +463,19 @@ void pages(M5Canvas& c) {
 
 // ---------------------------------------------------------------- full screens
 void header(M5Canvas& c, const std::string& s) {
-    c.fillRect(0, 0, 240, 16, BAR);
-    text(c, fB, 6, 1, cut(c, fB, s, 228), T1);
+    c.fillRect(0, 0, 240, TOP, BAR);
+    text(c, fB, 6, 2, cut(c, fB, s, 228), T1);
+}
+void footer(M5Canvas& c, const std::string& s) {
+    c.fillRect(0, 118, 240, 17, BAR);
+    text(c, fS, 120, 119, s, T2, textdatum_t::top_center);
 }
 
 void choice(M5Canvas& c, int y, bool sel, const std::string& a, const std::string& b) {
-    c.fillRoundRect(6, y, 228, 40, 4, sel ? SEL : PANEL);
-    if (sel) c.fillRect(6, y, 3, 40, CPU);
-    text(c, fT, 16, y + 2, a, T1);
-    text(c, fS, 16, y + 23, b, T2);
+    c.fillRoundRect(6, y, 228, 45, 4, sel ? SEL : PANEL);
+    if (sel) c.fillRect(6, y, 3, 45, CPU);
+    text(c, fT, 16, y + 3, a, T1);
+    text(c, fS, 16, y + 27, b, T2);
 }
 }  // namespace
 
@@ -606,6 +612,8 @@ void appKey(Key k) {
             else if (esc || k.back) screen = confirmBack;
             return;
         case HELP:
+            if (k.up || k.down) cursorHelp ^= 1; else screen = MAIN;
+            return;
         case ABOUT:
             screen = MAIN;
             return;
@@ -613,7 +621,7 @@ void appKey(Key k) {
     }
 
     // main pages
-    if (ch == 'h') { screen = HELP; return; }
+    if (ch == 'h') { screen = HELP; cursorHelp = 0; return; }
     if (ch == 's') { goPage(PSET); return; }
     if (ch >= '1' && ch <= '9') { goPage(ch - '1'); return; }
     if (k.left) { goPage(page - 1); return; }
@@ -640,8 +648,8 @@ void appKey(Key k) {
             linkSetCheat(sh.cheats[cursor].id, !sh.cheats[cursor].on);
         return;
     }
-    if (k.down) { if (page != PPROFILE) level = 1; return; }
-    if (k.up) { level = 0; return; }
+    if (k.down) { if (level < levels(page)) level++; return; }
+    if (k.up) { if (level) level--; return; }
     if (ch == 'x' && (page == PPROFILE || page == OVER)) { if (canChange()) linkOverrideClear(); return; }
 
     if (page >= PCPU && page <= PRAM && !level && sh.conn == Conn::Online) {
@@ -666,106 +674,107 @@ void appDraw(M5Canvas& c) {
     c.fillScreen(BG);
     switch (screen) {
         case MAIN:
-            statusBar(c);
+            topBar(c);
             pages(c);
             break;
         case LANG:
             header(c, APP_NAME);
-            choice(c, 24, cursor == 0, "1  English", "default");
-            choice(c, 72, cursor == 1, "2  Русский", "язык интерфейса");
+            choice(c, 23, cursor == 0, "1  English", "default");
+            choice(c, 71, cursor == 1, "2  Русский", "язык интерфейса");
             footer(c, "1 / 2   ↑↓   Enter");
             break;
         case MODE:
-            header(c, tr("How to connect?", "Как соединить со Switch?"));
-            choice(c, 24, cursor == 0, tr("1  Home Wi-Fi", "1  Домашняя сеть"), tr("Both join the same router", "оба в сети роутера"));
-            choice(c, 72, cursor == 1, tr("2  Cardputer network", "2  Сеть Cardputer"), tr("The Switch joins the Cardputer", "Switch подключается к Cardputer"));
-            footer(c, tr("1 / 2 choose  Enter next  Esc back", "1 / 2 выбор  Enter далее  Esc назад"));
+            header(c, tr("How to connect?", "Как соединить?"));
+            choice(c, 23, cursor == 0, tr("1  Home Wi-Fi", "1  Wi-Fi роутер"), tr("both on the router", "оба в сети роутера"));
+            choice(c, 71, cursor == 1, "2  Cardputer", tr("Switch joins Cardputer", "Switch → к Cardputer"));
+            footer(c, tr("Enter next   Esc back", "Enter далее   Esc назад"));
             break;
         case SCAN: {
-            header(c, tr("Wi-Fi networks (2.4 GHz)", "Сети Wi-Fi (2,4 ГГц)"));
+            header(c, tr("Wi-Fi 2.4 GHz", "Wi-Fi 2,4 ГГц"));
             if (scanning) text(c, fT, 120, 56, tr("Scanning…", "Ищу сети…"), T1, textdatum_t::top_center);
-            else if (nets.empty()) text(c, fM, 120, 56, tr("Nothing found. R to retry", "Ничего нет. R — повторить"), T2, textdatum_t::top_center);
+            else if (nets.empty()) wrap(c, fM, 6, 50, 228, tr("Nothing found. R to retry", "Ничего нет. R — повторить"), T2, true);
             else {
                 std::vector<std::pair<std::string, std::string>> items;
-                for (auto& n : nets) items.push_back({n.ssid, std::to_string(n.rssi) + " dBm"});
-                list(c, 22, 7, items);
+                for (auto& n : nets) items.push_back({n.ssid, std::to_string(n.rssi)});
+                list(c, 21, 5, items);
             }
-            footer(c, tr("Enter join  R rescan  M by name", "Enter выбрать  R заново  M вручную"));
+            footer(c, tr("Enter  R rescan  M by name", "Enter  R заново  M вручную"));
             break;
         }
         case TEXT: {
             header(c, textTitle);
-            c.fillRoundRect(6, 40, 228, 26, 4, PANEL);
+            c.fillRoundRect(6, 38, 228, 32, 4, PANEL);
             std::string shown = textSecret ? std::string() : textValue;
             if (textSecret) for (char ch : textValue) if ((ch & 0xC0) != 0x80) shown += "•";
-            while (width(c, fT, shown) > 214 && !shown.empty()) {
+            while (width(c, fT, shown) > 212 && !shown.empty()) {
                 size_t n = 1;
                 while (n < shown.size() && (shown[n] & 0xC0) == 0x80) n++;
                 shown.erase(0, n);
             }
-            text(c, fT, 12, 43, shown + "_", T1);
-            if (textSecret || textTitle.find(tr("Password", "Пароль")) == 0)
-                text(c, fS, 120, 76, tr("Tab shows / hides", "Tab — показать / скрыть"), T3, textdatum_t::top_center);
-            footer(c, tr("Enter OK  Del erase  Esc (`) cancel", "Enter ОК  Del стереть  Esc (`) отмена"));
+            text(c, fT, 12, 42, shown + "_", T1);
+            text(c, fS, 120, 82, tr("Tab show / hide", "Tab — показать / скрыть"), T3, textdatum_t::top_center);
+            footer(c, tr("Enter OK    ` cancel", "Enter ОК    ` отмена"));
             break;
         }
         case APINFO: {
             header(c, tr("Connect the Switch", "Подключи Switch"));
-            text(c, fS, 10, 22, tr("Switch: System Settings › Internet", "Switch: Настройки › Интернет"), T2);
-            c.fillRoundRect(6, 38, 228, 44, 4, PANEL);
-            text(c, fS, 14, 44, tr("Network", "Сеть"), T2);
-            text(c, fB, 226, 42, P->apName(), T1, textdatum_t::top_right);
-            text(c, fS, 14, 64, tr("Password", "Пароль"), T2);
-            text(c, fB, 226, 62, cfg.apPass, T1, textdatum_t::top_right);
+            text(c, fS, 6, 24, tr("Switch: Settings › Internet", "Switch: Настройки › Интернет"), T2);
+            c.fillRoundRect(3, 44, 234, 46, 4, PANEL);
+            text(c, fS, 10, 48, tr("Net", "Сеть"), T2);
+            text(c, fB, 232, 47, P->apName(), T1, textdatum_t::top_right);
+            text(c, fS, 10, 69, tr("Password", "Пароль"), T2);
+            text(c, fB, 232, 68, cfg.apPass, T1, textdatum_t::top_right);
             int n = P->apClients();
-            text(c, fM, 120, 92, n ? tr("Device connected ✓", "Устройство подключено ✓") : tr("Waiting…", "Жду подключения…"), n ? OK : T2, textdatum_t::top_center);
+            text(c, fM, 120, 96, n ? tr("Device connected ✓", "Подключено ✓") : tr("Waiting…", "Жду подключения…"), n ? OK : T2, textdatum_t::top_center);
             footer(c, tr("Enter done", "Enter готово"));
             break;
         }
         case PAIRING: {
             header(c, tr("Pairing", "Сопряжение"));
             if (sh.pair == Pair::Failed) {
-                text(c, fT, 120, 48, tr("Not confirmed", "Не подтверждено"), BAD, textdatum_t::top_center);
-                footer(c, tr("Enter retry  Esc back", "Enter повторить  Esc назад"));
+                text(c, fT, 120, 50, tr("Not confirmed", "Не подтверждено"), BAD, textdatum_t::top_center);
+                footer(c, tr("Enter retry   Esc back", "Enter ещё раз   Esc назад"));
             } else {
-                text(c, fM, 120, 24, tr("On the Switch, hold", "На Switch зажми"), T2, textdatum_t::top_center);
-                text(c, fT, 120, 46, "ZL + ZR", T1, textdatum_t::top_center);
-                text(c, fM, 120, 70, tr("and press", "и нажми"), T2, textdatum_t::top_center);
-                text(c, fT, 120, 90, "−", T1, textdatum_t::top_center);
-                footer(c, tr("Waiting…  Esc back", "Жду…  Esc назад"));
+                text(c, fM, 120, 21, tr("On the Switch hold", "На Switch зажми"), T2, textdatum_t::top_center);
+                text(c, fXL, 120, 70, "ZL + ZR", T1, textdatum_t::bottom_center);
+                text(c, fT, 120, 72, tr("then press −", "и нажми −"), T1, textdatum_t::top_center);
+                text(c, fS, 120, 100, "DualSense: L2+R2, Create", T2, textdatum_t::top_center);
+                footer(c, tr("Waiting…   Esc back", "Жду…   Esc назад"));
             }
             break;
         }
         case CONFIRM:
             header(c, tr("Confirm", "Подтверждение"));
-            wrap(c, fM, 10, 36, 220, confirmText, T1, true);
+            wrap(c, fM, 6, 34, 228, confirmText, T1, true);
             footer(c, tr("Enter yes    Esc no", "Enter да    Esc нет"));
             break;
         case HELP: {
-            header(c, tr("Keys", "Клавиши"));
-            const char* rows[][2] = {{", /", tr("previous / next page", "карточки назад / вперёд")}, {"; .", tr("up / down, graphs", "вверх / вниз, графики")},
-                {"1-9", tr("jump to page", "переход на карточку")}, {"- =", tr("choose a clock, Enter apply", "выбрать частоту, Enter — да")},
-                {"W / X", tr("to profile / reset manual", "в профиль / сброс ручной")}, {"[ ] P", tr("graph time / pause", "время графика / пауза")},
-                {"S  Esc", tr("settings / back (` key)", "настройки / назад (клавиша `)")}, {"G0", tr("brightness", "яркость")}};
-            for (int i = 0; i < 8; i++) {
-                text(c, fB, 8, 18 + i * 13, rows[i][0], T1);
-                text(c, fS, 62, 19 + i * 13, rows[i][1], T2);
+            header(c, tr("Keys", "Клавиши") + std::string(cursorHelp ? "  2/2" : "  1/2"));
+            const char* rows[][2] = {{", /", tr("pages", "карточки")}, {"; .", tr("up / down", "вверх / вниз")},
+                {"1-9", tr("jump to page", "сразу к карточке")}, {"- =", tr("choose clock", "выбрать частоту")}, {"Enter", tr("apply", "применить")},
+                {"W", tr("save to profile", "записать в профиль")}, {"X", tr("remove manual", "снять ручные")}, {"[ ] P", tr("graph time / pause", "графики: время/пауза")},
+                {"S  `", tr("settings / back", "настройки / назад")}, {"G0", tr("brightness", "яркость")}};
+            for (int i = 0; i < 5; i++) {
+                text(c, fB, 6, 22 + i * 19, rows[i + cursorHelp * 5][0], T1);
+                text(c, fM, 56, 22 + i * 19, rows[i + cursorHelp * 5][1], T2);
             }
-            footer(c, tr("any key: back", "любая клавиша — назад"));
+            footer(c, tr("↑↓ more   other key: back", "↑↓ ещё   иная клавиша — назад"));
             break;
         }
         case ABOUT: {
             header(c, APP_NAME " " APP_VERSION);
-            std::string s = "swmon " + (sh.swmon.empty() ? "—" : sh.swmon) + "  ·  " + sh.model + "\nFW " + sh.fw + "  ·  Atmosphere " + sh.ams + "\nHorizon OC " + sh.hoc + "\nIP " + sh.ip +
-                            "\ngithub.com/chemobook/NXCockpit\nGPL-2.0";
-            wrap(c, fM, 8, 24, 224, s, T2);
+            std::string s = "swmon " + (sh.swmon.empty() ? "—" : sh.swmon) + " · " + sh.model + "\nFW " + sh.fw + " · AMS " + sh.ams + "\nHorizon OC " + sh.hoc + "\nIP " + sh.ip +
+                            "\ngithub: chemobook/NXCockpit";
+            wrap(c, fS, 6, 26, 228, s, T2);
             footer(c, tr("any key: back", "любая клавиша — назад"));
             break;
         }
     }
     if (toastUntil && (int32_t)(toastUntil - P->ms()) > 0) {
-        int w = std::min(236, width(c, fB, toast) + 16);
-        c.fillRoundRect(120 - w / 2, 104, w, 17, 4, toastColor);
-        text(c, fB, 120, 105, toast, 0x000000, textdatum_t::top_center);
+        c.setFont(&fM.f);
+        bool two = width(c, fM, toast) > 224;
+        int h = two ? 38 : 22, y = 108 - h;
+        c.fillRoundRect(3, y, 234, h, 5, toastColor);
+        wrap(c, fM, 6, y + 3, 228, toast, 0x000000, true);
     }
 }

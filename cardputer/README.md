@@ -1,13 +1,13 @@
 # NXCockpit for Cardputer ADV
 
 Pocket remote for [swmon](../switch/): live clocks, load, temperatures, fan and power, manual clocks,
-Horizon OC game profiles and Atmosphère cheats. English and Russian. Version 0.1.3.
+Horizon OC game profiles and Atmosphère cheats. English and Russian. Version 0.1.4.
 
 ## Install
 
-Write `release/nxcockpit-cardputer-adv-0.1.3.bin` at address **0x0** (chip ESP32-S3):
+Write `release/nxcockpit-cardputer-adv-0.1.4.bin` at address **0x0** (chip ESP32-S3):
 
-    esptool --chip esp32s3 write-flash 0x0 nxcockpit-cardputer-adv-0.1.3.bin
+    esptool --chip esp32s3 write-flash 0x0 nxcockpit-cardputer-adv-0.1.4.bin
 
 The full image resets the settings and the pairing. To keep them when updating, write only the part from offset 0x10000 of the image at address 0x10000.
 
@@ -18,7 +18,7 @@ Download mode: power switch OFF, hold **G0**, plug in the USB cable, release G0.
 1. Choose the language (`1` English, `2` Русский).
 2. `1` home Wi-Fi (2.4 GHz): pick the network and type the password. `2` Cardputer network: join the Switch to the shown network (not tested on a console yet).
 3. Start swmon on the Switch (ovlSysmodules). The Cardputer looks for its beacon, then asks for `switchmon.local`, then checks port 8765 across the local network (up to half a minute). You can also type the address: Settings › Switch address.
-4. To change anything, pair once: Settings (`S`) › Pairing, then on the Switch hold **ZL+ZR** and press **−**.
+4. To change anything, pair once: Settings (`S`) › Pairing, then on the Switch hold **ZL+ZR** and press **−** (DualSense through Mission Control: L2+R2 and Create). Until then the Cardputer only shows data.
 
 ## Keys
 
