@@ -139,6 +139,15 @@ void serialCommand(const String& line) {
     int sp = line.indexOf(' ');
     String cmd = sp < 0 ? line : line.substring(0, sp), arg = sp < 0 ? String() : line.substring(sp + 1);
     if (cmd == "key") serialKey(arg);
+    else if (cmd == "rot") {  // screen orientation, kept in flash
+        prefs.putInt("rot", arg.toInt() & 3);
+        M5Cardputer.Display.setRotation(arg.toInt() & 3);
+        M5Cardputer.Display.fillScreen(0);
+    } else if (cmd == "screen") {
+        Serial.printf("SCREEN board=%d rot=%d w=%d h=%d\n", (int)M5.getBoard(), (int)M5Cardputer.Display.getRotation(),
+                      (int)M5Cardputer.Display.width(), (int)M5Cardputer.Display.height());
+        return;
+    }
     else if (cmd == "type") { for (size_t i = 0; i < arg.length(); i++) { Key k; k.ch = arg[i]; appKey(k); } }
     else if (cmd == "wifi") appSetWifi(arg.substring(0, arg.indexOf('\t')).c_str(), arg.indexOf('\t') < 0 ? "" : arg.substring(arg.indexOf('\t') + 1).c_str());
     else if (cmd == "shot") {
@@ -176,10 +185,10 @@ void setup() {
     auto cfg = M5.config();
     M5Cardputer.begin(cfg, true);
     Serial.begin(115200);
-    M5Cardputer.Display.setRotation(1);
     canvas.setColorDepth(16);
     canvas.createSprite(240, 135);
     prefs.begin("nxcockpit");
+    M5Cardputer.Display.setRotation(prefs.getInt("rot", 1));
     Settings s = load();
     char name[24];
     snprintf(name, sizeof name, APP_NAME "-%04X", (unsigned)(ESP.getEfuseMac() >> 32) & 0xFFFF);
