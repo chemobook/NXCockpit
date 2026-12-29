@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src http: ws:">
+<title>NXCockpit</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0a0c11;color:#e8ebf0;font:14px/1.45 -apple-system,"Segoe UI",sans-serif;padding-bottom:40px}
+header{display:flex;gap:12px;align-items:center;padding:14px 20px;border-bottom:1px solid #1b2030}
+header b{letter-spacing:2px}header button{margin-left:auto}
+main{max-width:1100px;margin:0 auto;padding:18px 16px;display:grid;gap:14px}
+.card{background:#121621;border:1px solid #1d2332;border-radius:14px;padding:16px;min-width:0}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(290px,1fr))}
+.k{font-size:11px;letter-spacing:1.5px;color:#8a93a3;text-transform:uppercase;font-weight:700}
+.big{font-size:24px;font-weight:800}.muted{color:#8a93a3}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+button,input,select{font:inherit;border-radius:10px;border:1px solid #2a3245;background:#1d2230;color:#fff;padding:8px 12px}
+input{background:#0a0c11;flex:1;min-width:180px}
+button{font-weight:700;cursor:pointer}button.p{background:#d7ff3a;color:#111;border-color:#d7ff3a}button:disabled{opacity:.45;cursor:default}
+canvas{width:100%;height:90px;margin-top:8px;display:block}
+.note{border-left:3px solid #f0c13a;background:#1a1810;padding:10px 14px;border-radius:6px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><b>NXCOCKPIT</b><span class="muted" id="status"></span><button id="lang"></button></header>
+<main>
+<section class="card">
+  <div class="k" data-t="console"></div>
+  <form class="row" id="connect"><input id="addr" autocomplete="off" spellcheck="false"><button class="p" data-t="connect"></button></form>
+  <p class="muted row" data-t="samenet"></p>
+  <p class="note row" id="https" hidden data-t="https"></p>
+  <p class="row" id="msg"></p>
+</section>
+<div id="live" hidden class="grid"></div>
+<div class="grid" id="panels" hidden>
+  <section class="card"><div class="k" data-t="hardware"></div><div id="hw" class="row"></div></section>
+  <section class="card"><div class="k" data-t="oc"></div>
+    <div id="unpaired"><p class="muted row" data-t="pairwhy"></p><div class="row"><button class="p" id="pair" data-t="pair"></button></div></div>
+    <div id="paired" hidden>
+      <div class="row" id="selects"></div>
+      <div class="row"><button class="p" id="apply" data-t="apply"></button><button id="reset" data-t="reset"></button><button id="snapshot" data-t="snapshot"></button><button id="forget" data-t="forget"></button></div>
+      <p class="muted row" data-t="temporary"></p>
+    </div>
+  </section>
+  <section class="card"><div class="k" data-t="cheats"></div><p class="muted row" data-t="online"></p><div id="cheats"></div></section>
+</div>
+</main>
+<script>
+"use strict";
+const T={
+en:{console:"Your console",connect:"Connect",addr:"switchmon.local or 192.168.x.x",samenet:"The console must run the swmon program and be on the same network as this computer.",
+https:"This page is opened over HTTPS. Chrome and Edge will ask for access to your local network: allow it. Safari and Firefox may block the connection; download this page and open the file from disk instead.",
+searching:"Connecting…",notfound:"No answer. Check the address, the network and that swmon is running.",online1:"live",lost:"connection lost, retrying",
+hardware:"Hardware",oc:"Temporary clocks",pairwhy:"Without pairing the page only reads. Pairing is confirmed with buttons on the console.",pair:"Pair",hold:"Press on the console: ",expired:"Pairing expired.",
+apply:"Apply",reset:"Back to profile",snapshot:"Back up config",forget:"Unpair",temporary:"Lasts until reboot. Overclocking is at your own risk.",keep:"keep",
+confirm:"Change clocks to: ",done:"Done.",saved:"Saved to ",cheats:"Cheats",online:"Do not use cheats in online games: risk of a ban.",nocheats:"No cheats for the running game.",
+cpu:"CPU",gpu:"GPU",ram:"Memory",temp:"SoC temperature",fan:"Fan",power:"Battery power",board:"board",load:"load",fps:"FPS",na:"n/a"},
+ru:{console:"Ваша приставка",connect:"Подключить",addr:"switchmon.local или 192.168.x.x",samenet:"На приставке должна работать программа swmon, и она должна быть в одной сети с этим компьютером.",
+https:"Страница открыта по HTTPS. Chrome и Edge спросят доступ к локальной сети: разрешите его. Safari и Firefox могут заблокировать соединение, тогда скачайте страницу и откройте файл с диска.",
+searching:"Подключаюсь…",notfound:"Нет ответа. Проверьте адрес, сеть и запущен ли swmon.",online1:"данные идут",lost:"связь потеряна, повторяю",
+hardware:"Железо",oc:"Временные частоты",pairwhy:"Без сопряжения страница только смотрит. Сопряжение подтверждается кнопками на приставке.",pair:"Сопрячь",hold:"Нажмите на приставке: ",expired:"Время сопряжения вышло.",
+apply:"Применить",reset:"Вернуть профиль",snapshot:"Копия настроек",forget:"Забыть",temporary:"Действует до перезагрузки. Разгон на ваш риск.",keep:"не менять",
+confirm:"Сменить частоты на: ",done:"Готово.",saved:"Сохранено в ",cheats:"Читы",online:"Не включайте читы в онлайн-играх: риск бана.",nocheats:"Для запущенной игры читов нет.",
+cpu:"ЦП",gpu:"ГП",ram:"ОЗУ",temp:"Температура SoC",fan:"Вентилятор",power:"Питание от батареи",board:"плата",load:"загрузка",fps:"FPS",na:"нет"}};
+const $=id=>document.getElementById(id);
+const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}}};
+let lang=store.get("nxc.lang")||(navigator.language.startsWith("ru")?"ru":"en"),t=T[lang];
+let base=null,token=null,ws=null,retry=null,cheatTimer=null,session=0,lastTid;
+
+const METRICS=[
+ ["cpu","#338ced",s=>s.cpu.load_pct,100,s=>[s.cpu.mhz+" MHz",pct(s.cpu.load_pct)]],
+ ["gpu","#9887ef",s=>s.gpu.load_pct,100,s=>[s.gpu.mhz+" MHz",pct(s.gpu.load_pct)]],
+ ["ram","#00a888",s=>s.ram.load_pct,100,s=>[s.ram.mhz+" MHz",num(s.ram.used_mb)+" / "+num(s.ram.total_mb)+" MB"]],
+ ["temp","#e76624",s=>s.temp.soc_c,90,s=>[num(s.temp.soc_c)+" °C",t.board+" "+num(s.temp.pcb_c)+" °C"]],
+ ["fan","#e24d8b",s=>s.fan_pct,100,s=>[pct(s.fan_pct),t.fps+" "+num(s.fps)]],
+ ["power","#d28e05",s=>s.power.now_mw==null?null:Math.abs(s.power.now_mw)/1000,15,s=>[s.power.now_mw==null?t.na:(s.power.now_mw/1000).toFixed(1)+" W",pct(s.power.battery_pct)]]];
+const num=v=>v==null?t.na:String(v), pct=v=>v==null?t.na:Math.round(v)+"%";
+const cards=METRICS.map(m=>{const c=el("section","card"),k=el("div","k"),big=el("div","big"),sub=el("div","muted"),cv=el("canvas");c.append(k,big,sub,cv);$("live").append(c);return{m,k,big,sub,cv,data:[]}});
+
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function say(s){$("msg").textContent=s||""}
+function setLang(l){lang=l;t=T[l];store.set("nxc.lang",l);document.documentElement.lang=l;$("lang").textContent=l=="ru"?"EN":"RU";
+ document.querySelectorAll("[data-t]").forEach(e=>e.textContent=t[e.dataset.t]);$("addr").placeholder=t.addr;cards.forEach(c=>c.k.textContent=t[c.m[0]])}
+
+// Only a bare host with an optional port is accepted, so the token cannot be sent to a path or a lookalike URL.
+function parseAddr(v){const m=v.trim().replace(/^https?:\/\//,"").replace(/\/+$/,"").match(/^([a-z0-9.-]+)(?::(\d{1,5}))?$/i);return m?m[1].toLowerCase()+":"+(m[2]||8765):null}
+
+async function api(path,opt={},host=base){
+ const h={};if(opt.body)h["Content-Type"]="application/json";if(token&&host===base)h.Authorization="Bearer "+token;
+ const init={method:opt.method||"GET",headers:h,body:opt.body&&JSON.stringify(opt.body),signal:AbortSignal.timeout(opt.timeout||4000),cache:"no-store"};
+ if(location.protocol==="https:")init.targetAddressSpace="local";
+ const r=await fetch("http://"+host+path,init),j=r.status===204?{}:await r.json();
+ if(!r.ok){const e=new Error(j.msg||j.error||r.status);e.status=r.status;throw e}
+ return j}
+
+async function connect(host){
+ const my=++session;disconnect();say(t.searching);
+ base=host;token=store.get("nxc.token."+host);
+ let info;
+ try{info=await api("/api/v1/info",{timeout:location.protocol==="https:"?30000:2500})}
+ catch{if(my===session)say(t.notfound);return false}
+ if(my!==session)return false;
+ store.set("nxc.addr",host);$("addr").value=host.replace(/:8765$/,"");say([info.name,info.model,"FW "+info.fw,"AMS "+info.ams].join(" · "));
+ if(token&&!info.paired){token=null;store.set("nxc.token."+host,null)}
+ $("live").hidden=$("panels").hidden=false;showPaired(!!token);openLive(my);
+ api("/api/v1/hw").then(showHw).catch(()=>{});loadCheats();cheatTimer=setInterval(loadCheats,10000);
+ return true}
+
+function disconnect(){clearTimeout(retry);clearInterval(cheatTimer);if(ws){ws.onclose=null;ws.close();ws=null}
+ cards.forEach(c=>c.data=[]);$("live").hidden=$("panels").hidden=true;$("status").textContent="";$("cheats").replaceChildren();$("hw").replaceChildren();$("selects").replaceChildren();lastTid=undefined}
+
+function openLive(my){
+ try{ws=new WebSocket("ws://"+base+"/api/v1/live?hz=1")}catch{say(t.notfound);return}
+ ws.onopen=()=>$("status").textContent=t.online1;
+ ws.onmessage=e=>{try{update(JSON.parse(e.data))}catch(x){console.error(x)}};
+ ws.onclose=()=>{$("status").textContent=t.lost;if(my===session)retry=setTimeout(()=>openLive(my),3000)}}
+
+function update(s){
+ for(const c of cards){const [,color,val,max,text]=c.m,[a,b]=text(s);c.big.textContent=a;c.sub.textContent=b;
+  const v=val(s);if(v!=null){c.data.push(v);if(c.data.length>600)c.data.shift()}draw(c,color,max)}
+ const tid=s.app?s.app.tid:null;if(tid!==lastTid){lastTid=tid;loadCheats()}}
+
+function draw(c,color,max){const cv=c.cv,w=cv.width=cv.clientWidth,h=cv.height=cv.clientHeight,g=cv.getContext("2d"),d=c.data;if(d.length<2)return;
+ const top=Math.max(max,...d);g.strokeStyle=color;g.lineWidth=2;g.beginPath();
+ d.forEach((v,i)=>g[i?"lineTo":"moveTo"](i*w/(d.length-1),h-2-(v/top)*(h-4)));g.stroke()}
+
+function showHw(h){const s=h.speedo||{},d=h.dram||{};
+ $("hw").textContent="Speedo CPU "+num(s.cpu)+" · GPU "+num(s.gpu)+" · SoC "+num(s.soc)+" · RAM "+num(d.gb)+" GB (id "+num(d.id)+")"}
+
+async function showPaired(yes){$("paired").hidden=!yes;$("unpaired").hidden=yes;if(!yes||$("selects").children.length)return;
+ const my=session;try{const f=await api("/api/v1/freqs");if(my!==session||$("selects").children.length)return;
+  for(const k of ["cpu","gpu","ram"]){const l=el("label",null,k.toUpperCase()+" "),sel=el("select");sel.dataset.k=k+"_mhz";
+   sel.append(new Option("—",""));f[k+"_mhz"].forEach(v=>sel.append(new Option(v+" MHz",v)));l.append(sel);$("selects").append(l)}}
+ catch(e){say(e.message)}}
+
+async function change(path,opt,ok){try{const r=await api(path,opt);say(ok?ok(r):t.done);return r}
+ catch(e){if(e.status===401){token=null;store.set("nxc.token."+base,null);showPaired(false)}say(e.message)}}
+
+async function loadCheats(){const my=session;let r;try{r=await api("/api/v1/cheats")}catch(e){if(my===session)$("cheats").textContent=e.status?e.message:"";return}
+ if(my!==session)return;const box=$("cheats");box.replaceChildren();
+ if(!r.cheats.length){box.append(el("p","muted",t.nocheats));return}
+ for(const c of r.cheats){const l=el("label","row"),i=el("input");i.type="checkbox";i.style.flex="none";i.style.minWidth=0;i.checked=c.enabled;i.disabled=c.master||!token;
+  i.onchange=async()=>{await change("/api/v1/cheats/"+Number(c.id),{method:"PUT",body:{enabled:i.checked}});loadCheats()};
+  l.append(i,el("span",null,c.name));box.append(l)}}
+
+$("connect").onsubmit=e=>{e.preventDefault();const h=parseAddr($("addr").value||"switchmon.local");h?connect(h):say(t.notfound)};
+$("pair").onclick=async()=>{const my=session,b=$("pair");b.disabled=true;
+ try{const p=await api("/api/v1/pair/start",{method:"POST",body:{client:"NXCockpit web"}});say(t.hold+p.combo);
+  const end=Date.now()+p.expires_s*1000;
+  while(my===session&&Date.now()<end){await new Promise(r=>setTimeout(r,1000));
+   const s=await api("/api/v1/pair/status?id="+encodeURIComponent(p.pair_id));
+   if(my!==session)break;
+   if(s.state==="approved"){token=s.token;store.set("nxc.token."+base,token);say(t.done);showPaired(true);loadCheats();break}
+   if(s.state==="expired"){say(t.expired);break}}
+ }catch(e){say(e.message)}finally{b.disabled=false}};
+$("apply").onclick=()=>{const body={};document.querySelectorAll("#selects select").forEach(s=>{if(s.value)body[s.dataset.k]=Number(s.value)});
+ const list=Object.entries(body).map(([k,v])=>k.slice(0,3).toUpperCase()+" "+v).join(", ");
+ if(list&&confirm(t.confirm+list+" MHz?"))change("/api/v1/clock/override",{method:"POST",body})};
+$("reset").onclick=()=>change("/api/v1/clock/override",{method:"POST",body:{cpu_mhz:0,gpu_mhz:0,ram_mhz:0}});
+$("snapshot").onclick=()=>change("/api/v1/snapshot",{method:"POST"},r=>t.saved+r.path);
+$("forget").onclick=async()=>{await change("/api/v1/pair",{method:"DELETE"});token=null;store.set("nxc.token."+base,null);showPaired(false);loadCheats()};
+$("lang").onclick=()=>{setLang(lang=="ru"?"en":"ru");loadCheats()};
+
+setLang(lang);
+$("https").hidden=location.protocol!=="https:";
+// Over HTTPS the browser asks for local-network permission, so wait for the user to press Connect.
+(async()=>{const saved=store.get("nxc.addr");$("addr").value=saved?saved.replace(/:8765$/,""):"";
+ if(location.protocol==="https:")return;
+ if(saved&&await connect(saved))return;
+ if(session<=1&&saved!=="switchmon.local:8765")await connect("switchmon.local:8765")})();
+</script>
+</body>
+</html>
