@@ -1,0 +1,10 @@
+build/
+*.nsp
+*.nso
+*.npdm
+*.elf
+*.map
+__pycache__/
+swmon-host
+sdroot/
+.DS_Store

@@ -1,0 +1,96 @@
+# NXCockpit
+
+Monitoring and overclock control for a modded Nintendo Switch from another device on the same Wi-Fi.
+Приборы и управление разгоном Switch с другого устройства в той же сети Wi-Fi.
+
+[Русский](#по-русски) · [English](#english)
+
+---
+
+## По-русски
+
+NXCockpit состоит из программы на приставке и клиентов, которые с ней разговаривают по [протоколу](PROTOCOL.md).
+
+| Часть | Что это | Состояние |
+|---|---|---|
+| [`switch/`](switch/) | **swmon**, фоновая программа (sysmodule) на Switch | версия 0.2.0 |
+| Cardputer ADV | карманный пульт | в разработке |
+| Веб-страница | то же самое в браузере | в разработке |
+
+### Что умеет программа на приставке
+
+- Частоты ЦП, ГП и ОЗУ, загрузка, напряжения, температуры, вентилятор, батарея, FPS (если стоит SaltyNX), запущенная игра.
+- Сведения о железе: speedo, iddq, тип памяти.
+- Чтение и запись игровых профилей Horizon OC, временная частота до перезагрузки.
+- Включение и выключение читов Atmosphère в запущенной игре.
+- Снимок рабочих настроек (`config.ini`, `hoc.kip`, `hekate_ipl.ini`) на SD-карту.
+
+### Что нужно
+
+- Switch с Atmosphère и [Horizon OC](https://github.com/Horizon-OC/Horizon-OC). Запись профилей работает только с API Horizon OC версии 2; с другой версией программа только читает.
+- Проверено на одной приставке: Switch OLED, прошивка 23.5.0, Atmosphère 1.12.2, Horizon OC 2.6.1. На других моделях и версиях не проверялось.
+
+> **Осторожно.** Разгон может вызвать зависания, перегрев и порчу данных. Всё на свой риск. Сделайте резервную копию SD-карты и NAND.
+
+### Установка
+
+1. Скачайте `exefs.nsp` со страницы Releases или соберите сами (ниже).
+2. Положите на SD-карту:
+   - `/atmosphere/contents/0100000000005357/exefs.nsp`
+   - `/atmosphere/contents/0100000000005357/toolbox.json` (из папки [`switch/`](switch/))
+3. Запустите **swmon** из оверлея ovlSysmodules. Для автозапуска создайте пустой файл `flags/boot2.flag` в той же папке. Делайте это только после того, как программа неделю проработала без проблем.
+4. Откройте `http://switchmon.local:8765/api/v1/info` (или по IP приставки).
+
+Удалить: стереть папку `/atmosphere/contents/0100000000005357/` и, если нужно, `/config/swmon/`. Журнал: `/config/swmon/log.txt`.
+
+### Безопасность
+
+- Чтение доступно всем в вашей сети. Любое изменение требует сопряжения: его подтверждают на самой приставке (зажать ZL+ZR и нажать −).
+- Связь идёт по обычному HTTP без шифрования. Не используйте в общих и чужих сетях.
+- Нажатие на приставке подтверждает **последний** запрос на сопряжение. Сопрягайте только в доверенной сети.
+- Частоты принимаются только из списка Horizon OC (и стандартной сетки частот для профилей), ЦП и ГП не выше встроенных пределов. Для ОЗУ отдельного предела нет.
+- Перед изменением профиля сохраняется копия в `/config/swmon/backup/`. Напряжения программа не меняет.
+
+---
+
+## English
+
+NXCockpit is a program on the console plus clients that talk to it over a small [protocol](PROTOCOL.md).
+
+| Part | What it is | State |
+|---|---|---|
+| [`switch/`](switch/) | **swmon**, a background program (sysmodule) on the Switch | version 0.2.0 |
+| Cardputer ADV | pocket remote | in development |
+| Web page | the same in a browser | in development |
+
+**The sysmodule** reports CPU/GPU/RAM clocks, load, voltages, temperatures, fan, battery, FPS (with SaltyNX) and the running game; reads and writes Horizon OC game profiles; sets temporary clocks; toggles Atmosphère cheats; and saves a snapshot of working settings.
+
+**Requirements:** Atmosphère and [Horizon OC](https://github.com/Horizon-OC/Horizon-OC). Tested on one console only: Switch OLED, firmware 23.5.0, Atmosphère 1.12.2, Horizon OC 2.6.1.
+
+> **Warning.** Overclocking can cause crashes, overheating and data loss. Use at your own risk and back up your SD card and NAND.
+
+**Install:** put `exefs.nsp` (from Releases) and `switch/toolbox.json` into `/atmosphere/contents/0100000000005357/`, then start **swmon** from ovlSysmodules. Check `http://switchmon.local:8765/api/v1/info`.
+
+**Security:** anyone on your network can read; changes require pairing confirmed with buttons on the console (hold ZL+ZR, press −). Plain HTTP, so use trusted networks only. A button press approves the latest pairing request.
+
+---
+
+## Сборка / Build
+
+```sh
+cd switch
+docker run --rm -v "$PWD":/src -w /src devkitpro/devkita64 make   # -> swmon.nsp, install as exefs.nsp
+```
+
+Без приставки / without a console:
+
+```sh
+make -C switch/host && (cd switch/host && ./swmon-host)   # the real network code with fake data
+python3 switch/mock/swmon_mock.py                          # Python mock, no build
+```
+
+## Лицензия / License
+
+[GPL-2.0](LICENSE). `switch/third_party/hocclk/` is the service client from [Horizon-OC](https://github.com/Horizon-OC/Horizon-OC) (GPL-2.0, based on sys-clk), unmodified.
+
+Проект не связан с Nintendo и не одобрен ею. Not affiliated with or endorsed by Nintendo.

@@ -1,0 +1,437 @@
+// Switch implementation of the platform interface: libnx + Horizon OC (hoc:clk).
+#include "core.hpp"
+
+#include <switch.h>
+#include <cstdarg>
+#include <cstdio>
+#include <cstring>
+#include <ctime>
+#include <new>
+
+extern "C" {
+#include <hocclk/client/ipc.h>
+}
+
+namespace {
+bool g_hoc = false;          // hoc:clk connected
+u32 g_hocApi = 0;
+bool g_full = false;         // API matches ours: full context + writes allowed
+bool g_nifm = false, g_time = false, g_hid = false;
+bool g_padWatch = false;
+u64 g_prevButtons = 0;
+HocClkContext g_ctx;
+u32 g_freqHz[MOD_COUNT][HOCCLK_FREQ_LIST_MAX];
+u32 g_freqCount[MOD_COUNT] = {0, 0, 0};
+
+// CPU load: idle ticks can only be read for the core a thread runs on, so one tiny thread per core
+// wakes once a second, reads its own idle counter and goes back to sleep.
+Thread g_loadThreads[4];
+volatile u64 g_idle[4] = {0, 0, 0, 0}, g_idleAt[4] = {0, 0, 0, 0};
+volatile float g_coreLoad[4] = {-1, -1, -1, -1};
+volatile bool g_loadRun = false;
+void loadThread(void* arg) {
+    int core = (int)(uintptr_t)arg;
+    u64 prevIdle = 0, prevTick = 0;
+    while (g_loadRun) {
+        u64 idle = 0, tick = armGetSystemTick();
+        if (R_SUCCEEDED(svcGetInfo(&idle, InfoType_IdleTickCount, INVALID_HANDLE, -1))) {
+            if (prevTick && tick > prevTick) {
+                float busy = 1.0f - (float)(idle - prevIdle) / (float)(tick - prevTick);
+                g_coreLoad[core] = busy < 0 ? 0 : busy > 1 ? 100 : busy * 100;
+            }
+            prevIdle = idle; prevTick = tick;
+        }
+        svcSleepThread(1000000000ULL);
+    }
+}
+void startLoadThreads() {
+    g_loadRun = true;
+    for (int c = 0; c < 4; c++)
+        if (R_SUCCEEDED(threadCreate(&g_loadThreads[c], loadThread, (void*)(uintptr_t)c, nullptr, 0x1000, 0x3F, c)))
+            threadStart(&g_loadThreads[c]);
+}
+void stopLoadThreads() {
+    g_loadRun = false;
+    for (int c = 0; c < 4; c++) { threadWaitForExit(&g_loadThreads[c]); threadClose(&g_loadThreads[c]); }
+}
+float cpuLoadPct() {  // busiest core, like Horizon OC's CPUMax
+    float m = -1;
+    for (int c = 0; c < 4; c++) if (g_coreLoad[c] > m) m = g_coreLoad[c];
+    return m;
+}
+u64 g_ctxAt = 0;
+
+bool hocConnect() {
+    if (g_hoc) return true;
+    if (R_FAILED(hocclkIpcInitialize())) return false;
+    g_hoc = true;
+    if (R_FAILED(hocclkIpcGetAPIVersion(&g_hocApi))) g_hocApi = 0;
+    g_full = g_hocApi == HOCCLK_IPC_API_VERSION;
+    platLog("hoc:clk connected, api %u%s", g_hocApi, g_full ? "" : " (read-only: different API)");
+    return true;
+}
+
+bool readCtx() {
+    if (!hocConnect()) return false;
+    u64 now = armTicksToNs(armGetSystemTick()) / 1000000ULL;
+    if (g_ctxAt && now - g_ctxAt < 150) return true;
+    if (R_FAILED(hocclkIpcGetCurrentContext(&g_ctx))) {
+        // hoc-clk restarted or exited: reconnect next time
+        hocclkIpcExit(); g_hoc = false; g_full = false;
+        return false;
+    }
+    g_ctxAt = now;
+    return true;
+}
+
+HocClkModule hocModule(Module m) {
+    return m == MOD_CPU ? HocClkModule_CPU : m == MOD_GPU ? HocClkModule_GPU : HocClkModule_MEM;
+}
+// our Mode -> HocClkProfile (skips the "charging" marker)
+HocClkProfile hocProfile(int mode) {
+    static const HocClkProfile map[MODE_COUNT] = {HocClkProfile_Handheld, HocClkProfile_HandheldChargingUSB,
+                                                  HocClkProfile_HandheldChargingOfficial, HocClkProfile_Docked};
+    return map[mode];
+}
+const char* profileName(u32 p) {
+    switch (p) {
+        case HocClkProfile_Handheld: return "handheld";
+        case HocClkProfile_HandheldCharging: return "charging";
+        case HocClkProfile_HandheldChargingUSB: return "charging_usb";
+        case HocClkProfile_HandheldChargingOfficial: return "charging_official";
+        case HocClkProfile_Docked: return "docked";
+        default: return "unknown";
+    }
+}
+u32 mhz(u32 hz) { return hz / 1000000; }  // truncate, as Horizon OC profiles do (1963.5 MHz -> 1963)
+}  // namespace
+
+bool platInit() {
+    if (R_SUCCEEDED(nifmInitialize(NifmServiceType_User))) g_nifm = true;
+    if (R_SUCCEEDED(timeInitialize())) g_time = true;
+    hocConnect();  // may fail if hoc-clk starts later; retried on every read
+    startLoadThreads();
+    return true;
+}
+
+void platExit() {
+    stopLoadThreads();
+    if (g_hoc) hocclkIpcExit();
+    if (g_hid) hidExit();
+    if (g_time) timeExit();
+    if (g_nifm) nifmExit();
+}
+
+uint64_t platMonoMs() { return armTicksToNs(armGetSystemTick()) / 1000000ULL; }
+
+uint64_t platNowMs() {
+    u64 sec = 0;
+    if (g_time && R_SUCCEEDED(timeGetCurrentTime(TimeType_UserSystemClock, &sec))) return sec * 1000ULL + platMonoMs() % 1000;
+    return 0;
+}
+
+uint32_t platIpv4() {
+    u32 ip = 0;
+    if (g_nifm && R_SUCCEEDED(nifmGetCurrentIpAddress(&ip))) return ip;  // network byte order
+    return 0;
+}
+
+void platInfo(Info& o) {
+    SetSysFirmwareVersion fw;
+    if (R_SUCCEEDED(setsysInitialize())) {
+        if (R_SUCCEEDED(setsysGetFirmwareVersion(&fw))) o.fw = fw.display_version;
+        setsysExit();
+    }
+    if (R_SUCCEEDED(splInitialize())) {
+        u64 v = 0;
+        if (R_SUCCEEDED(splGetConfig((SplConfigItem)65000, &v))) {  // Atmosphere: ExosphereApiVersion
+            char b[16];
+            snprintf(b, sizeof b, "%u.%u.%u", (u32)(v >> 56) & 0xff, (u32)(v >> 48) & 0xff, (u32)(v >> 40) & 0xff);
+            o.ams = b;
+        }
+        splExit();
+    }
+    o.hocRunning = hocConnect();
+    o.hocApi = g_hocApi;
+    if (o.hocRunning) {
+        char ver[64] = {0};
+        if (R_SUCCEEDED(hocclkIpcGetVersionString(ver, sizeof ver - 1))) o.hocVersion = ver;
+    }
+    if (readCtx() && g_full) {
+        static const char* models[] = {"v1", "v2", "lite", "oled"};
+        static const char* names[] = {"Switch", "Switch", "Switch Lite", "Switch OLED"};
+        u32 t = g_ctx.consoleType;
+        if (t < 4) { o.model = models[t]; o.name = names[t]; }
+        o.soc = (t == HocClkConsoleType_Icosa) ? "erista" : "mariko";
+        o.kipLoaded = g_ctx.isKipLoaded || g_ctx.kipVersion > 0;  // isKipLoaded stays false on 2.6.1 even with the KIP active
+        o.kipVersion = g_ctx.kipVersion;
+    }
+}
+
+bool platHw(Hw& o) {
+    if (!readCtx() || !g_full) return false;
+    for (int i = 0; i < 3; i++) { o.speedo[i] = g_ctx.speedos[i]; o.iddq[i] = g_ctx.iddq[i]; }
+    o.dramId = g_ctx.dramID;
+    o.dram8gb = g_ctx.isDram8GB;
+    o.waferX = g_ctx.waferX; o.waferY = g_ctx.waferY;
+    o.valid = true;
+    return true;
+}
+
+bool platState(State& s) {
+    s = State();
+    s.tMs = platNowMs();
+
+    // RAM used/total across all pools (one cheap kernel call per pool)
+    u64 used = 0, total = 0;
+    bool memOk = true;
+    for (u64 pool = 0; pool < 4; pool++) {
+        u64 u = 0, t = 0;
+        if (R_FAILED(svcGetSystemInfo(&t, 0, INVALID_HANDLE, pool)) || R_FAILED(svcGetSystemInfo(&u, 1, INVALID_HANDLE, pool))) memOk = false;
+        used += u; total += t;
+    }
+    if (memOk) { s.ramUsedMb = (int)(used >> 20); s.ramTotalMb = (int)(total >> 20); }
+
+    if (!readCtx()) return memOk;
+    auto& st = g_ctx.stable;  // fixed layout, safe with any hoc-clk version
+    static const int mods[MOD_COUNT] = {HocClkModule_CPU, HocClkModule_GPU, HocClkModule_MEM};
+    for (int k = 0; k < MOD_COUNT; k++) {
+        s.mod[k].mhz = mhz(st.realFreqs[mods[k]]);
+        s.mod[k].targetMhz = mhz(st.freqs[mods[k]]);
+        s.mod[k].overrideMhz = mhz(st.overrideFreqs[mods[k]]);
+    }
+    // partLoad is in per-mille, except FAN (%) and BAT (milli-percent)
+    s.mod[MOD_CPU].loadPct = st.partLoad[HocClkPartLoad_CPUMax] / 10.0f;
+    { float own = cpuLoadPct(); if (own >= 0) s.mod[MOD_CPU].loadPct = own; }  // hoc reports 0 when its governor is off
+    s.mod[MOD_GPU].loadPct = st.partLoad[HocClkPartLoad_GPU] / 10.0f;
+    s.mod[MOD_RAM].loadPct = st.partLoad[HocClkPartLoad_EMC] / 10.0f;
+    s.fanPct = (int)st.partLoad[HocClkPartLoad_FAN];
+    s.batteryPct = st.partLoad[HocClkPartLoad_BAT] / 1000.0f;
+    // voltages in microvolts, battery in millivolts
+    s.mod[MOD_CPU].mv = (int)(st.voltages[HocClkVoltage_CPU] / 1000);
+    s.mod[MOD_GPU].mv = (int)(st.voltages[HocClkVoltage_GPU] / 1000);
+    s.vdd2Mv = (int)(st.voltages[HocClkVoltage_EMCVDD2] / 1000);
+    s.vddqMv = (int)(st.voltages[HocClkVoltage_EMCVDDQ] / 1000);
+    s.socMv = (int)(st.voltages[HocClkVoltage_SOC] / 1000);
+    // Battery voltage: the index moved between hoc-clk versions, so take the value that looks like a Li-ion cell (mV).
+    s.batteryMv = -1;
+    for (int i = HocClkVoltage_Battery; i < HocClkVoltageStable_EnumMax; i++) {
+        u32 v = st.voltages[i];
+        if (v >= 3000 && v <= 4600) { s.batteryMv = (int)v; break; }
+        if (v >= 3000000 && v <= 4600000) { s.batteryMv = (int)(v / 1000); break; }
+    }
+    // temperatures in milli-degrees
+    s.tSoc = st.temps[HocClkThermalSensor_SOC] / 1000.0f;
+    s.tPcb = st.temps[HocClkThermalSensor_PCB] / 1000.0f;
+    s.tSkin = st.temps[HocClkThermalSensor_Skin] / 1000.0f;
+    s.tBat = st.temps[HocClkThermalSensor_Battery] / 1000.0f;
+    s.tCpu = st.temps[HocClkThermalSensor_CPU] / 1000.0f;
+    s.tGpu = st.temps[HocClkThermalSensor_GPU] / 1000.0f;
+    s.powerNowMw = st.power[HocClkPowerSensor_Now];
+    s.powerAvgMw = st.power[HocClkPowerSensor_Avg];
+    s.hasPower = true;
+    s.appTid = g_ctx.applicationId;
+    // home menu (qlaunch 0100000000001000) and other system titles are not games
+    if (s.appTid == HOCCLK_GLOBAL_PROFILE_TID || s.appTid < 0x0100000000010000ULL) s.appTid = 0;
+    s.mode = profileName(g_ctx.profile);
+    if (g_full) {
+        float d = g_ctx.temps[HocClkThermalSensor_DRAM] / 1000.0f;
+        if (d > 5 && d < 120) s.tDram = d;  // raw MR4 value is not a real temperature on some versions
+        if (g_ctx.isSaltyNXInstalled && s.appTid && g_ctx.fps > 0 && g_ctx.fps < 250) s.fps = g_ctx.fps;  // 254/255 = no data
+        s.rebootRequired = g_ctx.rebootRequired;
+    }
+    return true;
+}
+
+bool platFreqs(Module m, std::vector<uint32_t>& out) {
+    out.clear();
+    if (!hocConnect()) return false;
+    if (!g_freqCount[m]) {
+        u32 n = 0;
+        if (R_FAILED(hocclkIpcGetFreqList(hocModule(m), g_freqHz[m], HOCCLK_FREQ_LIST_MAX, &n)) || n > HOCCLK_FREQ_LIST_MAX) return false;
+        g_freqCount[m] = n;
+    }
+    for (u32 i = 0; i < g_freqCount[m]; i++) out.push_back(mhz(g_freqHz[m][i]));
+    return true;
+}
+
+bool platGetProfile(uint64_t tid, Profile& p) {
+    if (!hocConnect() || !g_full) return false;
+    HocClkTitleProfileList l;
+    if (R_FAILED(hocclkIpcGetProfiles(tid ? tid : HOCCLK_GLOBAL_PROFILE_TID, &l))) return false;
+    for (int m = 0; m < MODE_COUNT; m++)
+        for (int k = 0; k < MOD_COUNT; k++) p.mhz[m][k] = l.mhzMap[hocProfile(m)][hocModule((Module)k)];
+    return true;
+}
+
+bool platSetProfile(uint64_t tid, const Profile& p) {
+    if (!hocConnect() || !g_full) return false;  // never write with a struct layout we don't know
+    u64 t = tid ? tid : HOCCLK_GLOBAL_PROFILE_TID;
+    HocClkTitleProfileList l;
+    if (R_FAILED(hocclkIpcGetProfiles(t, &l))) return false;  // keep governor/display entries as they are
+    for (int m = 0; m < MODE_COUNT; m++)
+        for (int k = 0; k < MOD_COUNT; k++) l.mhzMap[hocProfile(m)][hocModule((Module)k)] = p.mhz[m][k];
+    return R_SUCCEEDED(hocclkIpcSetProfiles(t, &l));
+}
+
+bool platOverride(Module m, uint32_t mhzVal) {
+    if (!hocConnect()) return false;
+    u32 hz = 0;
+    if (mhzVal) {
+        std::vector<uint32_t> l;
+        if (!platFreqs(m, l)) return false;
+        for (u32 i = 0; i < g_freqCount[m]; i++) if (mhz(g_freqHz[m][i]) == mhzVal) hz = g_freqHz[m][i];
+        if (!hz) return false;
+    }
+    return R_SUCCEEDED(hocclkIpcSetOverride(hocModule(m), hz));
+}
+
+// Reads the controllers straight from hid shared memory. We never call padConfigureInput /
+// hidSetSupportedNpadStyleSet: from a background process that would change input for the game.
+static u64 readButtons() {
+    u64 b = 0;
+    HidNpadHandheldState hh;
+    if (hidGetNpadStatesHandheld(HidNpadIdType_Handheld, &hh, 1)) b |= hh.buttons;
+    for (int id = HidNpadIdType_No1; id <= HidNpadIdType_No4; id++) {
+        HidNpadFullKeyState fk;
+        if (hidGetNpadStatesFullKey((HidNpadIdType)id, &fk, 1)) b |= fk.buttons;
+        HidNpadJoyDualState jd;
+        if (hidGetNpadStatesJoyDual((HidNpadIdType)id, &jd, 1)) b |= jd.buttons;
+    }
+    return b;
+}
+
+void platPairWatch(bool on) {
+    if (on && !g_hid) {
+        Result rc = hidInitialize();
+        if (R_FAILED(rc)) { platLog("pair: hidInitialize failed 0x%x", rc); return; }
+        g_hid = true;
+        platLog("pair: watching buttons");
+    }
+    if (on && !g_padWatch) g_prevButtons = readButtons();
+    g_padWatch = on && g_hid;
+    if (!on && g_hid) { hidExit(); g_hid = false; }  // release hid while nobody pairs
+}
+
+bool platPairComboPressed() {
+    if (!g_padWatch) return false;
+    u64 b = readButtons();
+    bool pressed = (b & HidNpadButton_ZL) && (b & HidNpadButton_ZR) && (b & HidNpadButton_Minus) && !(g_prevButtons & HidNpadButton_Minus);
+    if (b != g_prevButtons && (b & (HidNpadButton_ZL | HidNpadButton_ZR | HidNpadButton_Minus))) platLog("pair: buttons 0x%llx", (unsigned long long)b);
+    g_prevButtons = b;
+    return pressed;
+}
+
+bool platRandom(void* buf, size_t len) {
+    randomGet(buf, len);  // kernel entropy
+    return true;
+}
+
+const char* platSdRoot() { return ""; }
+
+void platLog(const char* fmt, ...) {
+    // Appends to /config/swmon/log.txt, trimmed at 64 KB.
+    static bool trimmed = false;
+    const char* path = "/config/swmon/log.txt";
+    if (!trimmed) {
+        trimmed = true;
+        FILE* t = fopen(path, "rb");
+        if (t) { fseek(t, 0, SEEK_END); long sz = ftell(t); fclose(t); if (sz > 65536) remove(path); }
+    }
+    FILE* f = fopen(path, "ab");
+    if (!f) return;
+    time_t now = (time_t)(platNowMs() / 1000);
+    struct tm tmv; gmtime_r(&now, &tmv);
+    fprintf(f, "%04d-%02d-%02d %02d:%02d:%02d ", tmv.tm_year + 1900, tmv.tm_mon + 1, tmv.tm_mday, tmv.tm_hour, tmv.tm_min, tmv.tm_sec);
+    va_list ap; va_start(ap, fmt); vfprintf(f, fmt, ap); va_end(ap);
+    fputc('\n', f);
+    fclose(f);
+}
+
+// ---- Atmosphere cheats: a minimal dmnt:cht client (command ids and layouts from
+// Atmosphere stratosphere/dmnt/source/cheat/dmnt_cheat_service.hpp and dmnt_cheat_types.hpp).
+// We open a session per request and close it right away, so EdiZon and others are not crowded out.
+// We never call ForceOpenCheatProcess: if dmnt did not attach to the game by itself,
+// there is no cheat file for this build and we report an empty list.
+namespace {
+struct DmntMeta {
+    u64 processId, programId;
+    u64 extents[4][2];
+    u8 moduleId[0x20];
+};
+static_assert(sizeof(DmntMeta) == 0x70, "CheatProcessMetadata");
+struct DmntEntry {
+    bool enabled;
+    u32 id;
+    char name[0x40];
+    u32 numOpcodes;
+    u32 opcodes[0x100];
+};
+static_assert(sizeof(DmntEntry) == 0x44C, "CheatEntry");
+constexpr u32 kDmntMaxCheats = 0x80;
+
+struct Dmnt {
+    Service s{};
+    bool ok = false;
+    Dmnt() { ok = R_SUCCEEDED(smGetService(&s, "dmnt:cht")); }
+    ~Dmnt() { if (ok) serviceClose(&s); }
+};
+}  // namespace
+
+CheatResult platCheats(uint64_t appTid, CheatList& out, std::string& err) {
+    out = CheatList();
+    if (!appTid) return CHEAT_OK;
+    out.tid = appTid;
+    Dmnt d;
+    if (!d.ok) { err = "dmnt:cht is not available (Atmosphere cheats disabled?)"; return CHEAT_UNAVAILABLE; }
+    u8 has = 0;
+    if (R_FAILED(serviceDispatchOut(&d.s, 65000, has))) { err = "dmnt:cht HasCheatProcess failed"; return CHEAT_UNAVAILABLE; }
+    if (!has) return CHEAT_OK;  // dmnt not attached: no cheat file for this build
+    DmntMeta meta;
+    if (R_FAILED(serviceDispatchOut(&d.s, 65002, meta))) { err = "dmnt:cht GetCheatProcessMetadata failed"; return CHEAT_UNAVAILABLE; }
+    if (meta.programId != appTid) return CHEAT_OK;  // attached to something else (game just changed)
+    u64 bid = 0;
+    for (int i = 0; i < 8; i++) bid = (bid << 8) | meta.moduleId[i];
+    out.bid = bid;
+    out.hasBid = true;
+    const u32 chunk = 16;
+    DmntEntry* buf = new (std::nothrow) DmntEntry[chunk];
+    if (!buf) { err = "out of memory"; return CHEAT_UNAVAILABLE; }
+    for (u64 offset = 0; offset < kDmntMaxCheats;) {
+        u64 n = 0;
+        Result rc = serviceDispatchInOut(&d.s, 65201, offset, n,
+            .buffer_attrs = {SfBufferAttr_HipcMapAlias | SfBufferAttr_Out},
+            .buffers = {{buf, sizeof(DmntEntry) * chunk}});
+        if (R_FAILED(rc)) { delete[] buf; err = "dmnt:cht GetCheats failed"; return CHEAT_UNAVAILABLE; }
+        for (u64 i = 0; i < n && i < chunk; i++) {
+            Cheat c;
+            c.id = buf[i].id;
+            c.enabled = buf[i].enabled;
+            c.master = buf[i].id == 0;  // Atmosphere keeps the master cheat ({...}) in slot 0
+            buf[i].name[sizeof(buf[i].name) - 1] = 0;
+            c.name = buf[i].name;
+            out.cheats.push_back(c);
+        }
+        if (n < chunk) break;
+        offset += n;
+    }
+    delete[] buf;
+    return CHEAT_OK;
+}
+
+CheatResult platCheatSet(uint64_t appTid, uint32_t id, bool enabled, std::string& err) {
+    CheatList l;
+    if (!appTid) { err = "no game is running"; return CHEAT_NOT_FOUND; }
+    CheatResult r = platCheats(appTid, l, err);
+    if (r != CHEAT_OK) return r;
+    for (auto& c : l.cheats) {
+        if (c.id != id) continue;
+        if (c.master) return CHEAT_MASTER;
+        if (c.enabled == enabled) return CHEAT_OK;  // ToggleCheat flips, so do nothing
+        Dmnt d;
+        if (!d.ok || R_FAILED(serviceDispatchIn(&d.s, 65203, id))) { err = "dmnt:cht ToggleCheat failed"; return CHEAT_UNAVAILABLE; }
+        return CHEAT_OK;
+    }
+    err = "no cheat with this id";
+    return CHEAT_NOT_FOUND;
+}

@@ -1,0 +1,142 @@
+// Computer implementation of the platform interface with fake data.
+// Lets the real swmon network code run on Linux/macOS for testing: make -C host && ./host/swmon-host
+#include "../source/core.hpp"
+#include "../source/server.hpp"
+#include "../source/store.hpp"
+
+#include <arpa/inet.h>
+#include <chrono>
+#include <cmath>
+#include <csignal>
+#include <cstdarg>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <random>
+#include <sys/stat.h>
+
+static Profile g_global, g_totk;
+static uint32_t g_override[MOD_COUNT] = {0, 0, 0};
+static uint64_t g_t0 = 0;
+static uint64_t g_pairAt = 0;
+static bool g_watch = false;
+
+uint64_t platMonoMs() {
+    using namespace std::chrono;
+    return duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count();
+}
+uint64_t platNowMs() {
+    using namespace std::chrono;
+    return duration_cast<milliseconds>(system_clock::now().time_since_epoch()).count();
+}
+bool platInit() {
+    g_t0 = platMonoMs();
+    for (int k = 0; k < MOD_COUNT; k++) { g_totk.mhz[MODE_HANDHELD][k] = g_totk.mhz[MODE_DOCKED][k] = (uint32_t[]){1963, 1152, 2400}[k]; }
+    return true;
+}
+void platExit() {}
+uint32_t platIpv4() { return inet_addr("127.0.0.1"); }
+
+void platInfo(Info& o) {
+    o.name = "Switch OLED (host test)"; o.model = "oled"; o.soc = "mariko";
+    o.fw = "23.5.0"; o.ams = "1.12.2";
+    o.hocRunning = true; o.hocVersion = "2.6.1"; o.hocApi = 2; o.kipLoaded = true; o.kipVersion = 261;
+}
+bool platHw(Hw& o) {
+    int s[3] = {1600, 1600, 1600}, q[3] = {400, 500, 300};
+    for (int i = 0; i < 3; i++) { o.speedo[i] = s[i]; o.iddq[i] = q[i]; }
+    o.dramId = 24; o.dram8gb = false; o.valid = true;
+    return true;
+}
+static float wave(float base, float amp, float period) {
+    float t = (platMonoMs() - g_t0) / 1000.0f;
+    return base + amp * sinf(2 * 3.14159f * t / period) + (rand() % 100 - 50) / 50.0f;
+}
+bool platState(State& s) {
+    s = State();
+    s.tMs = platNowMs();
+    s.mode = "handheld";
+    s.appTid = 0x0100F2C0115B6000ULL;
+    uint32_t base[MOD_COUNT];
+    for (int k = 0; k < MOD_COUNT; k++) {
+        base[k] = g_override[k] ? g_override[k] : g_totk.mhz[MODE_HANDHELD][k];
+        s.mod[k].mhz = s.mod[k].targetMhz = base[k];
+        s.mod[k].overrideMhz = g_override[k];
+    }
+    s.mod[MOD_CPU].loadPct = wave(55, 15, 23); s.mod[MOD_GPU].loadPct = wave(70, 12, 31); s.mod[MOD_RAM].loadPct = wave(40, 8, 17);
+    s.mod[MOD_CPU].mv = 620 + (int)((base[MOD_CPU] - 612) * 0.24f); s.mod[MOD_GPU].mv = 590 + (int)(base[MOD_GPU] * 0.12f);
+    s.ramUsedMb = (int)wave(3170, 50, 60); s.ramTotalMb = 3982; s.vdd2Mv = 1175; s.vddqMv = 640; s.socMv = 750;
+    s.tSoc = wave(60, 3, 90); s.tPcb = s.tSoc - 10; s.tSkin = s.tSoc - 20; s.tBat = 34; s.tCpu = s.tSoc - 0.4f; s.tGpu = s.tSoc + 0.3f; s.tDram = 48;
+    s.fanPct = (int)((s.tSoc - 40) * 2.2f);
+    s.powerNowMw = -(int)(wave(7.0f, 0.5f, 40) * 1000); s.powerAvgMw = s.powerNowMw + 200; s.hasPower = true;
+    s.batteryPct = 82.4f; s.batteryMv = 4012; s.fps = 30;
+    return true;
+}
+bool platFreqs(Module m, std::vector<uint32_t>& out) {
+    static const std::vector<uint32_t> f[MOD_COUNT] = {
+        {612, 714, 816, 918, 1020, 1122, 1224, 1326, 1428, 1581, 1683, 1785, 1887, 1963, 2091, 2193, 2295, 2397, 2499, 2601},
+        {76, 153, 230, 307, 384, 460, 537, 614, 691, 768, 844, 921, 998, 1075, 1152, 1228, 1267},
+        {1331, 1600, 1866, 2133, 2400, 2666, 2933, 3200}};
+    out = f[m];
+    return true;
+}
+bool platGetProfile(uint64_t tid, Profile& p) { p = tid == 0x0100F2C0115B6000ULL ? g_totk : tid ? Profile() : g_global; return true; }
+bool platSetProfile(uint64_t tid, const Profile& p) {
+    if (tid == 0x0100F2C0115B6000ULL) g_totk = p; else if (!tid) g_global = p;
+    return true;
+}
+bool platOverride(Module m, uint32_t mhz) { g_override[m] = mhz; return true; }
+void platPairWatch(bool on) { if (on && !g_watch) g_pairAt = platMonoMs(); g_watch = on; }
+bool platPairComboPressed() {  // simulated: the "button press" comes 5 s after a request
+    if (g_watch && platMonoMs() - g_pairAt > 5000) { g_pairAt = platMonoMs(); return true; }
+    return false;
+}
+// fake cheats for TotK 1.2.1: slot 0 is a master cheat, like Atmosphere
+static std::vector<Cheat> g_cheats = {
+    {0, "Master code", true, true},
+    {1, "Disable RRS Lock for Handheld (Re-enable DRS) V2", true, false},
+    {2, "Handheld 720p", false, false},
+    {3, "Docked 1080p", false, false},
+    {4, "Inf. Rupees", false, false},
+};
+CheatResult platCheats(uint64_t appTid, CheatList& out, std::string&) {
+    out = CheatList();
+    if (!appTid) return CHEAT_OK;
+    out.tid = appTid;
+    if (appTid != 0x0100F2C0115B6000ULL) return CHEAT_OK;
+    out.bid = 0x9B4E43650501A4D4ULL;
+    out.hasBid = true;
+    out.cheats = g_cheats;
+    return CHEAT_OK;
+}
+CheatResult platCheatSet(uint64_t appTid, uint32_t id, bool enabled, std::string& err) {
+    if (appTid != 0x0100F2C0115B6000ULL) { err = "no cheat with this id"; return CHEAT_NOT_FOUND; }
+    for (auto& c : g_cheats) if (c.id == id) {
+        if (c.master) return CHEAT_MASTER;
+        c.enabled = enabled;
+        return CHEAT_OK;
+    }
+    err = "no cheat with this id";
+    return CHEAT_NOT_FOUND;
+}
+bool platRandom(void* buf, size_t len) {
+    static std::random_device rd;
+    for (size_t i = 0; i < len; i++) ((uint8_t*)buf)[i] = (uint8_t)rd();
+    return true;
+}
+const char* platSdRoot() { return "./sdroot"; }
+void platLog(const char* fmt, ...) {
+    va_list ap; va_start(ap, fmt); vfprintf(stderr, fmt, ap); va_end(ap); fputc('\n', stderr);
+}
+
+static volatile bool g_run = true;
+int main() {
+    signal(SIGINT, [](int) { g_run = false; });
+    signal(SIGPIPE, SIG_IGN);
+    mkdir("./sdroot", 0777);
+    mkdirs("/config/swmon");
+    platInit();
+    platLog("swmon host test on http://127.0.0.1:%d", SWMON_HTTP_PORT);
+    serverRun(&g_run);
+    return 0;
+}
