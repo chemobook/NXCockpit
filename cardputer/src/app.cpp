@@ -485,6 +485,13 @@ void appSetWifi(const std::string& ssid, const std::string& pass) {
     finishWizard();
 }
 
+void appForgetAddress() {
+    cfg.manualIp.clear();
+    cfg.lastIp.clear();
+    store();
+    linkTarget("", "");
+}
+
 void appButton() {
     cfg.brightness = (cfg.brightness + 1) % 4;
     P->brightness(cfg.brightness);
@@ -493,7 +500,7 @@ void appButton() {
 
 void appTick() {
     P->brightness(cfg.brightness);
-    linkNetwork(P->wifiUp());
+    linkNetwork(P->wifiUp(), P->localIp());
     sh = linkGet();
 
     if (sh.conn == Conn::Online && sh.ip != cfg.lastIp) { cfg.lastIp = sh.ip; store(); }

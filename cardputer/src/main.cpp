@@ -52,6 +52,7 @@ struct Cardputer : Platform {
     }
     bool wifiUp() override { return apOn || WiFi.status() == WL_CONNECTED; }
     int rssi() override { return WiFi.RSSI(); }
+    std::string localIp() override { return (apOn ? WiFi.softAPIP() : WiFi.localIP()).toString().c_str(); }
     int apClients() override { return apOn ? WiFi.softAPgetStationNum() : 0; }
     std::string apName() override { return apSsid.c_str(); }
     void scanStart() override {
@@ -139,6 +140,7 @@ void serialCommand(const String& line) {
     int sp = line.indexOf(' ');
     String cmd = sp < 0 ? line : line.substring(0, sp), arg = sp < 0 ? String() : line.substring(sp + 1);
     if (cmd == "key") serialKey(arg);
+    else if (cmd == "forget") appForgetAddress();
     else if (cmd == "rot") {  // screen orientation, kept in flash
         prefs.putInt("rot", arg.toInt() & 3);
         M5Cardputer.Display.setRotation(arg.toInt() & 3);
@@ -162,8 +164,8 @@ void serialCommand(const String& line) {
         return;
     } else if (cmd == "state") {
         Shared s = linkGet();
-        Serial.printf("STATE conn=%d paired=%d seq=%u wifi=%d ip=%s switch=%s swmon=%s mode=%s cpu=%d cpuov=%d gpu=%d gpuov=%d ram=%d ramov=%d soc=%.1f fan=%d cheats=%u heap=%u minheap=%u\n",
-                      (int)s.conn, s.paired, (unsigned)s.seq, (int)WiFi.status(), WiFi.localIP().toString().c_str(), s.ip.c_str(), s.swmon.c_str(), s.live.mode.c_str(),
+        Serial.printf("STATE conn=%d paired=%d seq=%u wifi=%d ip=%s switch=%s found=%s swmon=%s mode=%s cpu=%d cpuov=%d gpu=%d gpuov=%d ram=%d ramov=%d soc=%.1f fan=%d cheats=%u heap=%u minheap=%u\n",
+                      (int)s.conn, s.paired, (unsigned)s.seq, (int)WiFi.status(), WiFi.localIP().toString().c_str(), s.ip.c_str(), s.found.c_str(), s.swmon.c_str(), s.live.mode.c_str(),
                       s.live.cpu.mhz, s.live.cpu.overrideMhz, s.live.gpu.mhz, s.live.gpu.overrideMhz, s.live.ram.mhz, s.live.ram.overrideMhz, s.live.tSoc, s.live.fan,
                       (unsigned)s.cheats.size(), (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getMinFreeHeap());
         return;

@@ -18,6 +18,7 @@ struct Platform {
     virtual void applyWifi(const Settings&) = 0;   // (re)connect as client or start the access point
     virtual bool wifiUp() = 0;
     virtual int rssi() = 0;                        // client mode
+    virtual std::string localIp() = 0;
     virtual int apClients() = 0;
     virtual std::string apName() = 0;
     virtual void scanStart() = 0;
@@ -35,6 +36,7 @@ struct Key {
 void appBegin(Platform* p, const Settings& s);
 void appKey(Key k);
 void appSetWifi(const std::string& ssid, const std::string& pass);  // join a home network
+void appForgetAddress();         // drop the typed and saved Switch address, search again
 void appButton();               // G0: brightness
 void appTick();                 // call every loop
 void appDraw(M5Canvas& c);

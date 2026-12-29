@@ -26,7 +26,7 @@ enum class Pair { None, Waiting, Ok, Failed };
 struct Shared {
     Conn conn = Conn::Offline;
     Pair pair = Pair::None;
-    std::string ip, name, model, soc, fw, ams, hoc, swmon, token, combo;
+    std::string ip, name, model, soc, fw, ams, hoc, swmon, token, combo, found;  // found: manual, beacon, mdns, saved, scan
     bool hocRunning = false, paired = false;
     Live live;
     uint32_t seq = 0;  // grows with every live sample
@@ -41,7 +41,7 @@ struct Shared {
 extern const char* const kModes[4];
 
 void linkStart();
-void linkNetwork(bool up);                       // Wi-Fi is ready
+void linkNetwork(bool up, const std::string& localIp);  // Wi-Fi is ready
 void linkTarget(const std::string& manualIp, const std::string& lastIp);
 void linkToken(const std::string& token);
 Shared linkGet();                                // copy of the current state
