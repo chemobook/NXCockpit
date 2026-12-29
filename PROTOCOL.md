@@ -71,7 +71,7 @@ One snapshot. The same object is pushed over WebSocket (below).
 ```
 - `mode`: `handheld`, `charging_usb`, `charging_official`, `docked` (Horizon OC profile names).
 - `app` is `null` on the home menu. The page maps `tid` to a game name with `games.tsv` or its own catalog.
-- `power.now_mw` is negative when the battery is discharging (as Horizon OC reports it). Battery draw in watts for the "8.6 W" limit = `-now_mw / 1000`.
+- `power.now_mw` is negative when the battery is discharging (as Horizon OC reports it). Battery draw in watts for the "8.6 W" limit = `-now_mw / 1000`. It is read from the battery fuel gauge (current into or out of the battery), so on a charger or in the dock it is the charging flow, not the consumption of the console.
 - `fps` is `null` when SaltyNX is not installed.
 
 ### WebSocket /api/v1/live

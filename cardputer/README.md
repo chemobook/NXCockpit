@@ -1,13 +1,13 @@
 # NXCockpit for Cardputer ADV
 
 Pocket remote for [swmon](../switch/): live clocks, load, temperatures, fan and power, manual clocks,
-Horizon OC game profiles and Atmosphère cheats. English and Russian. Version 0.1.2.
+Horizon OC game profiles and Atmosphère cheats. English and Russian. Version 0.1.3.
 
 ## Install
 
-Write `release/nxcockpit-cardputer-adv-0.1.2.bin` at address **0x0** (chip ESP32-S3):
+Write `release/nxcockpit-cardputer-adv-0.1.3.bin` at address **0x0** (chip ESP32-S3):
 
-    esptool --chip esp32s3 write-flash 0x0 nxcockpit-cardputer-adv-0.1.2.bin
+    esptool --chip esp32s3 write-flash 0x0 nxcockpit-cardputer-adv-0.1.3.bin
 
 The full image resets the settings and the pairing. To keep them when updating, write only the part from offset 0x10000 of the image at address 0x10000.
 
@@ -33,6 +33,8 @@ Download mode: power switch OFF, hold **G0**, plug in the USB cable, release G0.
 | `S`, `` ` `` | settings, back |
 | `H` | help |
 | G0 button | brightness |
+
+The console has no sensor for its total consumption: the power figure is what flows into or out of the battery, so it equals the console draw only in handheld mode without a charger.
 
 Manual clocks are removed automatically at 80 °C while the Cardputer is connected and paired.
 

@@ -307,6 +307,15 @@ void title(M5Canvas& c) {
     for (int i = 0; i < PAGES; i++) c.fillRect(120 - PAGES * 4 + i * 8 + 2, 27, 4, 2, i == page ? T1 : GRID);
 }
 
+// swmon's power figure comes from the battery fuel gauge: it is the flow into (+) or out of (-) the
+// battery. It equals the console's consumption only in handheld mode without a charger.
+bool onBattery() { return sh.live.mode == "handheld"; }
+std::string flow(float w) {
+    if (!sh.live.hasPower) return "—";
+    if (onBattery()) return dec(fabsf(w), " W");
+    return (w > 0.05f ? "+" : w < -0.05f ? "−" : "") + dec(fabsf(w), " W");
+}
+
 // ---------------------------------------------------------------- pages
 void unitPage(M5Canvas& c, int unit) {
     const Unit& u = unit == 0 ? sh.live.cpu : unit == 1 ? sh.live.gpu : sh.live.ram;
@@ -367,7 +376,7 @@ void pages(M5Canvas& c) {
             tile(c, 161, 31, 76, 44, RAM, tr("RAM", "ОЗУ"), num(v.ram.mhz), v.ramUsed < 0 ? "" : dec(v.ramUsed / 1024.0f, " GB"));
             tile(c, 3, 77, 76, 44, TEMP, "SoC", deg(v.tSoc), v.fps < 0 ? "" : std::to_string(v.fps) + " FPS");
             tile(c, 82, 77, 76, 44, FAN, tr("Fan", "Вент"), num(v.fan, "%"), "");
-            tile(c, 161, 77, 76, 44, PWR, tr("Power", "Питан"), v.hasPower ? dec(fabsf(v.powerW), "W") : "—", num((int)lroundf(v.batPct), "%"));
+            tile(c, 161, 77, 76, 44, PWR, onBattery() ? tr("Draw", "Расход") : tr("To batt.", "В акб"), flow(v.powerW), num((int)lroundf(v.batPct), "%"));
             footer(c, tr("‹› pages  ↓ graphs  H help", "‹› карточки  ↓ графики  H помощь"));
             return;
         case PCPU: unitPage(c, 0); return;
@@ -389,15 +398,15 @@ void pages(M5Canvas& c) {
             return;
         case PPOWER:
             if (level == 1) {
-                graph(c, 3, 31, 234, 90, H_POWER, 0, 20, PWR, tr("power, W (0–20)", "мощность, Вт (0–20)"), v.hasPower ? dec(fabsf(v.powerW), " W") : "—");
+                graph(c, 3, 31, 234, 90, H_POWER, 0, 20, PWR, onBattery() ? tr("console draw, W", "расход консоли, Вт") : tr("battery flow, W", "ток батареи, Вт"), flow(v.powerW));
                 footer(c, tr("↑ back  [ ] time  P pause", "↑ назад  [ ] время  P пауза"));
                 return;
             }
-            tile(c, 3, 31, 115, 44, PWR, v.powerW < 0 ? tr("Draw", "Расход") : tr("Charging", "Заряд идёт"), v.hasPower ? dec(fabsf(v.powerW), " W") : "—", "");
-            tile(c, 122, 31, 115, 44, PWR, tr("Average", "Среднее"), v.hasPower ? dec(fabsf(v.powerAvgW), " W") : "—", "");
+            tile(c, 3, 31, 115, 44, PWR, onBattery() ? tr("Console draw", "Расход консоли") : tr("Into battery", "В батарею"), flow(v.powerW), "");
+            tile(c, 122, 31, 115, 44, PWR, tr("Average", "Среднее"), flow(v.powerAvgW), "");
             tile(c, 3, 77, 115, 44, OK, tr("Battery", "Батарея"), num((int)lroundf(v.batPct), "%"), "");
             tile(c, 122, 77, 115, 44, OK, tr("Voltage", "Напряжение"), num(v.batMv, " mV"), "");
-            footer(c, tr("‹› pages  ↓ graph", "‹› карточки  ↓ график"));
+            footer(c, onBattery() ? tr("‹› pages  ↓ graph", "‹› карточки  ↓ график") : tr("On charger the console draw is not measured", "От зарядки расход консоли не измеряется"));
             return;
         case PPROFILE: {
             std::string who = v.tid.empty() ? tr("global profile", "общий профиль") : tr("game ", "игра ") + v.tid;
