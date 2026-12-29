@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NXCockpit: monitor y overclock de Nintendo Switch desde Cardputer ADV</title>
+<meta name="description" content="Mando a distancia libre para una Nintendo Switch modificada: frecuencias, temperaturas, FPS y batería en un M5Stack Cardputer ADV y control de Horizon OC por Wi-Fi.">
+<meta name="keywords" content="NXCockpit, firmware Cardputer ADV, monitor Nintendo Switch, overclock Switch, Horizon OC, Atmosphere, M5Stack">
+<link rel="canonical" href="https://chemobook.github.io/NXCockpit/es/">
+<link rel="alternate" hreflang="en" href="https://chemobook.github.io/NXCockpit/">
+<link rel="alternate" hreflang="ru" href="https://chemobook.github.io/NXCockpit/ru/">
+<link rel="alternate" hreflang="es" href="https://chemobook.github.io/NXCockpit/es/">
+<link rel="alternate" hreflang="de" href="https://chemobook.github.io/NXCockpit/de/">
+<link rel="alternate" hreflang="fr" href="https://chemobook.github.io/NXCockpit/fr/">
+<link rel="alternate" hreflang="zh" href="https://chemobook.github.io/NXCockpit/zh/">
+<link rel="alternate" hreflang="x-default" href="https://chemobook.github.io/NXCockpit/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="NXCockpit">
+<meta property="og:title" content="NXCockpit: monitor y overclock de Nintendo Switch desde Cardputer ADV">
+<meta property="og:description" content="Mando a distancia libre para una Nintendo Switch modificada: frecuencias, temperaturas, FPS y batería en un M5Stack Cardputer ADV y control de Horizon OC por Wi-Fi.">
+<meta property="og:url" content="https://chemobook.github.io/NXCockpit/es/">
+<meta property="og:image" content="https://chemobook.github.io/NXCockpit/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f1216">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "NXCockpit", "description": "Mando a distancia libre para una Nintendo Switch modificada: frecuencias, temperaturas, FPS y batería en un M5Stack Cardputer ADV y control de Horizon OC por Wi-Fi.", "url": "https://chemobook.github.io/NXCockpit/es/", "inLanguage": "es", "applicationCategory": "UtilitiesApplication", "operatingSystem": "M5Stack Cardputer ADV, Nintendo Switch (Atmosphère)", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "sameAs": "https://github.com/chemobook/NXCockpit"}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "¿Cómo se quita?", "acceptedAnswer": {"@type": "Answer", "text": "Borra en la SD la carpeta /atmosphere/contents/0100000000005357/ y, si quieres, /config/swmon/."}}, {"@type": "Question", "name": "¿Funciona sin Cardputer?", "acceptedAnswer": {"@type": "Answer", "text": "Hay además una página para el navegador en la carpeta web. Por ahora solo se ha probado con un simulador."}}, {"@type": "Question", "name": "¿Modifica mi Switch?", "acceptedAnswer": {"@type": "Answer", "text": "No. Necesita una consola que ya ejecute Atmosphère."}}, {"@type": "Question", "name": "¿Es gratis?", "acceptedAnswer": {"@type": "Answer", "text": "Sí. El código es abierto bajo GPL-2.0."}}]}]</script>
+
+</head>
+<body>
+<header><div class="w"><a class="logo" href="./">NXCockpit</a>
+<nav><a href="https://github.com/chemobook/NXCockpit">GitHub</a>
+<select id="lang" aria-label="Idioma"><option value="en">English</option><option value="ru">Русский</option><option value="es" selected>Español</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="zh">中文</option></select></nav></div></header>
+<main class="w">
+<h1>El panel de tu Switch en el bolsillo</h1>
+<p class="lead">NXCockpit convierte un M5Stack Cardputer ADV en un mando para una Nintendo Switch modificada: datos en vivo, frecuencias de Horizon OC y trucos por tu Wi-Fi. Gratis y de código abierto.</p>
+<div class="btns"><a class="btn" href="#cardputer">Instalar en Cardputer</a><a class="btn alt" href="#switch">Descargar para Switch</a></div>
+<section><h2>Qué ofrece</h2><div class="grid"><div class="card"><h3>Datos en vivo</h3><p>Frecuencias de CPU, GPU y RAM, carga, voltajes, temperaturas, ventilador, batería y FPS.</p></div><div class="card"><h3>Frecuencias</h3><p>Perfiles de juego de Horizon OC y frecuencias temporales dentro de límites fijos.</p></div><div class="card"><h3>Trucos</h3><p>Activa y desactiva los trucos de Atmosphère del juego en marcha.</p></div><div class="card"><h3>Protegido</h3><p>Cualquier cambio requiere un emparejamiento que confirmas con botones en la consola.</p></div></div></section>
+<section><h2>Necesitas</h2><ul><li>Una Switch que ya tenga Atmosphère y Horizon OC</li><li>M5Stack Cardputer ADV y un cable USB-C de datos</li><li>Ambos en la misma red Wi-Fi</li></ul><p class="mut">El programa de la consola solo se ha probado en una: Switch OLED, firmware 23.5.0, Atmosphère 1.12.2, Horizon OC 2.6.1. Los FPS requieren además SaltyNX.</p></section>
+<section id="switch"><h2>1. Switch: copia el programa a la tarjeta SD</h2><ol><li>Descarga el archivo y descomprímelo en la raíz de la tarjeta SD. Combina las carpetas si te lo pide.</li><li>Vuelve a poner la tarjeta, enciende la consola y abre el overlay ovlSysmodules.</li><li>Activa <b>swmon</b>. Listo.</li></ol>
+<div class="btns"><a class="btn" href="../download/nxcockpit-switch.zip" download>Descargar ZIP para la SD</a></div>
+<p>Los archivos deben quedar así:</p>
+<pre><code>SD:/
+└─ atmosphere/
+   └─ contents/
+      └─ 0100000000005357/
+         ├─ exefs.nsp
+         └─ toolbox.json</code></pre>
+<p class="mut">No arranca solo tras reiniciar. Cuando lleve una semana sin problemas, puedes crear un archivo vacío <code>flags/boot2.flag</code> en la misma carpeta para el arranque automático.</p></section>
+<section id="cardputer"><h2>2. Cardputer: instala el firmware</h2><ol><li>Abre esta página en un ordenador con Chrome o Edge.</li><li>Apaga el Cardputer, mantén pulsado el botón <b>G0</b>, conecta el cable USB y suelta el botón.</li><li>Pulsa <b>Instalar</b> y elige el puerto.</li></ol><p class="note">El firmware para Cardputer aún se está preparando. El botón de instalación aparecerá aquí.</p></section>
+<section><h2>3. Conexión</h2><ol><li>Enciende el Cardputer y elige tu red Wi-Fi.</li><li>Busca la Switch por sí mismo.</li><li>Para cambiar ajustes, inicia el emparejamiento y en la consola mantén <b>ZL+ZR</b> y pulsa <b>−</b>.</li></ol></section>
+<section><h2>Antes de hacer overclock</h2><p class="note warn">El overclock puede causar cuelgues, sobrecalentamiento y pérdida de datos. Haz copia de la SD y de la NAND. Úsalo bajo tu responsabilidad. La conexión es HTTP sin cifrar: usa solo redes de confianza.</p></section>
+<section><h2>Preguntas</h2><details><summary>¿Cómo se quita?</summary><p>Borra en la SD la carpeta <code>/atmosphere/contents/0100000000005357/</code> y, si quieres, <code>/config/swmon/</code>.</p></details><details><summary>¿Funciona sin Cardputer?</summary><p>Hay además una página para el navegador en la <a href="https://github.com/chemobook/NXCockpit/tree/main/web">carpeta web</a>. Por ahora solo se ha probado con un simulador.</p></details><details><summary>¿Modifica mi Switch?</summary><p>No. Necesita una consola que ya ejecute Atmosphère.</p></details><details><summary>¿Es gratis?</summary><p>Sí. El código es abierto bajo GPL-2.0.</p></details></section>
+</main>
+<footer><div class="w"><p><a href="https://github.com/chemobook/NXCockpit">Código fuente en GitHub</a> · GPL-2.0</p><p>Proyecto sin relación ni aval de Nintendo ni de M5Stack.</p></div></footer>
+<script>document.getElementById('lang').onchange=function(){var c=this.value;try{localStorage.setItem('lang',c)}catch(e){}location.href='../'+(c==='en'?'':c+'/')||'./'}</script>
+
+</body>
+</html>

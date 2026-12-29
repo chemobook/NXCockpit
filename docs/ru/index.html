@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NXCockpit: приборы и разгон Nintendo Switch с Cardputer ADV — прошивка и инструкция</title>
+<meta name="description" content="Бесплатный открытый пульт для прошитой Nintendo Switch: частоты, температуры, FPS и батарея на M5Stack Cardputer ADV, управление Horizon OC по Wi-Fi.">
+<meta name="keywords" content="NXCockpit, прошивка Cardputer ADV, мониторинг Nintendo Switch, разгон Switch, Horizon OC, Atmosphere, температура Switch, M5Stack, скачать">
+<link rel="canonical" href="https://chemobook.github.io/NXCockpit/ru/">
+<link rel="alternate" hreflang="en" href="https://chemobook.github.io/NXCockpit/">
+<link rel="alternate" hreflang="ru" href="https://chemobook.github.io/NXCockpit/ru/">
+<link rel="alternate" hreflang="es" href="https://chemobook.github.io/NXCockpit/es/">
+<link rel="alternate" hreflang="de" href="https://chemobook.github.io/NXCockpit/de/">
+<link rel="alternate" hreflang="fr" href="https://chemobook.github.io/NXCockpit/fr/">
+<link rel="alternate" hreflang="zh" href="https://chemobook.github.io/NXCockpit/zh/">
+<link rel="alternate" hreflang="x-default" href="https://chemobook.github.io/NXCockpit/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="NXCockpit">
+<meta property="og:title" content="NXCockpit: приборы и разгон Nintendo Switch с Cardputer ADV — прошивка и инструкция">
+<meta property="og:description" content="Бесплатный открытый пульт для прошитой Nintendo Switch: частоты, температуры, FPS и батарея на M5Stack Cardputer ADV, управление Horizon OC по Wi-Fi.">
+<meta property="og:url" content="https://chemobook.github.io/NXCockpit/ru/">
+<meta property="og:image" content="https://chemobook.github.io/NXCockpit/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f1216">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "NXCockpit", "description": "Бесплатный открытый пульт для прошитой Nintendo Switch: частоты, температуры, FPS и батарея на M5Stack Cardputer ADV, управление Horizon OC по Wi-Fi.", "url": "https://chemobook.github.io/NXCockpit/ru/", "inLanguage": "ru", "applicationCategory": "UtilitiesApplication", "operatingSystem": "M5Stack Cardputer ADV, Nintendo Switch (Atmosphère)", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "sameAs": "https://github.com/chemobook/NXCockpit"}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Как удалить?", "acceptedAnswer": {"@type": "Answer", "text": "Сотрите на SD-карте папку /atmosphere/contents/0100000000005357/ и при желании /config/swmon/."}}, {"@type": "Question", "name": "А без Cardputer?", "acceptedAnswer": {"@type": "Answer", "text": "Есть ещё страница для браузера в папке web. Пока она проверена только на имитаторе."}}, {"@type": "Question", "name": "Он прошивает саму приставку?", "acceptedAnswer": {"@type": "Answer", "text": "Нет. Нужна приставка, на которой уже работает Atmosphère."}}, {"@type": "Question", "name": "Это бесплатно?", "acceptedAnswer": {"@type": "Answer", "text": "Да. Код открыт по лицензии GPL-2.0."}}]}]</script>
+
+</head>
+<body>
+<header><div class="w"><a class="logo" href="./">NXCockpit</a>
+<nav><a href="https://github.com/chemobook/NXCockpit">GitHub</a>
+<select id="lang" aria-label="Язык"><option value="en">English</option><option value="ru" selected>Русский</option><option value="es">Español</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="zh">中文</option></select></nav></div></header>
+<main class="w">
+<h1>Приборная панель Switch в кармане</h1>
+<p class="lead">NXCockpit превращает M5Stack Cardputer ADV в пульт для прошитой Nintendo Switch: живые показатели, частоты Horizon OC и читы по вашему Wi-Fi. Бесплатно и с открытым кодом.</p>
+<div class="btns"><a class="btn" href="#cardputer">Установить на Cardputer</a><a class="btn alt" href="#switch">Скачать для Switch</a></div>
+<section><h2>Что умеет</h2><div class="grid"><div class="card"><h3>Живые показатели</h3><p>Частоты ЦП, ГП и ОЗУ, загрузка, напряжения, температуры, вентилятор, батарея и FPS.</p></div><div class="card"><h3>Разгон</h3><p>Игровые профили Horizon OC и временные частоты в пределах встроенных ограничений.</p></div><div class="card"><h3>Читы</h3><p>Включение и выключение читов Atmosphère в запущенной игре.</p></div><div class="card"><h3>Защита</h3><p>Любое изменение требует сопряжения, которое подтверждается кнопками на приставке.</p></div></div></section>
+<section><h2>Что нужно</h2><ul><li>Switch, на которой уже стоят Atmosphère и Horizon OC</li><li>M5Stack Cardputer ADV и кабель USB-C с передачей данных</li><li>Оба устройства в одной сети Wi-Fi</li></ul><p class="mut">Программа для приставки проверена только на одной консоли: Switch OLED, прошивка 23.5.0, Atmosphère 1.12.2, Horizon OC 2.6.1. Для FPS нужен ещё SaltyNX.</p></section>
+<section id="switch"><h2>1. Switch: положите программу на карту памяти</h2><ol><li>Скачайте архив и распакуйте его в корень SD-карты. Если спросит, объедините папки.</li><li>Верните карту, включите приставку и откройте оверлей ovlSysmodules.</li><li>Включите <b>swmon</b>. Готово.</li></ol>
+<div class="btns"><a class="btn" href="../download/nxcockpit-switch.zip" download>Скачать ZIP для SD-карты</a></div>
+<p>Файлы должны лежать так:</p>
+<pre><code>SD:/
+└─ atmosphere/
+   └─ contents/
+      └─ 0100000000005357/
+         ├─ exefs.nsp
+         └─ toolbox.json</code></pre>
+<p class="mut">Сама после перезагрузки программа не запускается. Когда она неделю проработает без проблем, можно создать в той же папке пустой файл <code>flags/boot2.flag</code> для автозапуска.</p></section>
+<section id="cardputer"><h2>2. Cardputer: установите прошивку</h2><ol><li>Откройте эту страницу на компьютере в Chrome или Edge.</li><li>Выключите Cardputer, зажмите кнопку <b>G0</b>, подключите USB-кабель и отпустите кнопку.</li><li>Нажмите <b>Установить</b> и выберите порт.</li></ol><p class="note">Прошивка для Cardputer ещё готовится. Кнопка установки появится здесь.</p></section>
+<section><h2>3. Подключение</h2><ol><li>Включите Cardputer и выберите свою сеть Wi-Fi.</li><li>Приставку он ищет сам.</li><li>Чтобы менять настройки, начните сопряжение и на приставке зажмите <b>ZL+ZR</b> и нажмите <b>−</b>.</li></ol></section>
+<section><h2>Перед разгоном</h2><p class="note warn">Разгон может вызвать зависания, перегрев и порчу данных. Сделайте копию SD-карты и NAND. Всё на свой риск. Связь идёт по обычному HTTP, поэтому используйте только доверенные сети.</p></section>
+<section><h2>Вопросы</h2><details><summary>Как удалить?</summary><p>Сотрите на SD-карте папку <code>/atmosphere/contents/0100000000005357/</code> и при желании <code>/config/swmon/</code>.</p></details><details><summary>А без Cardputer?</summary><p>Есть ещё страница для браузера в <a href="https://github.com/chemobook/NXCockpit/tree/main/web">папке web</a>. Пока она проверена только на имитаторе.</p></details><details><summary>Он прошивает саму приставку?</summary><p>Нет. Нужна приставка, на которой уже работает Atmosphère.</p></details><details><summary>Это бесплатно?</summary><p>Да. Код открыт по лицензии GPL-2.0.</p></details></section>
+</main>
+<footer><div class="w"><p><a href="https://github.com/chemobook/NXCockpit">Исходный код на GitHub</a> · GPL-2.0</p><p>Проект не связан с Nintendo и M5Stack и не одобрен ими.</p></div></footer>
+<script>document.getElementById('lang').onchange=function(){var c=this.value;try{localStorage.setItem('lang',c)}catch(e){}location.href='../'+(c==='en'?'':c+'/')||'./'}</script>
+
+</body>
+</html>

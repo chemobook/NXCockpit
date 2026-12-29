@@ -3,6 +3,8 @@
 Monitoring and overclock control for a modded Nintendo Switch from another device on the same Wi-Fi.
 Приборы и управление разгоном Switch с другого устройства в той же сети Wi-Fi.
 
+**Сайт, загрузка и инструкция / Website, downloads and guide: https://chemobook.github.io/NXCockpit/**
+
 [Русский](#по-русски) · [English](#english)
 
 ---
@@ -88,6 +90,10 @@ docker run --rm -v "$PWD":/src -w /src devkitpro/devkita64 make   # -> swmon.nsp
 make -C switch/host && (cd switch/host && ./swmon-host)   # the real network code with fake data
 python3 switch/mock/swmon_mock.py                          # Python mock, no build
 ```
+
+## Сайт / Website
+
+`docs/` — GitHub Pages, собирается из `site/`: `python3 site/build.py`. / `docs/` is built from `site/`. [ESP Web Tools](https://github.com/esphome/esp-web-tools) 10.5.2 (Apache-2.0) is bundled in `docs/vendor/`.
 
 ## Лицензия / License
 

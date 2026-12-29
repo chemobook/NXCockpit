@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NXCockpit: Nintendo Switch monitor and overclock remote for Cardputer ADV</title>
+<meta name="description" content="Free open-source remote for a modded Nintendo Switch: see clocks, temperatures, FPS and battery on an M5Stack Cardputer ADV and control Horizon OC over Wi-Fi.">
+<meta name="keywords" content="NXCockpit, Cardputer ADV firmware, Nintendo Switch monitor, Switch overclock, Horizon OC, Atmosphere, Switch temperature, M5Stack">
+<link rel="canonical" href="https://chemobook.github.io/NXCockpit/">
+<link rel="alternate" hreflang="en" href="https://chemobook.github.io/NXCockpit/">
+<link rel="alternate" hreflang="ru" href="https://chemobook.github.io/NXCockpit/ru/">
+<link rel="alternate" hreflang="es" href="https://chemobook.github.io/NXCockpit/es/">
+<link rel="alternate" hreflang="de" href="https://chemobook.github.io/NXCockpit/de/">
+<link rel="alternate" hreflang="fr" href="https://chemobook.github.io/NXCockpit/fr/">
+<link rel="alternate" hreflang="zh" href="https://chemobook.github.io/NXCockpit/zh/">
+<link rel="alternate" hreflang="x-default" href="https://chemobook.github.io/NXCockpit/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="NXCockpit">
+<meta property="og:title" content="NXCockpit: Nintendo Switch monitor and overclock remote for Cardputer ADV">
+<meta property="og:description" content="Free open-source remote for a modded Nintendo Switch: see clocks, temperatures, FPS and battery on an M5Stack Cardputer ADV and control Horizon OC over Wi-Fi.">
+<meta property="og:url" content="https://chemobook.github.io/NXCockpit/">
+<meta property="og:image" content="https://chemobook.github.io/NXCockpit/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f1216">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "NXCockpit", "description": "Free open-source remote for a modded Nintendo Switch: see clocks, temperatures, FPS and battery on an M5Stack Cardputer ADV and control Horizon OC over Wi-Fi.", "url": "https://chemobook.github.io/NXCockpit/", "inLanguage": "en", "applicationCategory": "UtilitiesApplication", "operatingSystem": "M5Stack Cardputer ADV, Nintendo Switch (Atmosphère)", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "sameAs": "https://github.com/chemobook/NXCockpit"}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How do I remove it?", "acceptedAnswer": {"@type": "Answer", "text": "Delete the folder /atmosphere/contents/0100000000005357/ and, if you like, /config/swmon/ on the SD card."}}, {"@type": "Question", "name": "Does it work without a Cardputer?", "acceptedAnswer": {"@type": "Answer", "text": "There is also a browser page in the web folder. So far it has been tested only against a simulator."}}, {"@type": "Question", "name": "Does it mod my Switch?", "acceptedAnswer": {"@type": "Answer", "text": "No. It needs a console that already runs Atmosphère."}}, {"@type": "Question", "name": "Is it free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. The code is open under GPL-2.0."}}]}]</script>
+<script>(function(){try{var s=["en", "ru", "es", "de", "fr", "zh"];var c=localStorage.getItem('lang');if(!c){var n=navigator.languages||[navigator.language];for(var i=0;i<n.length&&!c;i++){var p=(n[i]||'').slice(0,2).toLowerCase();if(s.indexOf(p)>=0)c=p;else if(p==='uk'||p==='be'||p==='kk')c='ru'}}if(c&&c!=='en'&&s.indexOf(c)>=0)location.replace(c+'/'+location.hash)}catch(e){}})()</script>
+</head>
+<body>
+<header><div class="w"><a class="logo" href="./">NXCockpit</a>
+<nav><a href="https://github.com/chemobook/NXCockpit">GitHub</a>
+<select id="lang" aria-label="Language"><option value="en" selected>English</option><option value="ru">Русский</option><option value="es">Español</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="zh">中文</option></select></nav></div></header>
+<main class="w">
+<h1>Your Switch dashboard in your pocket</h1>
+<p class="lead">NXCockpit turns an M5Stack Cardputer ADV into a remote for a modded Nintendo Switch: live readings, Horizon OC clocks and cheats over your Wi-Fi. Free and open source.</p>
+<div class="btns"><a class="btn" href="#cardputer">Install on Cardputer</a><a class="btn alt" href="#switch">Download for Switch</a></div>
+<section><h2>What you get</h2><div class="grid"><div class="card"><h3>Live readings</h3><p>CPU, GPU and RAM clocks, load, voltages, temperatures, fan, battery and FPS.</p></div><div class="card"><h3>Clock control</h3><p>Horizon OC game profiles and temporary clocks, within built-in limits.</p></div><div class="card"><h3>Cheats</h3><p>Turn Atmosphère cheats of the running game on and off.</p></div><div class="card"><h3>Safe by default</h3><p>Any change needs pairing that you confirm with buttons on the console.</p></div></div></section>
+<section><h2>You need</h2><ul><li>A Switch that already runs Atmosphère and Horizon OC</li><li>M5Stack Cardputer ADV and a USB-C data cable</li><li>Both on the same Wi-Fi network</li></ul><p class="mut">The console program was tested on one console only: Switch OLED, firmware 23.5.0, Atmosphère 1.12.2, Horizon OC 2.6.1. FPS also needs SaltyNX.</p></section>
+<section id="switch"><h2>1. Switch: copy the program to the SD card</h2><ol><li>Download the archive and unpack it to the root of the SD card. Merge folders if asked.</li><li>Put the card back, start the console and open the ovlSysmodules overlay.</li><li>Turn on <b>swmon</b>. Done.</li></ol>
+<div class="btns"><a class="btn" href="download/nxcockpit-switch.zip" download>Download ZIP for the SD card</a></div>
+<p>The files must end up here:</p>
+<pre><code>SD:/
+└─ atmosphere/
+   └─ contents/
+      └─ 0100000000005357/
+         ├─ exefs.nsp
+         └─ toolbox.json</code></pre>
+<p class="mut">It does not start by itself after a reboot. Once it has worked without trouble for a week, you can create an empty file <code>flags/boot2.flag</code> in the same folder to start it automatically.</p></section>
+<section id="cardputer"><h2>2. Cardputer: install the firmware</h2><ol><li>Open this page on a computer in Chrome or Edge.</li><li>Switch the Cardputer off, hold the <b>G0</b> button, plug in the USB cable, release the button.</li><li>Press <b>Install</b> and choose the port.</li></ol><p class="note">The Cardputer firmware is still being prepared. The install button will appear here.</p></section>
+<section><h2>3. Connect</h2><ol><li>Turn the Cardputer on and choose your Wi-Fi network.</li><li>It looks for the Switch by itself.</li><li>To change settings, start pairing and on the console hold <b>ZL+ZR</b> and press <b>−</b>.</li></ol></section>
+<section><h2>Before you overclock</h2><p class="note warn">Overclocking can cause crashes, overheating and data loss. Back up your SD card and NAND. Use at your own risk. The connection is plain HTTP, so use only networks you trust.</p></section>
+<section><h2>Questions</h2><details><summary>How do I remove it?</summary><p>Delete the folder <code>/atmosphere/contents/0100000000005357/</code> and, if you like, <code>/config/swmon/</code> on the SD card.</p></details><details><summary>Does it work without a Cardputer?</summary><p>There is also a browser page in the <a href="https://github.com/chemobook/NXCockpit/tree/main/web">web folder</a>. So far it has been tested only against a simulator.</p></details><details><summary>Does it mod my Switch?</summary><p>No. It needs a console that already runs Atmosphère.</p></details><details><summary>Is it free?</summary><p>Yes. The code is open under GPL-2.0.</p></details></section>
+</main>
+<footer><div class="w"><p><a href="https://github.com/chemobook/NXCockpit">Source code on GitHub</a> · GPL-2.0</p><p>Not affiliated with or endorsed by Nintendo or M5Stack.</p></div></footer>
+<script>document.getElementById('lang').onchange=function(){var c=this.value;try{localStorage.setItem('lang',c)}catch(e){}location.href=''+(c==='en'?'':c+'/')||'./'}</script>
+
+</body>
+</html>
