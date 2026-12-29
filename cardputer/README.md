@@ -1,13 +1,13 @@
 # NXCockpit for Cardputer ADV
 
 Pocket remote for [swmon](../switch/): live clocks, load, temperatures, fan and power, manual clocks,
-Horizon OC game profiles and Atmosphère cheats. English and Russian. Version 0.1.0.
+Horizon OC game profiles and Atmosphère cheats. English and Russian. Version 0.1.1.
 
 ## Install
 
-Write `release/nxcockpit-cardputer-adv-0.1.0.bin` at address **0x0** (chip ESP32-S3):
+Write `release/nxcockpit-cardputer-adv-0.1.1.bin` at address **0x0** (chip ESP32-S3):
 
-    esptool --chip esp32s3 write-flash 0x0 nxcockpit-cardputer-adv-0.1.0.bin
+    esptool --chip esp32s3 write-flash 0x0 nxcockpit-cardputer-adv-0.1.1.bin
 
 Download mode: power switch OFF, hold **G0**, plug in the USB cable, release G0. After writing, switch the power on again.
 
