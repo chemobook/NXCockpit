@@ -9,3 +9,5 @@ swmon-host
 sdroot/
 .DS_Store
 !switch/release/*.nsp
+.pio/
+cardputer/host/sim

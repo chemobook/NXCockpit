@@ -1,0 +1,56 @@
+// Talks to swmon (see ../../PROTOCOL.md) in its own thread: finds the console, keeps the live
+// WebSocket, sends the few requests that change something. Plain BSD sockets, so the same code
+// runs on the Cardputer (lwIP) and in the computer simulator.
+#pragma once
+#include <cstdint>
+#include <string>
+#include <vector>
+
+struct Unit { int mhz = 0, overrideMhz = 0, mv = -1; float load = -1; };
+
+struct Live {
+    std::string mode = "handheld", tid;  // tid empty = home menu
+    Unit cpu, gpu, ram;
+    int ramUsed = -1, ramTotal = -1, vdd2 = -1, vddq = -1, socMv = -1;
+    float tSoc = -999, tPcb = -999, tSkin = -999, tBat = -999, tDram = -999;
+    int fan = -1, fps = -1, batMv = -1;
+    float batPct = -1, powerW = 0, powerAvgW = 0;
+    bool hasPower = false;
+};
+
+struct Cheat { int id; std::string name; bool on, master; };
+
+enum class Conn { Offline, Searching, Online };
+enum class Pair { None, Waiting, Ok, Failed };
+
+struct Shared {
+    Conn conn = Conn::Offline;
+    Pair pair = Pair::None;
+    std::string ip, name, model, soc, fw, ams, hoc, swmon, token, combo;
+    bool hocRunning = false, paired = false;
+    Live live;
+    uint32_t seq = 0;  // grows with every live sample
+    std::vector<int> freqs[3];
+    int profile[4][3] = {};  // [handheld, charging_usb, charging_official, docked][cpu,gpu,ram]
+    bool profileOk = false;
+    std::vector<Cheat> cheats;
+    bool cheatsOk = false, hasCheatBuild = true;
+    std::string notice;  // one-shot message for the screen: "ok:..." or an error code
+};
+
+extern const char* const kModes[4];
+
+void linkStart();
+void linkNetwork(bool up);                       // Wi-Fi is ready
+void linkTarget(const std::string& manualIp, const std::string& lastIp);
+void linkToken(const std::string& token);
+Shared linkGet();                                // copy of the current state
+std::string linkTakeNotice();
+void linkPair(const std::string& clientName);
+void linkUnpair();
+void linkOverride(int module, int mhz);          // 0 = remove
+void linkOverrideClear();
+void linkSaveProfile(int module, int mhz);       // current game (or global), current mode
+void linkSnapshot();
+void linkWatchCheats(bool on);
+void linkSetCheat(int id, bool on);
