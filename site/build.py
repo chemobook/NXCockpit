@@ -103,6 +103,7 @@ def page(l, t):
 <section><h2>{t["h_s3"]}</h2><ol>{items(t["s3"])}</ol></section>
 <section><h2>{t["h_safe"]}</h2><p class="note warn">{t["safe"]}</p></section>
 <section><h2>{t["h_faq"]}</h2>{"".join(f"<details><summary>{q}</summary><p>{a}</p></details>" for q, a in faq)}</section>
+<section><h2>{t["thanks"][0]}</h2><p>{t["thanks"][1]}</p><p><a href="https://phonemaster.ge/" rel="noopener">{t["thanks"][2]} →</a></p></section>
 </main>
 <footer><div class="w"><p><a href="{GH}">{t["src"]}</a> · GPL-2.0</p><p>{t["foot"]}</p></div></footer>
 <script>document.getElementById('lang').onchange=function(){{var c=this.value;try{{localStorage.setItem('lang',c)}}catch(e){{}}location.href='{up}'+(c==='en'?'':c+'/')||'./'}}</script>

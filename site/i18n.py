@@ -192,3 +192,14 @@ LANGS["zh"] = dict(
  h_faq="常见问题",
  faq=[("如何卸载？","删除 SD 卡上的 <code>/atmosphere/contents/0100000000005357/</code>，需要的话再删除 <code>/config/swmon/</code>。"),("没有 Cardputer 能用吗？","<a href=\"{gh}/tree/main/web\">web 文件夹</a>里还有浏览器页面，目前只在模拟器上测试过。"),("它会给 Switch 破解吗？","不会。需要主机已经运行 Atmosphère。"),("免费吗？","是的，代码以 GPL-2.0 开源。")],
  src="GitHub 源代码", foot="本项目与 Nintendo、M5Stack 无关联，未获其认可。", lang="语言")
+
+# Thanks to the repair shop: (heading, text, link label)
+for _c, _v in {
+ "en": ("Thank you, Phone Master", "These guys in Batumi repaired our Nintendo Switch. Everything we now do with it became possible thanks to them.", "Phone Master, Batumi"),
+ "ru": ("Спасибо, Phone Master", "Эти ребята из Батуми починили нашу Nintendo Switch. Всё, что мы теперь с ней делаем, стало возможным благодаря им.", "Phone Master, Батуми"),
+ "es": ("Gracias, Phone Master", "Ellos repararon nuestra Nintendo Switch en Batumi. Todo lo que ahora hacemos con ella es posible gracias a ellos.", "Phone Master, Batumi"),
+ "de": ("Danke, Phone Master", "Das Team aus Batumi hat unsere Nintendo Switch repariert. Alles, was wir jetzt mit ihr machen, ist dank ihnen möglich.", "Phone Master, Batumi"),
+ "fr": ("Merci, Phone Master", "Cette équipe de Batoumi a réparé notre Nintendo Switch. Tout ce que nous faisons avec elle est possible grâce à eux.", "Phone Master, Batoumi"),
+ "zh": ("感谢 Phone Master", "巴统的这家维修店修好了我们的 Nintendo Switch。现在能用它做的一切，都要感谢他们。", "Phone Master（巴统）"),
+}.items():
+    LANGS[_c]["thanks"] = _v
