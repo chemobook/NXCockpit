@@ -13,8 +13,8 @@ NXCockpit состоит из программы на приставке и кл
 
 | Часть | Что это | Состояние |
 |---|---|---|
-| [`switch/`](switch/) | **swmon**, фоновая программа (sysmodule) на Switch | версия 0.2.0 |
-| [`cardputer/`](cardputer/) | карманный пульт на Cardputer ADV | версия 0.1.4 |
+| [`switch/`](switch/) | **swmon**, фоновая программа (sysmodule) на Switch | версия 0.3.0 |
+| [`cardputer/`](cardputer/) | карманный пульт на Cardputer ADV | версия 0.1.5 |
 | [`web/`](web/) | страница в браузере | проверена только на имитаторе, не на приставке |
 
 ### Что умеет программа на приставке
@@ -59,8 +59,8 @@ NXCockpit is a program on the console plus clients that talk to it over a small 
 
 | Part | What it is | State |
 |---|---|---|
-| [`switch/`](switch/) | **swmon**, a background program (sysmodule) on the Switch | version 0.2.0 |
-| [`cardputer/`](cardputer/) | pocket remote on Cardputer ADV | version 0.1.4 |
+| [`switch/`](switch/) | **swmon**, a background program (sysmodule) on the Switch | version 0.3.0 |
+| [`cardputer/`](cardputer/) | pocket remote on Cardputer ADV | version 0.1.5 |
 | [`web/`](web/) | the same in a browser | tested against the simulator only |
 
 **The sysmodule** reports CPU/GPU/RAM clocks, load, voltages, temperatures, fan, battery, FPS (with SaltyNX) and the running game; reads and writes Horizon OC game profiles; sets temporary clocks; toggles Atmosphère cheats; and saves a snapshot of working settings.

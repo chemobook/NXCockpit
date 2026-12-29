@@ -16,6 +16,7 @@ struct Live {
     int fan = -1, fps = -1, batMv = -1;
     float batPct = -1, powerW = 0, powerAvgW = 0;
     bool hasPower = false;
+    int gov[2] = {-1, -1};  // CPU, GPU governor: 1 on, 0 off, -1 swmon does not say
 };
 
 struct Cheat { int id; std::string name; bool on, master; };
@@ -50,6 +51,8 @@ void linkPair(const std::string& clientName);
 void linkUnpair();
 void linkOverride(int module, int mhz);          // 0 = remove
 void linkOverrideClear();
+void linkGovernor(int unit, bool on);           // 0 CPU, 1 GPU, temporary
+void linkGovernorReset();
 void linkSaveProfile(int module, int mhz);       // current game (or global), current mode
 void linkSnapshot();
 void linkWatchCheats(bool on);

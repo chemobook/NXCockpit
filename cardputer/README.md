@@ -1,13 +1,13 @@
 # NXCockpit for Cardputer ADV
 
 Pocket remote for [swmon](../switch/): live clocks, load, temperatures, fan and power, manual clocks,
-Horizon OC game profiles and Atmosphère cheats. English and Russian. Version 0.1.4.
+Horizon OC game profiles and Atmosphère cheats. English and Russian. Version 0.1.5.
 
 ## Install
 
-Write `release/nxcockpit-cardputer-adv-0.1.4.bin` at address **0x0** (chip ESP32-S3):
+Write `release/nxcockpit-cardputer-adv-0.1.5.bin` at address **0x0** (chip ESP32-S3):
 
-    esptool --chip esp32s3 write-flash 0x0 nxcockpit-cardputer-adv-0.1.4.bin
+    esptool --chip esp32s3 write-flash 0x0 nxcockpit-cardputer-adv-0.1.5.bin
 
 The full image resets the settings and the pairing. To keep them when updating, write only the part from offset 0x10000 of the image at address 0x10000.
 
@@ -29,6 +29,7 @@ Download mode: power switch OFF, hold **G0**, plug in the USB cable, release G0.
 | `1`–`9` | jump to a page |
 | `-` `=` then `Enter` | choose and apply a temporary clock (CPU, GPU, RAM pages) |
 | `W` / `X` | save the clock to the game profile / remove manual clocks |
+| `G` | Horizon OC governor on/off until reboot (CPU, GPU pages; swmon 0.3.0) |
 | `[` `]` `P` | graph time span / pause |
 | `S`, `` ` `` | settings, back |
 | `H` | help |

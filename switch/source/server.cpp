@@ -101,6 +101,7 @@ std::string stateJson(const State& s) {
     j.key("power").obj().kviOrNull("now_mw", s.powerNowMw, s.hasPower).kviOrNull("avg_mw", s.powerAvgMw, s.hasPower)
      .kvfOrNull("battery_pct", s.batteryPct, s.batteryPct >= 0).kviOrNull("battery_mv", s.batteryMv, s.batteryMv >= 0).end();
     j.kviOrNull("fps", s.fps, s.fps >= 0);
+    j.key("governor"); if (s.gov[0] >= 0) j.obj().kvb("cpu", s.gov[0] != 0).kvb("gpu", s.gov[1] != 0).end(); else j.null();
     j.key("hoc").obj().kv("profile", s.mode).kvb("reboot_required", s.rebootRequired).end();
     j.end();
     return j.s;
@@ -289,7 +290,7 @@ std::string handle(const std::string& method, const std::string& path, const std
     // ---- everything below needs a token
     if (!authed) {
         bool known = path == "/api/v1/pair/clients" || path == "/api/v1/pair" || path == "/api/v1/clock/override" ||
-                     path == "/api/v1/profiles" || path == "/api/v1/snapshot" ||
+                     path == "/api/v1/profiles" || path == "/api/v1/snapshot" || path == "/api/v1/governor" ||
                      path.compare(0, 15, "/api/v1/cheats/") == 0;
         return known ? error(401, "unauthorized", "pair first: POST /api/v1/pair/start")
                      : error(404, "not_found", path);
@@ -312,6 +313,17 @@ std::string handle(const std::string& method, const std::string& path, const std
             if (want[k] != UINT32_MAX && !platOverride((Module)k, want[k]))
                 return error(503, "hoc_unavailable", "Horizon OC refused the override");
         platLog("override cpu=%d gpu=%d ram=%d (-1 = unchanged)", (int)want[0], (int)want[1], (int)want[2]);
+        g_stateAt = 0;
+        return reply(200, "{\"ok\":true}");
+    }
+    if (method == "POST" && path == "/api/v1/governor") {
+        bool cpu = false, gpu = false, reset = false;
+        bool hasCpu = jsonBool(body, "cpu", cpu), hasGpu = jsonBool(body, "gpu", gpu);
+        jsonBool(body, "reset", reset);
+        if (!hasCpu && !hasGpu && !reset) return error(400, "bad_request", "need cpu, gpu or reset");
+        if (!platGovernor(reset ? -1 : hasCpu ? cpu : -2, reset ? -1 : hasGpu ? gpu : -2))
+            return error(503, "hoc_unavailable", "Horizon OC refused the governor change");
+        platLog("governor cpu=%d gpu=%d reset=%d", hasCpu ? cpu : -1, hasGpu ? gpu : -1, reset);
         g_stateAt = 0;
         return reply(200, "{\"ok\":true}");
     }
@@ -495,6 +507,9 @@ void sendBeacon() {
     JsonW j; j.obj().kvi("swmon", 1).kvi("port", SWMON_HTTP_PORT).kv("name", g_info.name).kv("ip", ipStr(ip)).end();
     sockaddr_in a{};
     a.sin_family = AF_INET; a.sin_port = htons(SWMON_BEACON_PORT); a.sin_addr.s_addr = htonl(INADDR_BROADCAST);
+    sendto(g_beacon, j.s.data(), j.s.size(), 0, (sockaddr*)&a, sizeof a);
+    // 255.255.255.255 did not arrive on a real network (29.12.2026); also send to the /24 broadcast address.
+    a.sin_addr.s_addr = ip | htonl(0xFF);
     sendto(g_beacon, j.s.data(), j.s.size(), 0, (sockaddr*)&a, sizeof a);
 }
 

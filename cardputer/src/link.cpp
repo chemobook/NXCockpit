@@ -153,6 +153,7 @@ void parseState(const char* text, size_t len) {
     v.powerAvgW = (p["avg_mw"] | 0) / 1000.0f;
     v.batPct = p["battery_pct"] | -1.0f;
     v.batMv = p["battery_mv"] | -1;
+    if (!d["governor"].isNull()) { v.gov[0] = d["governor"]["cpu"] | false; v.gov[1] = d["governor"]["gpu"] | false; }
     std::lock_guard<std::mutex> l(mx);
     S.live = v;
     S.seq++;
@@ -509,6 +510,11 @@ void linkOverride(int m, int mhz) {
 void linkOverrideClear() {
     post([] { change("POST", "/api/v1/clock/override", "{\"cpu_mhz\":0,\"gpu_mhz\":0,\"ram_mhz\":0}", "ok:reset"); });
 }
+void linkGovernor(int unit, bool on) {
+    std::string body = std::string("{\"") + (unit == 0 ? "cpu" : "gpu") + "\":" + (on ? "true" : "false") + "}";
+    post([body, on] { change("POST", "/api/v1/governor", body, on ? "ok:gov_on" : "ok:gov_off"); });
+}
+void linkGovernorReset() { post([] { change("POST", "/api/v1/governor", "{\"reset\":true}", nullptr); }); }
 void linkSaveProfile(int m, int mhz) {
     std::string tid, mode;
     { std::lock_guard<std::mutex> l(mx); tid = S.live.tid; mode = S.live.mode; }

@@ -65,6 +65,16 @@ const char* modeName(const std::string& m) {
     return tr("Charger", "Зарядка");
 }
 
+// The clock asked from Horizon OC: the manual override, else this mode's game or global profile.
+int targetMhz(int unit) {
+    const Unit& u = unit == 0 ? sh.live.cpu : unit == 1 ? sh.live.gpu : sh.live.ram;
+    if (u.overrideMhz) return u.overrideMhz;
+    for (int m = 0; m < 4; m++)
+        if (sh.profileOk && sh.live.mode == kModes[m]) return sh.profile[m][unit] ? sh.profile[m][unit] : sh.profile[0][unit];
+    return 0;
+}
+int governor(int unit) { return unit < 2 ? sh.live.gov[unit] : 0; }
+
 // ---------------------------------------------------------------- actions
 void goPage(int p) {
     page = (p + PAGES) % PAGES;
@@ -158,7 +168,7 @@ void stepTarget(int unit, int dir) {
     const std::vector<int>& list = sh.freqs[unit];
     if (list.empty()) { say(tr("No frequency list yet", "Списка частот пока нет"), BAD); return; }
     const Unit& u = unit == 0 ? sh.live.cpu : unit == 1 ? sh.live.gpu : sh.live.ram;
-    int cur = pending[unit] ? pending[unit] : u.mhz;
+    int cur = pending[unit] ? pending[unit] : targetMhz(unit) ? targetMhz(unit) : u.mhz;
     int next = cur;
     if (dir > 0) { for (int f : list) if (f > cur) { if (f <= limitMhz(unit)) next = f; break; } }
     else { for (auto it = list.rbegin(); it != list.rend(); ++it) if (*it < cur) { next = *it; break; } }
@@ -340,18 +350,26 @@ void unitPage(M5Canvas& c, int unit) {
         graph(c, 79, 55, H_TEMP, 20, 90, TEMP, tr("SoC temperature", "Температура SoC"), deg(sh.live.tSoc));
         return;
     }
+    int goal = targetMhz(unit), gov = governor(unit);
     c.fillRoundRect(3, 22, 126, 64, 4, PANEL);
     c.fillRect(3, 26, 3, 56, color);
-    text(c, fS, 11, 24, u.overrideMhz ? tr("MHz, manual", "МГц, вручную") : tr("MHz", "МГц"), u.overrideMhz ? PWR : T2);
+    text(c, fS, 11, 24, tr("now, MHz", "сейчас, МГц"), T2);
     text(c, fXL, 11, 84, num(u.mhz), T1, textdatum_t::bottom_left);
     c.fillRoundRect(132, 22, 101, 64, 4, PANEL);
-    text(c, fS, 139, 24, tr("load", "загрузка"), T2);
-    text(c, fT, 139, 38, num((int)lroundf(u.load), "%"), T1);
-    std::string extra = unit == 2 ? (sh.live.ramUsed < 0 ? "—" : dec(sh.live.ramUsed / 1024.0f, " GB")) : num(u.mv, " mV");
-    text(c, fM, 139, 66, extra, T2);
+    text(c, fS, 139, 24, u.overrideMhz ? tr("set by hand", "цель вручную") : tr("target", "цель"), u.overrideMhz ? PWR : T2);
+    text(c, fT, 139, 39, goal ? std::to_string(goal) : "—", T1);
+    std::string extra = unit == 2 ? (sh.live.ramUsed < 0 ? "" : dec(sh.live.ramUsed / 1024.0f, "G")) : num(u.mv, "mV");
+    text(c, fS, 139, 67, num((int)lroundf(u.load), "%") + " · " + extra, T2);
+    int base = goal ? goal : u.mhz;
     c.fillRoundRect(3, 89, 230, 44, 4, pending[unit] ? SEL : PANEL);
-    text(c, fT, 120, 90, "−   " + std::to_string(pending[unit] ? pending[unit] : u.mhz) + "   +", pending[unit] ? T1 : T3, textdatum_t::top_center);
-    text(c, fS, 120, 115, !sh.paired ? tr("view only: not paired (S)", "только просмотр: нет пары (S)") : pending[unit] ? tr("Enter apply · W profile", "Enter да · W в профиль") : tr("keys − =  change clock", "клавиши − =  частота"), !sh.paired ? PWR : pending[unit] ? OK : T3, textdatum_t::top_center);
+    text(c, fT, 120, 90, "−   " + std::to_string(pending[unit] ? pending[unit] : base) + "   +", pending[unit] ? T1 : T3, textdatum_t::top_center);
+    std::string hint = tr("keys − =  change target", "клавиши − =  цель");
+    uint32_t hc = T3;
+    if (!sh.paired) { hint = tr("view only: not paired (S)", "только просмотр: нет пары (S)"); hc = PWR; }
+    else if (pending[unit]) { hint = tr("Enter apply · W profile", "Enter да · W в профиль"); hc = OK; }
+    else if (gov == 1) { hint = tr("governor ON · G turn off", "говернор ВКЛ · G выкл"); hc = PWR; }
+    else if (gov == 0 && unit < 2) hint = tr("governor off · G turn on", "говернор выкл · G вкл");
+    text(c, fS, 120, 115, hint, hc, textdatum_t::top_center);
 }
 
 void pages(M5Canvas& c) {
@@ -544,7 +562,10 @@ void appTick() {
 
     std::string n = linkTakeNotice();
     if (!n.empty()) {
-        if (n == "ok:applied") say(tr("Applied until reboot", "Применено до перезагрузки"));
+        if (n == "ok:applied" && (page == PCPU || page == PGPU) && governor(page - PCPU) == 1) say(tr("Target set. Reached only under load", "Цель задана. Будет под нагрузкой"), PWR);
+        else if (n == "ok:applied") say(tr("Applied until reboot", "Применено до перезагрузки"));
+        else if (n == "ok:gov_on") say(tr("Governor on until reboot", "Говернор включён до перезагрузки"));
+        else if (n == "ok:gov_off") say(tr("Governor off until reboot", "Говернор выключен до перезагрузки"));
         else if (n == "ok:reset") say(tr("Manual clocks removed", "Ручные частоты сняты"));
         else if (n == "ok:saved") say(tr("Saved to the profile", "Записано в профиль"));
         else if (n == "ok:snapshot") say(tr("Snapshot saved on the SD card", "Снимок сохранён на SD"));
@@ -658,9 +679,17 @@ void appKey(Key k) {
         if (ch == '=' || ch == '+') stepTarget(u, +1);
         if (k.back) pending[u] = 0;
         if (k.enter && pending[u] && canChange()) { linkOverride(u, pending[u]); pending[u] = 0; }
-        if (ch == 'x' && canChange()) { linkOverride(u, 0); pending[u] = 0; }
+        if (ch == 'x' && canChange()) {
+            linkOverride(u, 0);
+            if (governor(u) >= 0 && u < 2) linkGovernorReset();
+            pending[u] = 0;
+        }
+        if (ch == 'g' && u < 2) {
+            if (governor(u) < 0) say(tr("Update swmon on the Switch (0.3.0)", "Обнови swmon на Switch (0.3.0)"), BAD);
+            else if (canChange()) linkGovernor(u, governor(u) != 1);
+        }
         if (ch == 'w') {
-            int mhz = pending[u] ? pending[u] : (u == 0 ? sh.live.cpu : u == 1 ? sh.live.gpu : sh.live.ram).mhz;
+            int mhz = pending[u] ? pending[u] : targetMhz(u);
             if (mhz && canChange()) {
                 std::string what = std::string(pageName(page)) + " " + std::to_string(mhz) + (cfg.ru ? " МГц" : " MHz");
                 std::string where = std::string(modeName(sh.live.mode)) + ", " + (sh.live.tid.empty() ? tr("global profile", "общий профиль") : tr("this game", "эта игра"));
@@ -752,7 +781,7 @@ void appDraw(M5Canvas& c) {
             header(c, tr("Keys", "Клавиши") + std::string(cursorHelp ? "  2/2" : "  1/2"));
             const char* rows[][2] = {{", /", tr("pages", "карточки")}, {"; .", tr("up / down", "вверх / вниз")},
                 {"1-9", tr("jump to page", "сразу к карточке")}, {"- =", tr("choose clock", "выбрать частоту")}, {"Enter", tr("apply", "применить")},
-                {"W", tr("save to profile", "записать в профиль")}, {"X", tr("remove manual", "снять ручные")}, {"[ ] P", tr("graph time / pause", "графики: время/пауза")},
+                {"W / G", tr("to profile / governor", "в профиль / говернор")}, {"X", tr("remove manual", "снять ручные")}, {"[ ] P", tr("graph time / pause", "графики: время/пауза")},
                 {"S  `", tr("settings / back", "настройки / назад")}, {"G0", tr("brightness", "яркость")}};
             for (int i = 0; i < 5; i++) {
                 text(c, fB, 6, 22 + i * 19, rows[i + cursorHelp * 5][0], T1);
