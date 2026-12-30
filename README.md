@@ -15,8 +15,8 @@ NXCockpit состоит из программы на приставке и кл
 
 | Часть | Что это | Состояние |
 |---|---|---|
-| [`switch/`](switch/) | **swmon**, фоновая программа (sysmodule) на Switch | версия 0.4.4 |
-| [`cardputer/`](cardputer/) | карманный пульт на Cardputer ADV | версия 0.2.0 |
+| [`switch/`](switch/) | **swmon**, фоновая программа (sysmodule) на Switch | версия 0.5.0 |
+| [`cardputer/`](cardputer/) | карманный пульт на Cardputer ADV | версия 0.3.0 |
 | [`web/`](web/) | страница в браузере | чтение проверено на приставке (файл с диска, Chrome); изменения не проверены |
 
 ### Что умеет программа на приставке
@@ -27,11 +27,12 @@ NXCockpit состоит из программы на приставке и кл
 - Файлы читов для запущенной игры читает Atmosphère: `/atmosphere/contents/<Title ID>/cheats/<Build ID>.txt`.
 - Снимок рабочих настроек (`config.ini`, `hoc.kip`, `hekate_ipl.ini`) на SD-карту.
 - С версии 0.4.4: геймпады (номер игрока, Bluetooth или USB, заряд), блок питания, сеть, высота рендера и частота экрана, переключатели принудительного USB 3.0 и автозапуска.
+- С версии 0.5.0: перезагрузка и выключение приставки с пульта.
 
 ### Что нужно
 
 - Switch с Atmosphère и [Horizon OC](https://github.com/Horizon-OC/Horizon-OC). Запись профилей работает только с API Horizon OC версии 2; с другой версией программа только читает.
-- Проверено на одной приставке: Switch OLED, прошивка 23.5.0, Atmosphère 1.12.2, Horizon OC 2.6.1, и на одном Cardputer ADV (swmon 0.4.4, прошивка 0.2.0). На других моделях и версиях не проверялось. Засыпание приставки во время игры и собственная сеть Cardputer отдельно не проверены.
+- Проверено на одной приставке: Switch OLED, прошивка 23.5.0, Atmosphère 1.12.2, Horizon OC 2.6.1, и на одном Cardputer ADV (swmon 0.5.0, прошивка 0.3.0). На других моделях и версиях не проверялось. Засыпание приставки во время игры и собственная сеть Cardputer отдельно не проверены.
 
 > **Осторожно.** Разгон может вызвать зависания, перегрев и порчу данных. Всё на свой риск. Сделайте резервную копию SD-карты и NAND.
 
@@ -62,15 +63,15 @@ NXCockpit is a program on the console plus clients that talk to it over a small 
 
 | Part | What it is | State |
 |---|---|---|
-| [`switch/`](switch/) | **swmon**, a background program (sysmodule) on the Switch | version 0.4.4 |
-| [`cardputer/`](cardputer/) | pocket remote on Cardputer ADV | version 0.2.0 |
+| [`switch/`](switch/) | **swmon**, a background program (sysmodule) on the Switch | version 0.5.0 |
+| [`cardputer/`](cardputer/) | pocket remote on Cardputer ADV | version 0.3.0 |
 | [`web/`](web/) | the same in a browser | reading tested on a console (file from disk, Chrome); changes not tested |
 
-**The sysmodule** reports CPU/GPU/RAM clocks, load, voltages, temperatures, fan, battery, FPS (with SaltyNX) and the running game; reads and writes Horizon OC game profiles; sets temporary clocks; and saves a snapshot of working settings.
+**The sysmodule** reports CPU/GPU/RAM clocks, load, voltages, temperatures, fan, battery, FPS (with SaltyNX) and the running game; reads and writes Horizon OC game profiles; sets temporary clocks; restarts or turns off the console; and saves a snapshot of working settings.
 
 Cheat files for the running game are read by Atmosphère from `/atmosphere/contents/<Title ID>/cheats/<Build ID>.txt`.
 
-**Requirements:** Atmosphère and [Horizon OC](https://github.com/Horizon-OC/Horizon-OC). Tested on one console and one Cardputer ADV only: Switch OLED, firmware 23.5.0, Atmosphère 1.12.2, Horizon OC 2.6.1 (swmon 0.4.4, firmware 0.2.0). Sleep in the middle of a game and the Cardputer's own network were not tested separately.
+**Requirements:** Atmosphère and [Horizon OC](https://github.com/Horizon-OC/Horizon-OC). Tested on one console and one Cardputer ADV only: Switch OLED, firmware 23.5.0, Atmosphère 1.12.2, Horizon OC 2.6.1 (swmon 0.5.0, firmware 0.3.0). Sleep in the middle of a game and the Cardputer's own network were not tested separately.
 
 > **Warning.** Overclocking can cause crashes, overheating and data loss. Use at your own risk and back up your SD card and NAND.
 

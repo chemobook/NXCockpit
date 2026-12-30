@@ -494,7 +494,7 @@ void pages(M5Canvas& c) {
             } else if (level == 1) {
                 tileAt(c, 0, FAN, tr("Fan", "Вентилятор"), num(v.fan, "%"));
                 tileAt(c, 1, PWR, onBattery() ? tr("Draw, W", "Расход, Вт") : tr("To battery, W", "В батарею, Вт"), v.hasPower ? (onBattery() ? dec(fabsf(v.powerW)) : dec(v.powerW)) : "—");
-                tileAt(c, 2, OK, tr("Battery", "Батарея"), num((int)lroundf(v.batPct), "%"));
+                tileAt(c, 2, OK, tr("Battery, %", "Батарея, %"), num((int)lroundf(v.batPct)));  // "100%" would not fit in the big font
                 tileAt(c, 3, T2, "FPS", num(v.fps));
             } else if (level == 2) {
                 graph(c, 22, 55, H_CPU, 0, 100, CPU, tr("CPU load", "Загрузка ЦП"), num((int)lroundf(v.cpu.load), "%"));
@@ -522,20 +522,20 @@ void pages(M5Canvas& c) {
             }
             return;
         case PPROFILE: {
-            text(c, fS, 8, 23, v.tid.empty() ? std::string(tr("global", "общий")) : cut(c, fS, gameName(v.tid), 92), T3);
-            text(c, fS, 135, 23, tr("CPU", "ЦП"), CPU, textdatum_t::top_right);
-            text(c, fS, 184, 23, tr("GPU", "ГП"), GPU, textdatum_t::top_right);
-            text(c, fS, 232, 23, tr("RAM", "ОЗУ"), RAM, textdatum_t::top_right);
+            // whose profile: the game's name on its own line, the columns under it
+            text(c, fS, 8, 21, v.tid.empty() ? std::string(tr("global", "общий")) : cut(c, fS, gameName(v.tid), 224), T1);
+            text(c, fS, 135, 38, tr("CPU", "ЦП"), CPU, textdatum_t::top_right);
+            text(c, fS, 184, 38, tr("GPU", "ГП"), GPU, textdatum_t::top_right);
+            text(c, fS, 232, 38, tr("RAM", "ОЗУ"), RAM, textdatum_t::top_right);
             const char* names[4] = {tr("Handheld", "Портатив"), "USB", tr("Charger", "Зарядка"), tr("Dock", "Док")};
             for (int m = 0; m < 4; m++) {
-                int y = 41 + m * 19;
+                int y = 56 + m * 19;
                 bool cur = v.mode == kModes[m];
                 if (cur) c.fillRoundRect(3, y - 1, 234, 19, 4, SEL);
                 text(c, fM, 8, y, names[m], cur ? T1 : T2);
                 for (int k = 0; k < 3; k++)
                     text(c, fM, 135 + k * 49 - (k == 2 ? 1 : 0), y, sh.profileOk && sh.profile[m][k] ? std::to_string(sh.profile[m][k]) : "·", cur ? T1 : T2, textdatum_t::top_right);
             }
-            text(c, fS, 120, 119, tr("X: remove manual clocks", "X — снять ручные частоты"), T3, textdatum_t::top_center);
             return;
         }
         case PCHEATS: {

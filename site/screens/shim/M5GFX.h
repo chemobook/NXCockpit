@@ -7,7 +7,7 @@
 #include <string>
 #include <map>
 #include <algorithm>
-enum class textdatum_t { top_left, top_center, top_right, bottom_left, bottom_center };
+enum class textdatum_t { top_left, top_center, top_right, bottom_left, bottom_center, baseline_left, baseline_center, baseline_right };
 namespace lgfx {
 struct PointerWrapper { const uint8_t* p = nullptr; void set(const uint8_t* d, size_t) { p = d; } };
 struct VLWfont {
@@ -39,7 +39,9 @@ struct M5Canvas {
     void drawString(const char* s, int x, int y) {
         int w = textWidth(s), h = font->asc + font->desc;
         if (datum == textdatum_t::top_center || datum == textdatum_t::bottom_center) x -= w / 2;
-        if (datum == textdatum_t::top_right) x -= w;
+        if (datum == textdatum_t::baseline_center) x -= w / 2;
+        if (datum == textdatum_t::top_right || datum == textdatum_t::baseline_right) x -= w;
+        if (datum == textdatum_t::baseline_left || datum == textdatum_t::baseline_center || datum == textdatum_t::baseline_right) y -= font->asc;
         if (datum == textdatum_t::bottom_left || datum == textdatum_t::bottom_center) y -= h;
         std::string t = "text " + std::to_string(x) + " " + std::to_string(y + font->asc) + " " + std::to_string(color) + " " + std::to_string(font->size()) + " " + std::to_string(font->adv.count('a') ? font->adv.at('a') : 0) + " " + s;
         out += t + "\n";
@@ -48,6 +50,8 @@ struct M5Canvas {
     void fillRect(int x, int y, int w, int h, uint32_t c) { add("rect %d %d %d %d %u 0", x, y, w, h, c); }
     void fillRoundRect(int x, int y, int w, int h, int r, uint32_t c) { add("rect %d %d %d %d %u %d", x, y, w, h, c, r); }
     void drawRect(int x, int y, int w, int h, uint32_t c) { add("frame %d %d %d %d %u", x, y, w, h, c); }
+    void drawRoundRect(int x, int y, int w, int h, int r, uint32_t c) { add("frame %d %d %d %d %u %d", x, y, w, h, c, r); }
+    void fillTriangle(int a, int b, int c, int d, int e, int f, uint32_t col) { add("tri %d %d %d %d %d %d %u", a, b, c, d, e, f, col); }
     void drawFastHLine(int x, int y, int w, uint32_t c) { add("rect %d %d %d 1 %u 0", x, y, w, c); }
     void drawLine(int a, int b, int c, int d, uint32_t col) { add("line %d %d %d %d %u", a, b, c, d, col); }
     void drawPixel(int x, int y, uint32_t c) { add("rect %d %d 1 1 %u 0", x, y, c); }

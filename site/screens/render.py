@@ -14,13 +14,14 @@ ROOT = os.path.join(HERE, "..", "..")
 OUT = os.path.join(ROOT, "docs", "shots")
 FONTS = {b: TTFont(f"/usr/share/fonts/truetype/dejavu/DejaVuSans{'-Bold' if b else ''}.ttf") for b in (False, True)}
 
-# series: colour, scale of its graph, graph top and height (see graph() in app.cpp)
+# Graph lines traced from real screenshots. Each entry: series, colour, scale, and where the line sits
+# in the screenshot (name, graph top and height; see graph() in app.cpp).
 CPU, GPU, RAM, TEMP, FAN, PWR = (0x338CED, 0x9887EF, 0x00A888, 0xE76624, 0xE24D8B, 0xD28E05)
-GRAPHS = {"load-graph": [(0, CPU, 0, 100, 22, 55), (1, GPU, 0, 100, 79, 55)],
-          "mem-graph": [(2, RAM, 0, 100, 22, 55), (3, TEMP, 20, 90, 79, 55)],
-          "cpu-graph": [(0, CPU, 0, 100, 22, 55), (3, TEMP, 20, 90, 79, 55)],
-          "temp-graph": [(3, TEMP, 20, 90, 22, 55), (4, FAN, 0, 100, 79, 55)],
-          "power-graph": [(5, PWR, 0, 20, 22, 110)]}
+GRAPHS = {"load-graph": [(0, CPU, 0, 100, "load-graph", 22, 55), (1, GPU, 0, 100, "load-graph", 79, 55)],
+          "mem-graph": [(2, RAM, 0, 100, "mem-graph", 22, 55), (3, TEMP, 20, 90, "mem-graph", 79, 55)],
+          "cpu-graph": [(0, CPU, 0, 100, "cpu-graph", 22, 55), (3, TEMP, 20, 90, "cpu-graph", 79, 55)],
+          "sens-graph": [(3, TEMP, 20, 90, "temp-graph", 22, 55), (5, PWR, 0, 20, "power-graph", 22, 110)]}
+SCREENS = ["over", "over2", "cpu", "gpu", "ram", "system", "system2", "system3", "sensors", "power", "profile"]
 
 
 def state(lang, name):
@@ -42,9 +43,15 @@ def state(lang, name):
         keys = ["2", "]", "]", "down"]
     elif name == "gpu":
         gpu[4], keys = (65 if ru else 64), ["3"]
-    elif name == "temp-graph":
-        keys = ["5", "]", "]", "down", "down"]
-    elif name == "power-graph":
+    elif name == "ram":
+        misc[1], keys = 31, ["4"]
+    elif name.startswith("system"):
+        keys = ["5"] + ["down"] * {"system": 0, "system2": 1, "system3": 4}[name]
+    elif name == "sensors":
+        misc[2], misc[3], keys = 49, 23, ["6"]
+    elif name == "power":
+        misc[5], misc[6], keys = 100, 0.0, ["6", "down"]
+    elif name == "sens-graph":
         misc[6], keys = (2.0 if ru else 1.9), ["6", "]", "]", "down", "down"]
     elif name == "profile":
         keys = ["7"]
@@ -58,9 +65,9 @@ def state(lang, name):
 
 def history(lang, name, now):
     """300 samples whose graph repeats the line on the real screenshot."""
-    im = Image.open(os.path.join(HERE, "real", f"{lang}-{name}.png")).convert("RGB")
     rows = [list(now) for _ in range(300)]
-    for series, colour, lo, hi, y, h in GRAPHS[name]:
+    for series, colour, lo, hi, shot, y, h in GRAPHS[name]:
+        im = Image.open(os.path.join(HERE, "real", f"{lang}-{shot}.png")).convert("RGB")
         want = (colour >> 16, colour >> 8 & 255, colour & 255)
         top, gh = y + 19, h - 23
         found = {}
@@ -107,8 +114,11 @@ def svg(ops):
             x, y, w, h, c, r = map(int, rest.split())
             out.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="{colour(c)}"' + (f' rx="{r}"' if r else "") + "/>")
         elif kind == "frame":
-            x, y, w, h, c = map(int, rest.split())
-            out.append(f'<rect x="{x + .5}" y="{y + .5}" width="{w - 1}" height="{h - 1}" rx="1" fill="none" stroke="{colour(c)}"/>')
+            x, y, w, h, c, *r = map(int, rest.split())
+            out.append(f'<rect x="{x + .5}" y="{y + .5}" width="{w - 1}" height="{h - 1}" rx="{r[0] if r else 1}" fill="none" stroke="{colour(c)}"/>')
+        elif kind == "tri":
+            a, b, c, d, e, f, col = map(int, rest.split())
+            out.append(f'<path d="M{a + .5} {b + .5}L{c + .5} {d + .5}L{e + .5} {f + .5}Z" fill="{colour(col)}"/>')
         elif kind == "circle":
             x, y, r, c = map(int, rest.split())
             out.append(f'<circle cx="{x + .5}" cy="{y + .5}" r="{r + .25}" fill="{colour(c)}"/>')
@@ -143,7 +153,7 @@ def main():
         subprocess.run(["g++", "-std=gnu++17", "-O1", "-I", os.path.join(HERE, "shim"), "-I", src,
                         os.path.join(HERE, "drive.cpp"), os.path.join(src, "app.cpp"), "-o", exe], check=True)
         for lang in ("en", "ru"):
-            for name in ["over", "over2", "cpu", "gpu", "profile", *GRAPHS]:
+            for name in [*SCREENS, *GRAPHS]:
                 path = os.path.join(tmp, "state")
                 with open(path, "w") as f:
                     f.write(state(lang, name))
