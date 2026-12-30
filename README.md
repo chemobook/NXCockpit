@@ -24,7 +24,7 @@ NXCockpit состоит из программы на приставке и кл
 - Частоты ЦП, ГП и ОЗУ, загрузка, напряжения, температуры, вентилятор, батарея, FPS (если стоит SaltyNX), запущенная игра.
 - Сведения о железе: speedo, iddq, тип памяти.
 - Чтение и запись игровых профилей Horizon OC, временная частота до перезагрузки.
-- Включение и выключение читов Atmosphère в запущенной игре.
+- Файлы читов для запущенной игры читает Atmosphère: `/atmosphere/contents/<Title ID>/cheats/<Build ID>.txt`.
 - Снимок рабочих настроек (`config.ini`, `hoc.kip`, `hekate_ipl.ini`) на SD-карту.
 
 ### Что нужно
@@ -65,7 +65,9 @@ NXCockpit is a program on the console plus clients that talk to it over a small 
 | [`cardputer/`](cardputer/) | pocket remote on Cardputer ADV | version 0.1.6 |
 | [`web/`](web/) | the same in a browser | reading tested on a console (file from disk, Chrome); changes not tested |
 
-**The sysmodule** reports CPU/GPU/RAM clocks, load, voltages, temperatures, fan, battery, FPS (with SaltyNX) and the running game; reads and writes Horizon OC game profiles; sets temporary clocks; toggles Atmosphère cheats; and saves a snapshot of working settings.
+**The sysmodule** reports CPU/GPU/RAM clocks, load, voltages, temperatures, fan, battery, FPS (with SaltyNX) and the running game; reads and writes Horizon OC game profiles; sets temporary clocks; and saves a snapshot of working settings.
+
+Cheat files for the running game are read by Atmosphère from `/atmosphere/contents/<Title ID>/cheats/<Build ID>.txt`.
 
 **Requirements:** Atmosphère and [Horizon OC](https://github.com/Horizon-OC/Horizon-OC). Tested on one console and one Cardputer ADV only: Switch OLED, firmware 23.5.0, Atmosphère 1.12.2, Horizon OC 2.6.1.
 
