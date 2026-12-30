@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-#define SWMON_VERSION "0.8.0"
+#define SWMON_VERSION "0.8.1"
 #define SWMON_API 1
 #define SWMON_HTTP_PORT 8765
 #define SWMON_BEACON_PORT 8766

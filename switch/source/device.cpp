@@ -72,8 +72,6 @@ Factory readFactory(const uint8_t* mac) {
         out.sec.add("product_code", hex32(0x3740));
         out.sec.add("region_code", hex32(0x3510));
         out.sec.add("color_code", hex32(0x4330));
-        out.sec.add("body_color", hex32(0x4240));
-        out.sec.add("bezel_color", hex32(0x4230));
         out.sec.add("battery_ver", byte(0x4310));
         out.sec.add("usbc_ver", byte(0x4210));
         out.sec.add("touch_vendor", byte(0x4320));
@@ -124,10 +122,11 @@ DevSection software() {
                 size_t z = q == std::string::npos ? q : j.find('"', q + 1);
                 if (z != std::string::npos) name = j.substr(q + 1, z - q - 1) + " (" + name + ")";
             }
-            if (count++ < 24) mods += (mods.empty() ? "" : ", ") + name;
+            if (++count <= 40) mods += (mods.empty() ? "" : ", ") + name;
         }
         closedir(d);
     }
+    if (count > 40) mods += " +" + num(count - 40);
     s.add("modules", mods);
     // Crash and fatal error reports: how many, and the newest ones by name (it starts with the time).
     static const char* kReports[][2] = {{"fatal_count", "/atmosphere/fatal_reports"}, {"crash_count", "/atmosphere/crash_reports"}};

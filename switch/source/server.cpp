@@ -758,7 +758,7 @@ void serverRun(volatile bool* running) {
             if ((fds[k].revents & POLLOUT) && !c.out.empty()) {
                 ssize_t sent = send(c.fd, c.out.data(), c.out.size(), 0);
                 if (sent < 0 && errno != EAGAIN && errno != EWOULDBLOCK) { closeConn(c); continue; }
-                if (sent > 0) c.out.erase(0, sent);
+                if (sent > 0) { c.out.erase(0, sent); c.lastActive = platMonoMs(); }  // a slow reply is not idle
                 if (c.out.empty() && c.closeAfterWrite) closeConn(c);
             }
         }
