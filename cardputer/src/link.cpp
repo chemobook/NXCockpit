@@ -42,7 +42,7 @@ int misses = 0;
 int ws = -1, beacon = -1;
 std::string wsBuf;
 uint32_t lastData = 0, nextTry = 0, nextPair = 0, pairEnd = 0, nextCheats = 0, nextProfile = 0;
-std::string freqsFor, profileFor;
+std::string freqsFor, profileFor, cheatsFor;
 
 void notice(const std::string& n) { std::lock_guard<std::mutex> l(mx); S.notice = n; }
 
@@ -107,7 +107,7 @@ int http(const char* method, const std::string& path, const std::string& body, J
     size_t p = in.find("\r\n\r\n");
     if (in.size() < 12 || p == std::string::npos) return 0;
     out.clear();
-    deserializeJson(out, in.c_str() + p + 4);
+    if (deserializeJson(out, in.c_str() + p + 4)) return 0;  // cut off on the way: a half list is worse than none
     return atoi(in.c_str() + 9);
 }
 
@@ -207,6 +207,11 @@ void loadCheats() {
     JsonDocument d;
     bool ok = http("GET", "/api/v1/cheats", "", d) == 200;
     std::lock_guard<std::mutex> l(mx);
+    if (!ok) {
+        nextCheats = nowMs() + 2000;  // ask again soon
+        if (cheatsFor == S.live.tid) return;  // same game: keep the whole list we already have, the cursor stays put
+    }
+    cheatsFor = ok ? S.live.tid : "";
     S.cheatsOk = ok;
     S.cheats.clear();
     S.hasCheatBuild = !ok || d["tid"].isNull() || !d["bid"].isNull();
