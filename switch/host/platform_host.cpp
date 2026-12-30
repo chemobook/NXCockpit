@@ -55,6 +55,17 @@ static float wave(float base, float amp, float period) {
 static int g_gov[2] = {-1, -1};
 #include <unistd.h>
 void platNetReset() {}
+#include <csignal>
+// Test hooks: SIGUSR1 = going to sleep, SIGUSR2 = woke up.
+static volatile sig_atomic_t g_power = 0;
+static void onPower(int sig) { g_power = sig == SIGUSR1 ? 1 : 2; }
+Power platPowerPoll() {
+    static bool hooked = false;
+    if (!hooked) { signal(SIGUSR1, onPower); signal(SIGUSR2, onPower); hooked = true; }
+    return g_power == 1 ? Power::Down : g_power == 2 ? Power::Up : Power::None;
+}
+void platPowerRelease() {}
+void platPowerAck() { g_power = 0; }
 void platSleepMs(int ms) { usleep(ms * 1000); }
 static bool g_usb30 = false, g_autostart = false;
 bool platAutostart(bool on) { g_autostart = on; return true; }

@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-#define SWMON_VERSION "0.4.2"
+#define SWMON_VERSION "0.4.3"
 #define SWMON_API 1
 #define SWMON_HTTP_PORT 8765
 #define SWMON_BEACON_PORT 8766
@@ -101,6 +101,11 @@ uint64_t platMonoMs();           // monotonic
 uint32_t platIpv4();             // network byte order, 0 if no network
 void platNetReset();             // restart the socket service (all sockets must be closed)
 void platSleepMs(int ms);
+// Console power state (psc). Down = going to sleep or shutting down: release sockets and services, then ack.
+enum class Power { None, Down, Up };
+Power platPowerPoll();
+void platPowerRelease();         // drop controller services before Down is acknowledged
+void platPowerAck();
 void platInfo(Info& out);
 bool platHw(Hw& out);
 bool platState(State& out);

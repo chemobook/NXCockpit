@@ -107,7 +107,11 @@ const char* profileName(u32 p) {
 u32 mhz(u32 hz) { return hz / 1000000; }  // truncate, as Horizon OC profiles do (1963.5 MHz -> 1963)
 }  // namespace
 
+static void powerInit();
+static void powerExit();
+
 bool platInit() {
+    powerInit();
     if (R_SUCCEEDED(nifmInitialize(NifmServiceType_User))) g_nifm = true;
     if (R_SUCCEEDED(timeInitialize())) g_time = true;
     hocConnect();  // may fail if hoc-clk starts later; retried on every read
@@ -116,6 +120,7 @@ bool platInit() {
 }
 
 void platExit() {
+    powerExit();
     stopLoadThreads();
     if (g_hoc) hocclkIpcExit();
     if (g_hid) hidExit();
@@ -218,6 +223,7 @@ bool platGovernor(int cpu, int gpu) {  // -1 both: follow profiles; -2: keep tha
     return true;
 }
 
+static bool g_extrasHid = false;
 static u64 g_extrasAt = 0;  // 0 = read controllers, charger, network and USB 3.0 again now
 
 // ---- forced USB 3.0 (Atmosphere system_settings.ini; read at boot)
@@ -321,14 +327,15 @@ bool platAutostart(bool on) {
 // ---- controllers, charger, network: change slowly, so read at most every 3 s
 static void readExtras(State& s) {
     static State c;
-    static bool hid = false, hidsys = false, psm = false, set = false;
     u64 now = armTicksToNs(armGetSystemTick()) / 1000000ULL;
     if (!g_extrasAt || now - g_extrasAt >= 3000) {
         g_extrasAt = now;
         c = State();
-        if (!hid) hid = R_SUCCEEDED(hidInitialize());  // shared memory reads only; input is never configured
-        if (!hidsys) hidsys = R_SUCCEEDED(hidsysInitialize());
-        for (int i = 0; hid && i <= 8; i++) {
+        // Shared memory reads only; input is never configured. The other services have few sessions, and
+        // keeping them open can make the system run out of them at reboot, so they are closed again.
+        if (!g_extrasHid) g_extrasHid = R_SUCCEEDED(hidInitialize());
+        bool hidsys = R_SUCCEEDED(hidsysInitialize());
+        for (int i = 0; g_extrasHid && i <= 8; i++) {
             HidNpadIdType id = i == 0 ? HidNpadIdType_Handheld : (HidNpadIdType)(HidNpadIdType_No1 + i - 1);
             u32 style = hidGetNpadStyleSet(id);
             if (!style) continue;
@@ -363,22 +370,70 @@ static void readExtras(State& s) {
             }
             c.pads.push_back(p);
         }
-        if (!psm) psm = R_SUCCEEDED(psmInitialize());
+        if (hidsys) hidsysExit();
+        bool psm = R_SUCCEEDED(psmInitialize());
         PsmChargerType ct;
         if (psm && R_SUCCEEDED(psmGetChargerType(&ct))) c.charger = (int)ct;
+        if (psm) psmExit();
         NifmInternetConnectionType type;
         u32 bars = 0;
         NifmInternetConnectionStatus status;
         if (g_nifm && R_SUCCEEDED(nifmGetInternetConnectionStatus(&type, &bars, &status))) { c.netType = (int)type; c.wifiBars = (int)bars; }
-        if (!set) set = R_SUCCEEDED(setsysInitialize());
+        bool set = R_SUCCEEDED(setsysInitialize());
         u8 v = 0;
         u64 got = 0;
         if (set && R_SUCCEEDED(setsysGetSettingsItemValue("usb", "usb30_force_enabled", &v, sizeof v, &got)) && got == 1) c.usb30 = v ? 1 : 0;
+        if (set) setsysExit();
         c.usb30Saved = usb30Saved();
         c.autostart = hasBootFlag() ? 1 : 0;
     }
     s.pads = c.pads; s.charger = c.charger; s.netType = c.netType; s.wifiBars = c.wifiBars;
     s.usb30 = c.usb30; s.usb30Saved = c.usb30Saved; s.autostart = c.autostart;
+}
+
+// ---- sleep and shutdown (psc)
+static PscPmModule g_psc;
+static bool g_pscOk = false, g_pscReady = false;
+static PscPmState g_pscState = PscPmState_Awake;
+
+static void powerInit() {
+    if (R_FAILED(pscmInitialize())) return;
+    const u32 deps[] = {PscPmModuleId_Fs};
+    Result rc = pscmGetPmModule(&g_psc, (PscPmModuleId)0x5357, deps, 1, true);
+    g_pscOk = R_SUCCEEDED(rc);
+    if (!g_pscOk) { platLog("power: psc module failed 0x%x", rc); pscmExit(); }
+}
+
+Power platPowerPoll() {
+    if (!g_pscOk) return Power::None;
+    if (!g_pscReady) {
+        if (R_FAILED(eventWait(&g_psc.event, 0))) return Power::None;
+        u32 flags = 0;
+        if (R_FAILED(pscPmModuleGetRequest(&g_psc, &g_pscState, &flags))) return Power::None;
+        g_pscReady = true;
+    }
+    return g_pscState == PscPmState_Awake || g_pscState == PscPmState_ReadyAwaken || g_pscState == PscPmState_ReadyAwakenCritical
+               ? Power::Up : Power::Down;
+}
+
+void platPowerAck() {
+    if (!g_pscOk || !g_pscReady) return;
+    pscPmModuleAcknowledge(&g_psc, g_pscState);
+    g_pscReady = false;
+}
+
+static void powerExit() {
+    if (!g_pscOk) return;
+    pscPmModuleFinalize(&g_psc);
+    pscPmModuleClose(&g_psc);
+    pscmExit();
+    g_pscOk = false;
+}
+
+void platPowerRelease() {
+    platPairWatch(false);
+    if (g_extrasHid) { hidExit(); g_extrasHid = false; }
+    g_extrasAt = 0;
 }
 
 bool platState(State& s) {

@@ -563,8 +563,18 @@ void serverRun(volatile bool* running) {
     uint64_t prevMono = platMonoMs(), prevWall = platNowMs();
     uint32_t netIp = platIpv4();
     int listenFails = 0;
-    bool logListen = true;
+    bool logListen = true, asleep = false;
     while (*g_running) {
+        // Sockets or SD writes left open during sleep or shutdown can hang the console.
+        Power power = platPowerPoll();
+        if (power == Power::Down) {
+            if (!asleep) { platLog("power: going to sleep or off"); closeNet(true); platPowerRelease(); asleep = true; }
+            platPowerAck();
+        } else if (power == Power::Up) {
+            platPowerAck();
+            if (asleep) { asleep = false; prevMono = 0; }  // 0 makes the check below reopen everything
+        }
+        if (asleep) { platSleepMs(100); continue; }
         uint64_t now = platMonoMs(), wall = platNowMs();
         const char* why = nullptr;
         if (now - prevMono > 10000 || (wall && prevWall && wall > prevWall + 10000)) why = "woke up";
