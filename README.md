@@ -3,6 +3,8 @@
 Monitoring and overclock control for a modded Nintendo Switch from another device on the same Wi-Fi.
 Приборы и управление разгоном Switch с другого устройства в той же сети Wi-Fi.
 
+**Сайт, загрузка и инструкция / Website, downloads and guide: https://chemobook.github.io/NXCockpit/**
+
 [Русский](#по-русски) · [English](#english)
 
 ---
@@ -15,7 +17,7 @@ NXCockpit состоит из программы на приставке и кл
 |---|---|---|
 | [`switch/`](switch/) | **swmon**, фоновая программа (sysmodule) на Switch | версия 0.3.0 |
 | [`cardputer/`](cardputer/) | карманный пульт на Cardputer ADV | версия 0.1.6 |
-| [`web/`](web/) | страница в браузере | проверена только на имитаторе, не на приставке |
+| [`web/`](web/) | страница в браузере | чтение проверено на приставке (файл с диска, Chrome); изменения не проверены |
 
 ### Что умеет программа на приставке
 
@@ -61,7 +63,7 @@ NXCockpit is a program on the console plus clients that talk to it over a small 
 |---|---|---|
 | [`switch/`](switch/) | **swmon**, a background program (sysmodule) on the Switch | version 0.3.0 |
 | [`cardputer/`](cardputer/) | pocket remote on Cardputer ADV | version 0.1.6 |
-| [`web/`](web/) | the same in a browser | tested against the simulator only |
+| [`web/`](web/) | the same in a browser | reading tested on a console (file from disk, Chrome); changes not tested |
 
 **The sysmodule** reports CPU/GPU/RAM clocks, load, voltages, temperatures, fan, battery, FPS (with SaltyNX) and the running game; reads and writes Horizon OC game profiles; sets temporary clocks; toggles Atmosphère cheats; and saves a snapshot of working settings.
 
@@ -88,6 +90,10 @@ docker run --rm -v "$PWD":/src -w /src devkitpro/devkita64 make   # -> swmon.nsp
 make -C switch/host && (cd switch/host && ./swmon-host)   # the real network code with fake data
 python3 switch/mock/swmon_mock.py                          # Python mock, no build
 ```
+
+## Сайт / Website
+
+`docs/` — GitHub Pages, собирается из `site/`: `python3 site/build.py`. / `docs/` is built from `site/`. [ESP Web Tools](https://github.com/esphome/esp-web-tools) 10.5.2 (Apache-2.0) is bundled in `docs/vendor/`.
 
 ## Лицензия / License
 
