@@ -47,6 +47,8 @@ struct M5Canvas {
         out += t + "\n";
     }
     void fillScreen(uint32_t c) { out.clear(); fillRect(0, 0, 240, 135, c); }
+    void setClipRect(int, int, int, int) {}  // the site screens hold no text long enough to scroll
+    void clearClipRect() {}
     void fillRect(int x, int y, int w, int h, uint32_t c) { add("rect %d %d %d %d %u 0", x, y, w, h, c); }
     void fillRoundRect(int x, int y, int w, int h, int r, uint32_t c) { add("rect %d %d %d %d %u %d", x, y, w, h, c, r); }
     void drawRect(int x, int y, int w, int h, uint32_t c) { add("frame %d %d %d %d %u", x, y, w, h, c); }
