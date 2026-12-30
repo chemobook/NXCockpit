@@ -30,7 +30,7 @@ T["en"] = dict(
     cp_btn="Flash", cp_bin="Download .bin", cp_bad="This browser cannot flash. Use Chrome or Edge on a computer, or download the .bin.",
     con="Connect", con_steps=["Choose the language, then your 2.4 GHz Wi-Fi.", "If the console is not found: <b>S</b> › Switch address.", "To change settings: <b>S</b> › Pairing, then on the Switch hold <b>ZL+ZR</b> and press <b>−</b>."], allkeys="All keys",
     safe="Risks and what was tested", risk="Overclocking can cause crashes, overheating and data loss. Back up the SD card and NAND. Plain HTTP: use trusted networks only.",
-    tested="Tested on one Switch OLED (firmware 23.5.0, Atmosphère 1.12.2, Horizon OC 2.6.1) and one Cardputer ADV: home Wi-Fi, typed address, pairing, live readings, manual clocks, governor off. Not tested yet: automatic search, saving a profile, cheats, the Cardputer's own network. Updating the Cardputer resets its settings.",
+    tested="Tested on one Switch OLED (firmware 23.5.0, Atmosphère 1.12.2, Horizon OC 2.6.1) and one Cardputer ADV: home Wi-Fi, typed address, pairing, live readings, manual clocks, governor off. Not tested yet: automatic search, saving a profile, the Cardputer's own network. Updating the Cardputer resets its settings.",
     rm="How to remove", rm_text="Delete <code>/atmosphere/contents/0100000000005357/</code> and, if you like, <code>/config/swmon/</code> on the SD card.",
     thanks="The whole project became possible thanks to", legal="Not affiliated with Nintendo or M5Stack.")
 T["ru"] = dict(
@@ -49,7 +49,7 @@ T["ru"] = dict(
     cp_btn="Прошить", cp_bin="Скачать .bin", cp_bad="Этот браузер не прошивает. Откройте Chrome или Edge на компьютере или скачайте .bin.",
     con="Подключить", con_steps=["Выберите язык, затем свой Wi-Fi 2,4 ГГц.", "Если приставка не нашлась: <b>S</b> › Адрес Switch.", "Чтобы менять настройки: <b>S</b> › Сопряжение, затем на Switch зажмите <b>ZL+ZR</b> и нажмите <b>−</b>."], allkeys="Все клавиши",
     safe="Риски и что проверено", risk="Разгон может вызвать зависания, перегрев и порчу данных. Сделайте копию SD-карты и NAND. Связь по обычному HTTP: только доверенные сети.",
-    tested="Проверено на одной Switch OLED (прошивка 23.5.0, Atmosphère 1.12.2, Horizon OC 2.6.1) и одном Cardputer ADV: домашний Wi-Fi, ввод адреса, сопряжение, живые данные, ручные частоты, выключение говернора. Ещё не проверено: автопоиск, запись в профиль, читы, собственная сеть Cardputer. Обновление Cardputer сбрасывает настройки.",
+    tested="Проверено на одной Switch OLED (прошивка 23.5.0, Atmosphère 1.12.2, Horizon OC 2.6.1) и одном Cardputer ADV: домашний Wi-Fi, ввод адреса, сопряжение, живые данные, ручные частоты, выключение говернора. Ещё не проверено: автопоиск, запись в профиль, собственная сеть Cardputer. Обновление Cardputer сбрасывает настройки.",
     rm="Как удалить", rm_text="Сотрите на SD-карте <code>/atmosphere/contents/0100000000005357/</code> и при желании <code>/config/swmon/</code>.",
     thanks="Весь проект состоялся благодаря", legal="Не связано с Nintendo и M5Stack.")
 T["es"] = dict(
@@ -68,7 +68,7 @@ T["es"] = dict(
     cp_btn="Grabar", cp_bin="Descargar .bin", cp_bad="Este navegador no puede grabar. Usa Chrome o Edge en un ordenador, o descarga el .bin.",
     con="Conectar", con_steps=["Elige idioma y tu Wi-Fi de 2,4 GHz.", "Si no encuentra la consola: <b>S</b> › dirección de la Switch.", "Para cambiar ajustes: <b>S</b> › emparejar y en la Switch mantén <b>ZL+ZR</b> y pulsa <b>−</b>."], allkeys="Todas las teclas",
     safe="Riesgos y pruebas", risk="El overclock puede causar cuelgues, sobrecalentamiento y pérdida de datos. Haz copia de la SD y la NAND. HTTP sin cifrar: solo redes de confianza.",
-    tested="Probado en una Switch OLED (firmware 23.5.0, Atmosphère 1.12.2, Horizon OC 2.6.1) y una Cardputer ADV: Wi-Fi doméstico, dirección escrita, emparejado, lecturas en vivo, frecuencias manuales, governor apagado. Sin probar: búsqueda automática, guardar perfiles, trucos, red propia de la Cardputer. Actualizar la Cardputer borra sus ajustes.",
+    tested="Probado en una Switch OLED (firmware 23.5.0, Atmosphère 1.12.2, Horizon OC 2.6.1) y una Cardputer ADV: Wi-Fi doméstico, dirección escrita, emparejado, lecturas en vivo, frecuencias manuales, governor apagado. Sin probar: búsqueda automática, guardar perfiles, red propia de la Cardputer. Actualizar la Cardputer borra sus ajustes.",
     rm="Cómo quitarlo", rm_text="Borra en la SD <code>/atmosphere/contents/0100000000005357/</code> y, si quieres, <code>/config/swmon/</code>.",
     thanks="Todo el proyecto fue posible gracias a", legal="Sin relación con Nintendo ni M5Stack.")
 T["de"] = dict(
@@ -87,7 +87,7 @@ T["de"] = dict(
     cp_btn="Flashen", cp_bin=".bin laden", cp_bad="Dieser Browser kann nicht flashen. Nimm Chrome oder Edge am Computer oder lade die .bin.",
     con="Verbinden", con_steps=["Sprache wählen, dann dein 2,4-GHz-WLAN.", "Wird die Konsole nicht gefunden: <b>S</b> › Switch-Adresse.", "Zum Ändern: <b>S</b> › Koppeln, dann an der Switch <b>ZL+ZR</b> halten und <b>−</b> drücken."], allkeys="Alle Tasten",
     safe="Risiken und Tests", risk="Übertakten kann Abstürze, Überhitzung und Datenverlust verursachen. SD-Karte und NAND sichern. Unverschlüsseltes HTTP: nur vertraute Netze.",
-    tested="Getestet mit einer Switch OLED (Firmware 23.5.0, Atmosphère 1.12.2, Horizon OC 2.6.1) und einem Cardputer ADV: Heim-WLAN, eingegebene Adresse, Koppeln, Live-Werte, manuelle Takte, Governor aus. Noch nicht getestet: automatische Suche, Profil speichern, Cheats, eigenes Netz des Cardputers. Ein Update setzt seine Einstellungen zurück.",
+    tested="Getestet mit einer Switch OLED (Firmware 23.5.0, Atmosphère 1.12.2, Horizon OC 2.6.1) und einem Cardputer ADV: Heim-WLAN, eingegebene Adresse, Koppeln, Live-Werte, manuelle Takte, Governor aus. Noch nicht getestet: automatische Suche, Profil speichern, eigenes Netz des Cardputers. Ein Update setzt seine Einstellungen zurück.",
     rm="Entfernen", rm_text="Auf der SD-Karte <code>/atmosphere/contents/0100000000005357/</code> löschen, wenn gewünscht auch <code>/config/swmon/</code>.",
     thanks="Das ganze Projekt wurde möglich dank", legal="Keine Verbindung zu Nintendo oder M5Stack.")
 T["fr"] = dict(
@@ -106,7 +106,7 @@ T["fr"] = dict(
     cp_btn="Flasher", cp_bin="Télécharger .bin", cp_bad="Ce navigateur ne peut pas flasher. Utilisez Chrome ou Edge sur ordinateur, ou téléchargez le .bin.",
     con="Connecter", con_steps=["Choisissez la langue puis votre Wi-Fi 2,4 GHz.", "Console introuvable : <b>S</b> › adresse de la Switch.", "Pour modifier : <b>S</b> › appairage, puis sur la Switch maintenez <b>ZL+ZR</b> et appuyez sur <b>−</b>."], allkeys="Toutes les touches",
     safe="Risques et essais", risk="L'overclocking peut provoquer plantages, surchauffe et perte de données. Sauvegardez la SD et la NAND. HTTP non chiffré : réseaux sûrs uniquement.",
-    tested="Testé sur une Switch OLED (firmware 23.5.0, Atmosphère 1.12.2, Horizon OC 2.6.1) et un Cardputer ADV : Wi-Fi domestique, adresse saisie, appairage, mesures en direct, fréquences manuelles, governor coupé. Pas encore testé : recherche automatique, enregistrement de profil, codes de triche, réseau propre du Cardputer. Une mise à jour efface ses réglages.",
+    tested="Testé sur une Switch OLED (firmware 23.5.0, Atmosphère 1.12.2, Horizon OC 2.6.1) et un Cardputer ADV : Wi-Fi domestique, adresse saisie, appairage, mesures en direct, fréquences manuelles, governor coupé. Pas encore testé : recherche automatique, enregistrement de profil, réseau propre du Cardputer. Une mise à jour efface ses réglages.",
     rm="Désinstaller", rm_text="Supprimez sur la SD <code>/atmosphere/contents/0100000000005357/</code> et, si vous voulez, <code>/config/swmon/</code>.",
     thanks="Tout le projet a vu le jour grâce à", legal="Sans lien avec Nintendo ni M5Stack.")
 T["zh"] = dict(
@@ -125,7 +125,7 @@ T["zh"] = dict(
     cp_btn="刷写", cp_bin="下载 .bin", cp_bad="此浏览器无法刷写。请用电脑上的 Chrome 或 Edge，或下载 .bin。",
     con="连接", con_steps=["选择语言，再选 2.4 GHz Wi-Fi。", "找不到主机时：<b>S</b> › Switch 地址。", "要修改设置：<b>S</b> › 配对，然后在 Switch 上按住 <b>ZL+ZR</b> 再按 <b>−</b>。"], allkeys="全部按键",
     safe="风险与测试范围", risk="超频可能导致死机、过热和数据丢失。请备份 SD 卡和 NAND。连接为明文 HTTP，仅在可信网络使用。",
-    tested="仅在一台 Switch OLED（固件 23.5.0、Atmosphère 1.12.2、Horizon OC 2.6.1）和一台 Cardputer ADV 上测试：家用 Wi-Fi、手动地址、配对、实时数据、手动频率、关闭 governor。尚未测试：自动搜索、保存配置、金手指、Cardputer 自建网络。更新固件会清除其设置。",
+    tested="仅在一台 Switch OLED（固件 23.5.0、Atmosphère 1.12.2、Horizon OC 2.6.1）和一台 Cardputer ADV 上测试：家用 Wi-Fi、手动地址、配对、实时数据、手动频率、关闭 governor。尚未测试：自动搜索、保存配置、Cardputer 自建网络。更新固件会清除其设置。",
     rm="如何卸载", rm_text="删除 SD 卡上的 <code>/atmosphere/contents/0100000000005357/</code>，需要时再删 <code>/config/swmon/</code>。",
     thanks="整个项目得以实现，要感谢", legal="与 Nintendo、M5Stack 无关。")
 
@@ -177,7 +177,7 @@ footer{border-top:1px solid var(--line);padding:30px 0 46px;color:var(--mut);fon
 """
 
 # Screens reachable with the arrow keys on the drawn Cardputer: rows are pages (left/right), columns go down.
-PAGES = [["over", "over2", "load-graph", "mem-graph"], ["cpu", "cpu-graph"], ["gpu"], ["temp-graph"], ["power-graph"], ["profile"], ["cheats"]]
+PAGES = [["over", "over2", "load-graph", "mem-graph"], ["cpu", "cpu-graph"], ["gpu"], ["temp-graph"], ["power-graph"], ["profile"]]
 
 JS = """<script>(function(){var d=document.getElementById('demo');if(!d)return;var P=%s,p=0,l=0,i=d.querySelector('.big img'),s=d.querySelector('#lcd'),base=d.dataset.base,touched=false;
 function show(){var u=base+P[p][l]+'.svg';i.src=u;s.setAttribute('href',u)}

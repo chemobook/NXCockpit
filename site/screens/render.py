@@ -21,8 +21,6 @@ GRAPHS = {"load-graph": [(0, CPU, 0, 100, 22, 55), (1, GPU, 0, 100, 79, 55)],
           "cpu-graph": [(0, CPU, 0, 100, 22, 55), (3, TEMP, 20, 90, 79, 55)],
           "temp-graph": [(3, TEMP, 20, 90, 22, 55), (4, FAN, 0, 100, 79, 55)],
           "power-graph": [(5, PWR, 0, 20, 22, 110)]}
-CHEATS = [(0, "Restore Code (Use after disabling)"), (1, "№ 1. Inf. Health"), (1, "№ 2. Inf. Stamina"),
-          (0, "№ 3. Inf. Stamina (Use after revival)"), (0, "№ 4. Inf. Battery"), (0, "№ 5. Inf. Horse Stamina"), (0, "№ 6. Weapons")] + [(0, "-")] * 24
 
 
 def state(lang, name):
@@ -50,10 +48,8 @@ def state(lang, name):
         misc[6], keys = (2.0 if ru else 1.9), ["6", "]", "]", "down", "down"]
     elif name == "profile":
         keys = ["7"]
-    elif name == "cheats":
-        keys = ["8"]
     lines = (["ru"] if ru else []) + ["cpu " + " ".join(map(str, cpu)), "gpu " + " ".join(map(str, gpu)), "misc " + " ".join(map(str, misc)),
-             "profile 1785 921 2500 0 0 0 0 0 0 1963 1152 2500"] + [f"cheat {on} {n}" for on, n in CHEATS] + [f"key {k}" for k in keys]
+             "profile 1785 921 2500 0 0 0 0 0 0 1963 1152 2500"] + [f"key {k}" for k in keys]
     if name in GRAPHS:
         now = [cpu[4], gpu[4], misc[1], misc[2], misc[3], misc[6]]
         lines += ["hist " + " ".join(f"{v:.3f}" for v in row) for row in history(lang, name, now)]
@@ -147,7 +143,7 @@ def main():
         subprocess.run(["g++", "-std=gnu++17", "-O1", "-I", os.path.join(HERE, "shim"), "-I", src,
                         os.path.join(HERE, "drive.cpp"), os.path.join(src, "app.cpp"), "-o", exe], check=True)
         for lang in ("en", "ru"):
-            for name in ["over", "over2", "cpu", "gpu", "profile", "cheats", *GRAPHS]:
+            for name in ["over", "over2", "cpu", "gpu", "profile", *GRAPHS]:
                 path = os.path.join(tmp, "state")
                 with open(path, "w") as f:
                     f.write(state(lang, name))
