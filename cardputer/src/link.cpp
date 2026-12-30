@@ -245,7 +245,8 @@ void loadUv() {
     u.known = true;
     u.reason = d["reason"] | "";
     for (JsonVariantConst p : d["params"].as<JsonArrayConst>())
-        u.params.push_back({p["key"] | "", p["value"] | 0, p["min"] | 0, p["max"] | 0, p["step"] | 1, p["max_step"] | 1, p["risk"] | 1});
+        u.params.push_back({p["key"] | "", p["value"] | 0, p["min"] | 0, p["max"] | 0, p["step"] | 1, p["max_step"] | 1, p["risk"] | 1,
+                            !p["def"].isNull(), !p["orig"].isNull(), p["def"] | 0, p["orig"] | 0});
     u.trial = d["trial"]["state"] | "";
     for (JsonVariantConst c : d["trial"]["changes"].as<JsonArrayConst>()) u.changes.push_back({c["key"] | "", c["from"] | 0, c["to"] | 0});
     S.uv = u;

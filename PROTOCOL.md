@@ -200,14 +200,15 @@ If the console hangs before swmon starts: boot without the kip (a hekate entry w
 ### GET /api/v1/uv (no token)
 ```json
 {"supported":true,"reason":null,"soc":"mariko","ram_max_mhz":2500,
- "params":[{"key":"cpu_uv_low","value":0,"min":0,"max":8,"step":1,"max_step":1,"risk":1}],
+ "params":[{"key":"cpu_uv_low","value":0,"min":0,"max":8,"step":1,"max_step":1,"risk":1,"def":0,"orig":0}],
  "trial":{"state":"running","changes":[{"key":"cpu_uv_low","from":0,"to":1}]},
  "last":null}
 ```
 - `value` is what the card has now: during a running trial that is the old value, and the trial value is in `changes`.
 - `risk`: 1 if a bigger number means less voltage, -1 if a smaller one does. `max_step`: how far one trial may go toward less voltage; going back toward more voltage is not limited.
+- `def` (since 0.6.1): the value Horizon OC ships with. `orig`: the value the card had before swmon first offered to change it, kept in `/config/swmon/uv/original.ini`. `try` accepts both in one go, however far they are.
 - Mariko keys: `cpu_uv_low`, `cpu_uv_high` (levels), `cpu_vmin_low`, `cpu_vmin_high` (mV), `gpu_table` (0 none, 1 SLT, 2 HiOPT, 3 HiOPT -15 mV, 4 High UV), `gpu_offset` (mV, signed: negative lowers), `gpu_vmin` (mV). Erista: `cpu_uv`, `cpu_vmin`, `gpu_table` (0-2), `gpu_offset`, `gpu_vmin`.
-- `reason` when `supported` is false: `no_kip`, `kip_mismatch`, `need_autostart`, `kip_not_loaded`, `unknown_soc`.
+- `reason` when `supported` is false: `no_kip`, `unknown_version` (kip older than 260 or newer than 300), `kip_mismatch`, `need_autostart`, `kip_not_loaded`, `unknown_soc`.
 - `last`: how the previous trial ended (`kept`, `reverted`, `cancelled`, `not_loaded`, `failed`) with its changes, or null.
 
 ### POST /api/v1/uv/try, /keep, /cancel (token)

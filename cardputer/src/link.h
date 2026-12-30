@@ -28,7 +28,9 @@ struct Live {
 };
 
 // Undervolt (swmon 0.6.0): values as they are on the SD card, and the one-boot trial.
-struct UvParam { std::string key; int value = 0, lo = 0, hi = 0, step = 1, maxStep = 1, risk = 1; };
+struct UvParam { std::string key; int value = 0, lo = 0, hi = 0, step = 1, maxStep = 1, risk = 1;
+    // Horizon OC's own value and the one from before NXCockpit, when swmon knows them
+    bool hasDef = false, hasOrig = false; int def = 0, orig = 0; };
 struct UvChange { std::string key; int from = 0, to = 0; };
 struct Uv {
     bool known = false, old = false;  // old: this swmon has no undervolt

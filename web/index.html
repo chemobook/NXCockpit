@@ -98,6 +98,8 @@ details summary{cursor:pointer;font-weight:700}details>*+*{margin-top:8px}
   <div class="cols">
     <div class="col">
       <section class="card" id="uvcard">
+        <div class="row"><button id="uvdef"></button><button id="uvorig"></button></div>
+        <p class="muted small row" id="uvloadhint"></p>
         <div id="uvrows"></div>
         <div class="row"><button class="p" id="uvtry" data-t="uvtry"></button><button id="uvreset" data-t="uvresetsliders"></button></div>
         <p class="muted small row" data-t="uvtryhelp"></p>
@@ -191,8 +193,8 @@ uvtryhelp:"The new values work for one boot only. If you do not press Keep, the 
 uvold:"Undervolt needs swmon 0.6.0 or newer on the console.",
 uvarmed:"Written: {0}. Restart the console to try it.",uvrunning:"Trial running: {0}. Play and test. If all is well press Keep. A restart or a freeze brings the old values back.",
 uvlastl:"Last trial ({1}): {0}",uvr_kept:"kept",uvr_reverted:"rolled back",uvr_cancelled:"cancelled",uvr_not_loaded:"console started without the kip",uvr_failed:"not written",
-uvno_no_kip:"No supported Horizon OC kip on the SD card.",uvno_kip_mismatch:"The kip and the Horizon OC settings differ. In Horizon OC press Save KIP Settings and restart the console.",uvno_need_autostart:"Turn on swmon autostart: it is what brings the old values back after a restart.",uvno_kip_not_loaded:"The console was started without the kip (safe mode), so voltages cannot be tried now.",uvno_unknown_soc:"Unknown console model.",
-uvless:"less voltage",uvmore:"more voltage",uvnow:"now",uvmax:"one trial: up to {0}",
+uvno_no_kip:"No supported Horizon OC kip on the SD card.",uvno_unknown_version:"NXCockpit does not know this Horizon OC version, so it changes nothing.",e_unknown_version:"Unknown Horizon OC version.",uvno_kip_mismatch:"The kip and the Horizon OC settings differ. In Horizon OC press Save KIP Settings and restart the console.",uvno_need_autostart:"Turn on swmon autostart: it is what brings the old values back after a restart.",uvno_kip_not_loaded:"The console was started without the kip (safe mode), so voltages cannot be tried now.",uvno_unknown_soc:"Unknown console model.",
+uvless:"less voltage",uvdefb:"Load Horizon OC defaults",uvorigb:"Load as before NXCockpit",uvdefv:"default {0}",uvorigv:"before {0}",uvnodef:"Horizon OC defaults are unknown for this version.",uvlesswarn:"The values only move the sliders, apply them with Try. The highlighted ones may mean less voltage than now: packs such as Ultra set their own values.",uvmore:"more voltage",uvnow:"now",uvmax:"one trial: up to {0}",
 uvconfirm:"Try {0}? The console must be restarted.",uvrestartq:"Restart the console now? Save your game first.",uvsent:"Restarting…",
 uvsafe:"How the safe trial works",uvsafe1:"You pick new values and press Try. swmon writes them to the SD card and remembers the old ones.",uvsafe2:"Restart the console. It starts on the new values, and swmon at once puts the old ones back on the card.",uvsafe3:"All good after your tests: press Keep. Freeze, crash or black screen: hold the power button and restart, the old values are already there.",
 uvstuck:"The console does not start at all",uvstuck1:"Start it without the kip: in hekate › Launch pick Safe Mode (the entry without hoc.kip, with Atmosphere). swmon puts the old values back, then restart normally.",uvstuck2:"If that does not help, on a computer copy the atmosphere and config folders from /config/swmon/uv/restore on the SD card to the root of the card.",uvstuck3:"Check now that your hekate has such an entry, before the first trial.",
@@ -234,8 +236,8 @@ uvtryhelp:"Новые значения действуют один запуск.
 uvold:"Для андервольта на приставке нужна программа swmon 0.6.0 или новее.",
 uvarmed:"Записано: {0}. Перезагрузите приставку, чтобы попробовать.",uvrunning:"Идёт проба: {0}. Играйте и проверяйте. Всё хорошо: нажмите «Оставить». Перезагрузка или зависание вернут старые значения.",
 uvlastl:"Прошлая проба ({1}): {0}",uvr_kept:"оставлена",uvr_reverted:"откачена",uvr_cancelled:"отменена",uvr_not_loaded:"приставка запустилась без kip",uvr_failed:"не записалась",
-uvno_no_kip:"На карте нет подходящего kip от Horizon OC.",uvno_kip_mismatch:"kip и настройки Horizon OC расходятся. В Horizon OC нажмите Save KIP Settings и перезагрузите приставку.",uvno_need_autostart:"Включите автозапуск swmon: это он возвращает старые значения после перезагрузки.",uvno_kip_not_loaded:"Приставка запущена без kip (Safe Mode), сейчас вольты не попробовать.",uvno_unknown_soc:"Неизвестная модель приставки.",
-uvless:"меньше вольт",uvmore:"больше вольт",uvnow:"сейчас",uvmax:"за одну пробу до {0}",
+uvno_no_kip:"На карте нет подходящего kip от Horizon OC.",uvno_unknown_version:"NXCockpit не знает эту версию Horizon OC, поэтому ничего не меняет.",e_unknown_version:"Неизвестная версия Horizon OC.",uvno_kip_mismatch:"kip и настройки Horizon OC расходятся. В Horizon OC нажмите Save KIP Settings и перезагрузите приставку.",uvno_need_autostart:"Включите автозапуск swmon: это он возвращает старые значения после перезагрузки.",uvno_kip_not_loaded:"Приставка запущена без kip (Safe Mode), сейчас вольты не попробовать.",uvno_unknown_soc:"Неизвестная модель приставки.",
+uvless:"меньше вольт",uvdefb:"Загрузить заводские",uvorigb:"Загрузить как было",uvdefv:"заводское {0}",uvorigv:"было {0}",uvnodef:"Заводские значения для этой версии Horizon OC неизвестны.",uvlesswarn:"Кнопки только переставляют ползунки, применяется всё пробой. Заводское не всегда значит безопаснее: сборки вроде Ultra ставят свои значения, и заводское может дать меньше вольт, чем сейчас.",uvmore:"больше вольт",uvnow:"сейчас",uvmax:"за одну пробу до {0}",
 uvconfirm:"Пробовать {0}? Приставку нужно будет перезагрузить.",uvrestartq:"Перезагрузить приставку сейчас? Сначала сохраните игру.",uvsent:"Перезагружается…",
 uvsafe:"Как работает безопасная проба",uvsafe1:"Вы выбираете значения и нажимаете «Пробовать». swmon записывает их на карту и запоминает старые.",uvsafe2:"Перезагрузите приставку. Она запустится на новых значениях, а swmon сразу вернёт на карту старые.",uvsafe3:"Всё хорошо после проверки: нажмите «Оставить». Зависло, вылетело или чёрный экран: удержите кнопку питания и включите снова, старые значения уже на месте.",
 uvstuck:"Приставка совсем не запускается",uvstuck1:"Запустите её без kip: в hekate › Launch выберите Safe Mode (пункт без hoc.kip, но с Atmosphère). swmon вернёт старые значения, потом перезагрузитесь как обычно.",uvstuck2:"Если не помогло: на компьютере скопируйте папки atmosphere и config из /config/swmon/uv/restore в корень карты памяти.",uvstuck3:"Проверьте заранее, до первой пробы, что такой пункт в hekate есть.",
@@ -394,7 +396,8 @@ function uvRow(p){
   warn.textContent=p.key==="cpu_vmin_low"&&v<590?t.uvlow590:"";$("uvtry").disabled=range.disabled||!uvDirty().length;$("uvreset").disabled=!uvDirty().length};
  range.oninput=()=>{const v=Math.min(hi,Math.max(lo,Number(range.value)));range.value=v;if(v===p.value)delete uvEdit[p.key];else uvEdit[p.key]=v;show()};
  ends.append(el("span",null,p.risk<0?"◀ "+t.uvless:"◀ "+t.uvmore),el("span",null,fill(t.uvmax,p.risk>0?hi:lo)),el("span",null,(p.risk>0?t.uvless:t.uvmore)+" ▶"));
- head.append(name,val);box.append(head,range,ends,el("p","small",(t["p_"+p.key]||["",""])[1]),warn);show();return box}
+ head.append(name,val);const known=[p.def!=null?fill(t.uvdefv,p.def):"",p.orig!=null?fill(t.uvorigv,p.orig):""].filter(Boolean).join(" · ");
+ box.append(head,range,ends,el("p","muted small",known),el("p","small",(t["p_"+p.key]||["",""])[1]),warn);show();return box}
 function renderUv(){
  const old=uv&&uv.old,trial=uv&&uv.trial,state_=trial&&trial.state;
  if(uv&&uv.params)for(const p of uv.params)if(uvEdit[p.key]===p.value)delete uvEdit[p.key];
@@ -404,6 +407,10 @@ function renderUv(){
  $("uvautostart").hidden=!token||!uv||uv.reason!=="need_autostart";
  const last=uv&&uv.last;$("uvlast").hidden=!last||!!trial;
  if(last)$("uvlast").textContent=t.uvlastl.replace("{0}",uvList(last.changes)).replace("{1}",t["uvr_"+last.state]||last.state);
+ for(const [id,f,label] of [["uvdef","def",t.uvdefb],["uvorig","orig",t.uvorigb]]){const b=$(id);b.textContent=label;b.hidden=!uv||!uv.params||!uv.params.some(p=>p[f]!=null);
+  b.disabled=!token||!live||!uv||!uv.supported||!!(uv.trial&&uv.trial.state==="running");
+  b.onclick=()=>{for(const p of uv.params)if(p[f]!=null){if(p[f]===p.value)delete uvEdit[p.key];else uvEdit[p.key]=p[f]}uvKey="";renderUv()}}
+ $("uvloadhint").textContent=uv&&uv.params&&uv.params.length?($("uvdef").hidden?t.uvnodef:t.uvlesswarn):"";
  $("uvpairhint").hidden=!!token;$("uvcard").hidden=!uv||old||!uv.params||!uv.params.length;
  // the rows are rebuilt only when something changed, so that a slider is not torn from under a finger
  const key=JSON.stringify([lang,!!token,live,uv]);if(key!==uvKey&&uv&&uv.params){uvKey=key;$("uvrows").replaceChildren(...uv.params.map(uvRow))}

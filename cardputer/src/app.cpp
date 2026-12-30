@@ -312,6 +312,29 @@ std::vector<UvChange> uvChanges() {
 }
 bool uvSliders() { return sh.conn == Conn::Online && sh.uv.known && !sh.uv.old && sh.uv.trial.empty() && sh.uv.reason.empty() && !sh.uv.params.empty(); }
 
+// Rows below the sliders that only move them: 0 = Horizon OC's values, 1 = as before NXCockpit.
+std::vector<int> uvLoads() {
+    bool def = false, orig = false;
+    for (const UvParam& p : sh.uv.params) { def |= p.hasDef; orig |= p.hasOrig; }
+    std::vector<int> out;
+    if (def) out.push_back(0);
+    if (orig) out.push_back(1);
+    return out;
+}
+void uvLoad(int which) {
+    bool less = false;
+    uvEdit.clear();
+    for (const UvParam& p : sh.uv.params) {
+        if (which == 0 ? !p.hasDef : !p.hasOrig) continue;
+        int v = which == 0 ? p.def : p.orig;
+        if (v != p.value) uvEdit[p.key] = v;
+        less |= (v - p.value) * p.risk > 0;
+    }
+    if (uvEdit.empty()) say(tr("Already like this", "Уже так и есть"));
+    else if (less) say(tr("Amber: less voltage than now", "Жёлтое: вольт меньше, чем сейчас"), PWR, 6000);
+    cursor = 0;
+}
+
 void uvStep(int dir) {
     if (cursor >= (int)sh.uv.params.size()) return;
     const UvParam& p = sh.uv.params[cursor];
@@ -346,6 +369,9 @@ void uvKey(const Key& k, char ch) {
     }
     if (!uvSliders()) return;
     int n = (int)sh.uv.params.size();
+    std::vector<int> loads = uvLoads();
+    if (k.enter && cursor >= n && cursor - n < (int)loads.size()) { uvLoad(loads[cursor - n]); return; }
+    n += (int)loads.size();
     if (k.up && cursor > 0) cursor--;
     if (k.down && cursor + 1 < n) cursor++;
     if (ch == '-' || ch == '_') uvStep(-1);
@@ -707,16 +733,25 @@ void uvPage(M5Canvas& c) {
                                                               "Консоль загружена без kip Horizon OC. Загрузи её как обычно.")
                           : u.reason == "kip_mismatch" ? tr("Horizon OC settings and kip differ. Press Save KIP Settings in Horizon OC and restart.",
                                                             "Настройки Horizon OC расходятся с kip. Нажми там Save KIP Settings и перезагрузи.")
+                          : u.reason == "unknown_version" ? tr("This Horizon OC version is unknown, so nothing is changed.", "Эта версия Horizon OC неизвестна, поэтому ничего не меняется.")
                           : tr("No supported Horizon OC on this console.", "На этой консоли нет подходящего Horizon OC.");
         wrap(c, fM, 8, 30, 224, why, T1, true);
         return;
     }
-    const int rows = 6, n = (int)u.params.size();
+    std::vector<int> loads = uvLoads();
+    const int rows = 6, np = (int)u.params.size(), n = np + (int)loads.size();
     int top = std::max(0, std::min(cursor - rows / 2, n - rows));
     for (int i = top; i < n && i < top + rows; i++) {
-        const UvParam& p = u.params[i];
-        int y = 21 + (i - top) * 16, v = uvShown(p);
+        int y = 21 + (i - top) * 16;
         bool sel = i == cursor;
+        if (i >= np) {
+            if (sel) c.fillRoundRect(2, y, 232, 16, 3, SEL);
+            text(c, fS, 8, y + 1, loads[i - np] == 0 ? tr("Load Horizon OC defaults", "Загрузить заводские")
+                                                    : tr("Load as it was before", "Загрузить как было"), sel ? T1 : T2);
+            continue;
+        }
+        const UvParam& p = u.params[i];
+        int v = uvShown(p);
         uint32_t mark = v == p.value ? T1 : (v - p.value) * p.risk > 0 ? PWR : OK;
         if (sel) { c.fillRoundRect(2, y, 232, 16, 3, SEL); c.fillRect(2, y, 3, 16, p.key.rfind("gpu", 0) == 0 ? GPU : CPU); }
         text(c, fS, 8, y + 1, cut(c, fS, uvName(p.key), 108), sel ? T1 : T2);
@@ -730,8 +765,9 @@ void uvPage(M5Canvas& c) {
     if (n > rows) dots(c, 2, top > 0);
     std::string hint = tr("view only: not paired (S)", "только просмотр: нет пары (S)");
     if (sh.paired) {
-        if (!uvChanges().empty()) hint = tr("Enter try    X reset", "Enter пробовать    X сброс");
-        else if (cursor < n) hint = u.params[cursor].risk > 0 ? tr("− +   bigger = fewer volts", "− +   больше = меньше вольт")
+        if (cursor >= np) hint = tr("Enter: move the sliders", "Enter: переставить ползунки");
+        else if (!uvChanges().empty()) hint = tr("Enter try    X reset", "Enter пробовать    X сброс");
+        else if (cursor < np) hint = u.params[cursor].risk > 0 ? tr("− +   bigger = fewer volts", "− +   больше = меньше вольт")
                                                              : tr("− +   smaller = fewer volts", "− +   меньше = меньше вольт");
     }
     footer(c, hint);

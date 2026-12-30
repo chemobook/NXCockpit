@@ -15,7 +15,7 @@ NXCockpit состоит из программы на приставке и кл
 
 | Часть | Что это | Состояние |
 |---|---|---|
-| [`switch/`](switch/) | **swmon**, фоновая программа (sysmodule) на Switch | версия 0.6.0 |
+| [`switch/`](switch/) | **swmon**, фоновая программа (sysmodule) на Switch | версия 0.6.1 |
 | [`cardputer/`](cardputer/) | карманный пульт на Cardputer ADV | версия 0.5.0 |
 | [`web/`](web/) | страница в браузере | чтение проверено на приставке (файл с диска, Chrome); изменения не проверены |
 
@@ -42,7 +42,7 @@ NXCockpit состоит из программы на приставке и кл
 
 Если приставка не доходит до запуска swmon, загрузите её в hekate пунктом без `kip1` (в UltraNX это Safe Mode): swmon вернёт значения. Запасной путь: скопировать папки `atmosphere` и `config` из `/config/swmon/uv/restore/` в корень SD-карты на компьютере. Нужен автозапуск swmon.
 
-**Состояние:** проверено в эмуляторе на компьютере. На приставке запись напряжений ещё не проверялась.
+Кнопки «Загрузить заводские» (значения самого Horizon OC) и «Загрузить как было» (что стояло до NXCockpit) только переставляют ползунки. С неизвестной версией Horizon OC программа ничего не меняет.
 
 ### Что нужно
 
@@ -78,7 +78,7 @@ NXCockpit is a program on the console plus clients that talk to it over a small 
 
 | Part | What it is | State |
 |---|---|---|
-| [`switch/`](switch/) | **swmon**, a background program (sysmodule) on the Switch | version 0.6.0 |
+| [`switch/`](switch/) | **swmon**, a background program (sysmodule) on the Switch | version 0.6.1 |
 | [`cardputer/`](cardputer/) | pocket remote on Cardputer ADV | version 0.5.0 |
 | [`web/`](web/) | the same in a browser | reading tested on a console (file from disk, Chrome); changes not tested |
 
@@ -86,7 +86,7 @@ NXCockpit is a program on the console plus clients that talk to it over a small 
 
 Cheat files for the running game are read by Atmosphère from `/atmosphere/contents/<Title ID>/cheats/<Build ID>.txt`.
 
-**Undervolt (swmon 0.6.0).** CPU UV levels, CPU and GPU minimum voltages, the GPU UV table and offset, set with sliders on the Cardputer (expert mode, key `U`) or on the Undervolt tab of the local page, which also explains them. They live in `hoc.kip` and apply after a restart, so a change is a one-boot trial: swmon writes the new values, puts the old ones back on the card as soon as the console has started on the new ones, and keeps them only when you press Keep. A freeze or restart therefore returns to the old values. If the console does not reach swmon, start it from a hekate entry without `kip1`, or copy `atmosphere` and `config` from `/config/swmon/uv/restore/` to the root of the SD card. Needs swmon autostart. Tested in the computer emulator only; writing voltages has not been tested on a console yet.
+**Undervolt (swmon 0.6.0).** CPU UV levels, CPU and GPU minimum voltages, the GPU UV table and offset, set with sliders on the Cardputer (expert mode, key `U`) or on the Undervolt tab of the local page, which also explains them. They live in `hoc.kip` and apply after a restart, so a change is a one-boot trial: swmon writes the new values, puts the old ones back on the card as soon as the console has started on the new ones, and keeps them only when you press Keep. A freeze or restart therefore returns to the old values. If the console does not reach swmon, start it from a hekate entry without `kip1`, or copy `atmosphere` and `config` from `/config/swmon/uv/restore/` to the root of the SD card. Needs swmon autostart. Two buttons move the sliders to Horizon OC's own values or to what the console had before; an unknown Horizon OC version is left alone.
 
 **Requirements:** Atmosphère and [Horizon OC](https://github.com/Horizon-OC/Horizon-OC). Tested on one console and one Cardputer ADV only: Switch OLED, firmware 23.5.0, Atmosphère 1.12.2, Horizon OC 2.6.1 (swmon 0.5.0, firmware 0.3.3). Sleep in the middle of a game and the Cardputer's own network were not tested separately.
 

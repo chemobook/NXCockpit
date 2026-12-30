@@ -21,6 +21,8 @@ const char* kInis[] = {"/config/horizon-oc/config.ini", "/config/horizon-oc/kip/
 const char* kTrial = "/config/swmon/uv/trial.ini";
 const char* kLast = "/config/swmon/uv/last.ini";
 const char* kRestore = "/config/swmon/uv/restore";
+// The values as they were before NXCockpit first changed anything, written once.
+const char* kOriginal = "/config/swmon/uv/original.ini";
 
 // "CUST" table in the kip: word 0 is the layout revision, word 1 the kip version. The words used here
 // are at the same place in revisions 7 and 8.
@@ -33,22 +35,23 @@ struct Param {
     int min, max, step;
     int maxStep;       // how far one trial may go toward less voltage
     int risk;          // +1: a bigger number means less voltage, -1: a smaller one does
+    int def;           // what Horizon OC ships with (customize.cpp, the same in kip 250..300)
 };
 const Param kMariko[] = {
-    {"cpu_uv_low", "mariko_cpu_uv_low", 39, 0, 8, 1, 1, 1},
-    {"cpu_uv_high", "mariko_cpu_uv_high", 40, 0, 13, 1, 1, 1},
-    {"cpu_vmin_low", "mariko_cpu_low_vmin", 42, 550, 750, 5, 20, -1},
-    {"cpu_vmin_high", "mariko_cpu_high_vmin", 43, 650, 900, 5, 25, -1},
-    {"gpu_table", "mariko_gpu_uv", 50, 0, 4, 1, 1, 1},
-    {"gpu_offset", "common_gpu_volt_offset", 53, -50, 20, 5, 10, -1},
-    {"gpu_vmin", "mariko_gpu_vmin", 51, 480, 795, 5, 20, -1},
+    {"cpu_uv_low", "mariko_cpu_uv_low", 39, 0, 8, 1, 1, 1, 0},
+    {"cpu_uv_high", "mariko_cpu_uv_high", 40, 0, 13, 1, 1, 1, 0},
+    {"cpu_vmin_low", "mariko_cpu_low_vmin", 42, 550, 750, 5, 20, -1, 620},
+    {"cpu_vmin_high", "mariko_cpu_high_vmin", 43, 650, 900, 5, 25, -1, 750},
+    {"gpu_table", "mariko_gpu_uv", 50, 0, 4, 1, 1, 1, 2},
+    {"gpu_offset", "common_gpu_volt_offset", 53, -50, 20, 5, 10, -1, 0},
+    {"gpu_vmin", "mariko_gpu_vmin", 51, 480, 795, 5, 20, -1, 610},
 };
 const Param kErista[] = {
-    {"cpu_uv", "erista_cpu_uv", 35, 0, 5, 1, 1, 1},
-    {"cpu_vmin", "erista_cpu_vmin", 36, 750, 900, 25, 25, -1},
-    {"gpu_table", "erista_gpu_uv", 48, 0, 2, 1, 1, 1},
-    {"gpu_offset", "common_gpu_volt_offset", 53, -50, 20, 5, 10, -1},
-    {"gpu_vmin", "erista_gpu_vmin", 49, 675, 875, 5, 20, -1},
+    {"cpu_uv", "erista_cpu_uv", 35, 0, 5, 1, 1, 1, 0},
+    {"cpu_vmin", "erista_cpu_vmin", 36, 750, 900, 25, 25, -1, 825},
+    {"gpu_table", "erista_gpu_uv", 48, 0, 2, 1, 1, 1, 0},
+    {"gpu_offset", "common_gpu_volt_offset", 53, -50, 20, 5, 10, -1, 0},
+    {"gpu_vmin", "erista_gpu_vmin", 49, 675, 875, 5, 20, -1, 810},
 };
 
 struct Table {
@@ -65,6 +68,10 @@ struct Trial {
 
 Trial g_trial;
 bool g_loaded = false, g_bootDone = false;
+
+// Horizon OC versions whose table was checked against its source (2.6.0 to 3.0.0): anything else
+// is left alone.
+bool knownVersion(const Table& t) { return t.w[1] >= 260 && t.w[1] <= 300; }
 
 // ---------------------------------------------------------------- files
 uint32_t crcStep(uint32_t c, const uint8_t* p, size_t n) {
@@ -226,7 +233,7 @@ const Param* findParam(const std::string& key) {
 // the kip goes first (interrupted = old values), going back the ini goes first (also old values).
 bool writeValues(const std::vector<Change>& ch, bool back, const std::string& iniPath) {
     Table t;
-    if (!scanKip(t)) return false;
+    if (!scanKip(t) || !knownVersion(t)) return false;
     uint32_t w[kWords];
     memcpy(w, t.w, sizeof w);
     for (const Change& c : ch) {
@@ -312,6 +319,28 @@ bool rebootedSince(const Trial& t) {
     return d > 90000 || d < -90000;  // the moment the console started moved
 }
 
+
+
+// Only while no trial is written: then the kip holds what the owner had.
+void saveOriginal(const Table& t) {
+    if (!g_trial.state.empty() || fileExists(kOriginal)) return;
+    size_t n;
+    const Param* p = params(n);
+    std::string s;
+    for (size_t i = 0; i < n; i++) s += std::string(p[i].key) + "=" + std::to_string((int32_t)t.w[p[i].word]) + "\n";
+    if (s.empty() || !mkdirs("/config/swmon/uv") || !writeFile(kOriginal, s)) return;
+    platSdCommit();
+    platLog("uv: saved the values as they are now to %s", kOriginal);
+}
+
+bool original(const std::string& d, const char* key, int& v) {
+    std::string at = "\n" + d, k = std::string("\n") + key + "=";
+    size_t i = at.find(k);
+    if (i == std::string::npos) return false;
+    v = atoi(at.c_str() + i + k.size());
+    return true;
+}
+
 // Whether the console runs the kip at all (hekate can start it without): the system then offers the
 // kip's RAM clock. 1 yes, 0 no, -1 cannot tell.
 int kipActive(const Table& t) {
@@ -364,18 +393,25 @@ void json(JsonW& j, int autostart) {
     Table t;
     bool have = scanKip(t);
     const char* ini = have ? activeIni(t) : nullptr;
-    const char* reason = !have ? "no_kip" : !ini ? "kip_mismatch" : autostart == 0 ? "need_autostart"
+    const char* reason = !have ? "no_kip" : !knownVersion(t) ? "unknown_version" : !ini ? "kip_mismatch" : autostart == 0 ? "need_autostart"
                          : kipActive(t) == 0 ? "kip_not_loaded" : nullptr;
     size_t n;
     const Param* p = params(n);
     if (!p) reason = "unknown_soc";
+    if (have && ini && knownVersion(t)) saveOriginal(t);
+    std::string orig = readAll(kOriginal);
     j.obj().kvb("supported", !reason);
     j.key("reason"); if (reason) j.str(reason); else j.null();
     j.kv("soc", info.soc).kvi("ram_max_mhz", platMaxRamKhz() / 1000);
     j.key("params").arr();
-    for (size_t i = 0; have && i < n; i++)
+    for (size_t i = 0; have && i < n; i++) {
         j.obj().kv("key", p[i].key).kvi("value", (int32_t)t.w[p[i].word]).kvi("min", p[i].min).kvi("max", p[i].max)
-         .kvi("step", p[i].step).kvi("max_step", p[i].maxStep).kvi("risk", p[i].risk).end();
+         .kvi("step", p[i].step).kvi("max_step", p[i].maxStep).kvi("risk", p[i].risk);
+        if (knownVersion(t)) j.kvi("def", p[i].def);
+        int o;
+        if (original(orig, p[i].key, o)) j.kvi("orig", o);
+        j.end();
+    }
     j.endArr();
     auto changes = [&](const Trial& tr) {
         j.obj().kv("state", tr.state).key("changes").arr();
@@ -399,11 +435,14 @@ std::string tryValues(const std::string& body, int autostart, std::string& msg) 
     }
     Table t;
     if (!scanKip(t)) { msg = "no supported Horizon OC kip on the card"; return "no_kip"; }
+    if (!knownVersion(t)) { msg = "this Horizon OC version is not known to swmon, nothing changed"; return "unknown_version"; }
     const char* ini = activeIni(t);
     if (!ini) { msg = "kip and Horizon OC settings differ: save the KIP settings in Horizon OC and restart"; return "kip_mismatch"; }
     if (kipActive(t) == 0) { msg = "the console was started without the kip"; return "kip_not_loaded"; }
     size_t n;
     const Param* p = params(n);
+    saveOriginal(t);
+    std::string orig = readAll(kOriginal);
     Trial tr;
     for (size_t i = 0; i < n; i++) {
         int64_t v;
@@ -414,7 +453,10 @@ std::string tryValues(const std::string& body, int autostart, std::string& msg) 
             msg = std::string(p[i].key) + " must be " + std::to_string(p[i].min) + ".." + std::to_string(p[i].max) + " in steps of " + std::to_string(p[i].step);
             return "over_limit";
         }
-        if ((v - cur) * p[i].risk > p[i].maxStep) {
+        // the shipped value and the one the owner started with may be taken in one go
+        int o;
+        bool known = v == p[i].def || (original(orig, p[i].key, o) && v == o);
+        if (!known && (v - cur) * p[i].risk > p[i].maxStep) {
             msg = std::string(p[i].key) + ": at most " + std::to_string(p[i].maxStep) + " toward less voltage in one trial";
             return "step_too_big";
         }
