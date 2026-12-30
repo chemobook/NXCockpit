@@ -41,7 +41,7 @@ NXCockpit состоит из программы на приставке и кл
 2. Положите на SD-карту:
    - `/atmosphere/contents/0100000000005357/exefs.nsp`
    - `/atmosphere/contents/0100000000005357/toolbox.json` (из папки [`switch/`](switch/))
-3. Запустите **swmon** из оверлея ovlSysmodules.
+3. Запустите **swmon** из оверлея ovlSysmodules. Проще поставить ZIP с [сайта](https://chemobook.github.io/NXCockpit/ru/): в нём swmon запускается сам вместе с приставкой.
 4. Откройте `http://switchmon.local:8765/api/v1/info` (или по IP приставки).
 
 Удалить: стереть папку `/atmosphere/contents/0100000000005357/` и, если нужно, `/config/swmon/`. Журнал: `/config/swmon/log.txt`.
@@ -74,7 +74,7 @@ Cheat files for the running game are read by Atmosphère from `/atmosphere/conte
 
 > **Warning.** Overclocking can cause crashes, overheating and data loss. Use at your own risk and back up your SD card and NAND.
 
-**Install:** put [`exefs.nsp`](switch/release/exefs.nsp) and `switch/toolbox.json` into `/atmosphere/contents/0100000000005357/`, then start **swmon** from ovlSysmodules. Check `http://switchmon.local:8765/api/v1/info`.
+**Install:** put [`exefs.nsp`](switch/release/exefs.nsp) and `switch/toolbox.json` into `/atmosphere/contents/0100000000005357/`, then start **swmon** from ovlSysmodules (the ZIP from the [website](https://chemobook.github.io/NXCockpit/) starts it by itself at boot). Check `http://switchmon.local:8765/api/v1/info`.
 
 **Security:** anyone on your network can read; changes require pairing confirmed with buttons on the console (hold ZL+ZR, press −). Plain HTTP, so use trusted networks only. A button press approves the latest pairing request.
 

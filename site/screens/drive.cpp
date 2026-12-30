@@ -10,6 +10,7 @@ const char* const kModes[4] = {"handheld", "charging_usb", "charging_official", 
 void linkStart() {} void linkNetwork(bool, const std::string&) {} void linkTarget(const std::string&, const std::string&) {} void linkToken(const std::string&) {}
 Shared linkGet() { return S; } std::string linkTakeNotice() { return ""; } void linkPair(const std::string&) {} void linkUnpair() {} void linkOverride(int, int) {} void linkOverrideClear() {}
 void linkGovernor(int, bool) {} void linkGovernorReset() {} void linkSaveProfile(int, int) {} void linkSnapshot() {} void linkWatchCheats(bool) {} void linkSetCheat(int, bool) {}
+void linkAutostart(bool) {} void linkUsb30(bool) {}
 struct Host : Platform {
     uint32_t ms() override { return T; } void save(const Settings&) override {} void applyWifi(const Settings&) override {} bool wifiUp() override { return true; }
     int rssi() override { return -45; } std::string localIp() override { return ""; } int apClients() override { return 0; } std::string apName() override { return ""; }
