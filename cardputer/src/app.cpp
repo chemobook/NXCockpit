@@ -349,12 +349,12 @@ void list(M5Canvas& c, int y0, int rows, const std::vector<std::pair<std::string
 
 int levels(int p) { return p == OVER ? 3 : p == PTEMP || p == PPOWER ? 2 : p == PSYS ? 2 : p >= PCPU && p <= PRAM ? 1 : 0; }
 
-// A battery with the percentage inside, 35 px wide.
+// A battery with the percentage inside, 35 px wide ("100%" would not fit, so a full one says 100).
 void batteryIcon(M5Canvas& c, int x, int pct, uint32_t fill) {
     c.drawRoundRect(x, 2, 33, 16, 3, T2);
     c.fillRect(x + 33, 7, 2, 6, T2);
     if (pct >= 0) c.fillRect(x + 2, 4, 29 * std::min(pct, 100) / 100, 12, fill);
-    text(c, fS, x + 17, 3, pct < 0 ? "—" : std::to_string(std::min(pct, 100)) + "%", T1, textdatum_t::top_center);
+    text(c, fS, x + 17, 3, pct < 0 ? "—" : pct >= 100 ? std::string("100") : std::to_string(pct) + "%", T1, textdatum_t::top_center);
 }
 
 // Top bar: signal, link state, Cardputer battery, page name, console battery.
