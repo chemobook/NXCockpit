@@ -27,63 +27,84 @@ std::string text(const char* p, size_t max) {
 }
 std::string num(long long v) { return std::to_string(v); }
 
-// Factory calibration data. Atmosphere keeps its own copy on the SD card (the real serial is in it
-// even when cal0blank hides it from the system). A copy is used only if it is this console's: its
-// Wi-Fi address has to match, a card can travel between consoles. Only the fields named here are
-// read: the file also holds keys and certificates, and none of those leave the card.
-struct Factory {
-    std::string serial;
+// The real serial number. cal0blank hides it from the system, but Atmosphere keeps its own copy of
+// the calibration data on the SD card in a file named by it. While this console runs, Atmosphere
+// holds its own copy open, so it cannot be read: only the name can. A copy that does open belongs to
+// this console only if its Wi-Fi address matches (a card can travel between consoles).
+std::string serialFromCard(const uint8_t* mac) {
+    static const char* kDir = "/atmosphere/automatic_backups";
+    DIR* d = opendir(kDir);
+    if (!d) return "";
+    std::string matched, held;
+    bool manyHeld = false;
+    while (dirent* e = readdir(d)) {
+        std::string sn = serialFromBackupName(e->d_name);
+        if (sn.empty()) continue;
+        FILE* f = fopen((std::string(kDir) + "/" + e->d_name).c_str(), "rb");
+        if (!f) {
+            manyHeld = manyHeld || (!held.empty() && held != sn);
+            held = sn;
+            continue;
+        }
+        uint8_t h[4] = {}, m[6] = {};
+        bool ok = mac && fread(h, 1, 4, f) == 4 && !memcmp(h, "CAL0", 4) && !fseek(f, 0x210, SEEK_SET) &&
+                  fread(m, 1, 6, f) == 6 && !memcmp(m, mac, 6);
+        fclose(f);
+        if (ok) matched = sn;
+    }
+    closedir(d);
+    if (!matched.empty()) return matched;
+    return manyHeld ? "" : held;
+}
+
+// Factory calibration data, read (never written) from the console's own partition. Only the fields
+// named here are asked for: the partition also holds keys and certificates, and none of them are read.
+DevSection readFactory(const uint8_t* mac) {
     DevSection sec;
-};
+    sec.id = "factory";
+    FsStorage st;
+    if (!mac || R_FAILED(fsOpenBisStorage(&st, FsBisPartitionId_CalibrationBinary))) return sec;
+    auto at = [&](long off, void* out, size_t n) { return R_SUCCEEDED(fsStorageRead(&st, off, out, n)); };
+    auto word = [&](long off) {
+        uint32_t v = 0;
+        return at(off, &v, 4) ? v : 0u;
+    };
+    auto byte = [&](long off) {
+        uint8_t v = 0;
+        return at(off, &v, 1) ? "0x" + hex(&v, 1) : std::string();
+    };
+    auto code = [&](long off) {
+        char t[12];
+        uint32_t v = word(off);
+        if (!v || v == 0xffffffffu) return std::string();
+        snprintf(t, sizeof t, "0x%X", v);
+        return std::string(t);
+    };
+    uint8_t m[6] = {};
+    char id[0x1e] = {};
+    if (word(0) == 0x304c4143 /* "CAL0" */ && at(0x210, m, 6) && !memcmp(m, mac, 6)) {
+        if (at(0x40, id, sizeof id)) sec.add("config_id", text(id, sizeof id));
+        sec.add("cal_version", num(word(0x04)));
+        sec.add("cal_updates", num(word(0x0c) >> 16));
+        sec.add("product_code", code(0x3740));
+        sec.add("region_code", code(0x3510));
+        sec.add("color_code", code(0x4330));
+        sec.add("battery_ver", byte(0x4310));
+        sec.add("usbc_ver", byte(0x4210));
+        sec.add("touch_vendor", byte(0x4320));
+        sec.add("imu_type", byte(0x42f0));
+        sec.add("imu_mount", byte(0x4340));
+        sec.add("stick_l", byte(0x4270));
+        sec.add("stick_r", byte(0x42b0));
+    }
+    fsStorageClose(&st);
+    return sec;
+}
 
 std::string readAt(FILE* f, long off, size_t n) {
     std::string b(n, '\0');
     if (fseek(f, off, SEEK_SET) || fread(&b[0], 1, n, f) != n) return "";
     return b;
-}
-
-Factory readFactory(const uint8_t* mac) {
-    static const char* kDir = "/atmosphere/automatic_backups";
-    Factory out;
-    out.sec.id = "factory";
-    DIR* d = opendir(kDir);
-    if (!d) return out;
-    while (dirent* e = readdir(d)) {
-        std::string sn = serialFromBackupName(e->d_name);
-        if (sn.empty()) continue;
-        FILE* f = fopen((std::string(kDir) + "/" + e->d_name).c_str(), "rb");
-        if (!f) continue;
-        std::string m = readAt(f, 0x210, 6);
-        if (readAt(f, 0, 4) != "CAL0" || !mac || m.empty() || memcmp(m.data(), mac, 6)) { fclose(f); continue; }
-        out.serial = sn;
-        auto word = [&](long off) {
-            std::string b = readAt(f, off, 4);
-            uint32_t v = 0;
-            if (!b.empty()) memcpy(&v, b.data(), 4);
-            return v;
-        };
-        auto str = [&](long off, size_t n) { std::string b = readAt(f, off, n); return text(b.c_str(), b.size()); };
-        auto byte = [&](long off) { std::string b = readAt(f, off, 1); return b.empty() ? std::string() : "0x" + hex((const uint8_t*)b.data(), 1); };
-        auto word16 = [&](long off) { return num(word(off) & 0xffff); };
-        auto hex32 = [&](long off) { char t[12]; uint32_t v = word(off); if (!v || v == 0xffffffffu) return std::string(); snprintf(t, sizeof t, "0x%X", v); return std::string(t); };
-        out.sec.add("config_id", str(0x40, 0x1e));
-        out.sec.add("cal_version", num(word(0x04)));
-        out.sec.add("cal_updates", word16(0x0e));
-        out.sec.add("product_code", hex32(0x3740));
-        out.sec.add("region_code", hex32(0x3510));
-        out.sec.add("color_code", hex32(0x4330));
-        out.sec.add("battery_ver", byte(0x4310));
-        out.sec.add("usbc_ver", byte(0x4210));
-        out.sec.add("touch_vendor", byte(0x4320));
-        out.sec.add("imu_type", byte(0x42f0));
-        out.sec.add("imu_mount", byte(0x4340));
-        out.sec.add("stick_l", byte(0x4270));
-        out.sec.add("stick_r", byte(0x42b0));
-        fclose(f);
-        break;
-    }
-    closedir(d);
-    return out;
 }
 
 // What is installed, as far as the SD card tells.
@@ -163,14 +184,13 @@ DevSection console(bool docked, DevSection& factory) {
         if (R_SUCCEEDED(setcalGetDeviceId(&id))) { char t[20]; snprintf(t, sizeof t, "%016llX", (unsigned long long)id); devId = t; }
         setcalExit();
     }
-    Factory cal = readFactory(hasMac ? mac : nullptr);
-    factory = cal.sec;
+    factory = readFactory(hasMac ? mac : nullptr);
     if (R_SUCCEEDED(setsysInitialize())) {
         SetSysSerialNumber sn = {};
         std::string serial;
         if (R_SUCCEEDED(setsysGetSerialNumber(&sn))) serial = text(sn.number, sizeof sn.number);
         if (serial.empty() || serial.compare(0, 9, "XAW000000") == 0) {
-            s.add("serial", cal.serial);
+            s.add("serial", serialFromCard(hasMac ? mac : nullptr));
             s.add("serial_system", serial);
         } else {
             s.add("serial", serial);

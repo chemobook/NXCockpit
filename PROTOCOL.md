@@ -60,7 +60,7 @@ Serial numbers, addresses and card identity. Read when asked for, not part of `s
 ]}
 ```
 - Sections: `console`, `battery`, `factory` (calibration data: named fields only, never keys or certificates), `software` (hekate, emuMMC folder, programs started with the console, error reports), `sd`, `emmc`, `pad` (one per controller). All values are strings; a value the system does not give is left out.
-- With `cal0blank` the system reports `XAW00000000000` (`serial_system`). `serial` is then taken from Atmosphere's own copy of the calibration data in `/atmosphere/automatic_backups/`, and only from a copy whose Wi-Fi address is this console's.
+- With `cal0blank` the system reports `XAW00000000000` (`serial_system`). `serial` is then taken from the file name of Atmosphere's copy of the calibration data in `/atmosphere/automatic_backups/` (the running console holds its own copy open; another copy counts only if its Wi-Fi address matches). `factory` is read from the calibration partition, named fields only, never written.
 
 ### GET /api/v1/state
 One snapshot. The same object is pushed over WebSocket (below).
