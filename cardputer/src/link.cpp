@@ -36,7 +36,8 @@ namespace {
 std::mutex mx;
 Shared S;
 std::deque<std::function<void()>> jobs;  // run in the link thread
-bool netUp = false, watchCheats = false, retarget = false;
+bool netUp = false, watchCheats = false, watchUv = false, retarget = false;
+uint32_t nextUv = 0;
 std::string manualIp, lastIp, beaconIp, localIp, pairId;
 int misses = 0;
 int ws = -1, beacon = -1;
@@ -172,6 +173,7 @@ void parseState(const char* text, size_t len) {
     if (!d["usb30"]["running"].isNull()) v.usb30 = d["usb30"]["running"] | false;
     if (!d["usb30"]["saved"].isNull()) v.usb30Saved = d["usb30"]["saved"] | false;
     if (!d["autostart"].isNull()) v.autostart = d["autostart"] | false;
+    v.uvTrial = d["uv_trial"] | "";
     std::lock_guard<std::mutex> l(mx);
     S.live = v;
     S.seq++;
@@ -228,6 +230,22 @@ void loadCheats() {
         if (S.cheats.size() >= 120) break;
         S.cheats.push_back({c["id"] | 0, c["name"] | "?", c["enabled"] | false, c["master"] | false});
     }
+}
+
+void loadUv() {
+    JsonDocument d;
+    int code = http("GET", "/api/v1/uv", "", d);
+    std::lock_guard<std::mutex> l(mx);
+    if (code == 404) { S.uv = Uv(); S.uv.old = S.uv.known = true; return; }
+    if (code != 200) return;  // keep what we have
+    Uv u;
+    u.known = true;
+    u.reason = d["reason"] | "";
+    for (JsonVariantConst p : d["params"].as<JsonArrayConst>())
+        u.params.push_back({p["key"] | "", p["value"] | 0, p["min"] | 0, p["max"] | 0, p["step"] | 1, p["max_step"] | 1, p["risk"] | 1});
+    u.trial = d["trial"]["state"] | "";
+    for (JsonVariantConst c : d["trial"]["changes"].as<JsonArrayConst>()) u.changes.push_back({c["key"] | "", c["from"] | 0, c["to"] | 0});
+    S.uv = u;
 }
 
 bool tryConnect(const std::string& ip) {
@@ -446,11 +464,11 @@ void pairPoll() {
 void run() {
     for (;;) {
         std::function<void()> job;
-        bool up, again, cheats;
+        bool up, again, cheats, uv;
         std::string manual, last, mine;
         {
             std::lock_guard<std::mutex> l(mx);
-            up = netUp; again = retarget; retarget = false; cheats = watchCheats;
+            up = netUp; again = retarget; retarget = false; cheats = watchCheats; uv = watchUv;
             manual = manualIp; last = lastIp; mine = localIp;
             if (!jobs.empty()) { job = jobs.front(); jobs.pop_front(); }
         }
@@ -485,6 +503,7 @@ void run() {
             else nextFreqs = nowMs() + 2000;  // ask again, else the keys stay dead until the mode changes
         }
         if (tid != profileFor || (int32_t)(nowMs() - nextProfile) >= 0) { profileFor = tid; nextProfile = nowMs() + 15000; loadProfile(tid); }
+        if (uv && (int32_t)(nowMs() - nextUv) >= 0) { nextUv = nowMs() + 3000; loadUv(); }
         if (cheats && (int32_t)(nowMs() - nextCheats) >= 0) { nextCheats = nowMs() + 10000; loadCheats(); }
     }
 }
@@ -574,6 +593,24 @@ void linkWatchCheats(bool on) {
     if (on && !watchCheats) nextCheats = 0;
     watchCheats = on;
 }
+void linkWatchUv(bool on) {
+    std::lock_guard<std::mutex> l(mx);
+    if (on && !watchUv) { nextUv = 0; S.uv = Uv(); }
+    watchUv = on;
+}
+static void uvPost(const std::string& what, const std::string& body, const char* ok) {
+    post([=] {
+        change("POST", "/api/v1/uv/" + what, body, ok);
+        loadUv();
+    });
+}
+void linkUvTry(const std::vector<UvChange>& changes) {
+    std::string body = "{";
+    for (const UvChange& c : changes) body += (body.size() > 1 ? "," : "") + std::string("\"") + c.key + "\":" + std::to_string(c.to);
+    uvPost("try", body + "}", "ok:uv_try");
+}
+void linkUvKeep() { uvPost("keep", "", "ok:uv_keep"); }
+void linkUvCancel() { uvPost("cancel", "", "ok:uv_cancel"); }
 void linkSetCheat(int id, bool on) {
     post([id, on] {
         if (change("PUT", "/api/v1/cheats/" + std::to_string(id), on ? "{\"enabled\":true}" : "{\"enabled\":false}", nullptr)) loadCheats();

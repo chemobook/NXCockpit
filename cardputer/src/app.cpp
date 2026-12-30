@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cmath>
 #include <functional>
+#include <map>
 
 namespace {
 // ---------------------------------------------------------------- look
@@ -22,7 +23,7 @@ int levels(int p);
 enum SysItem { SYS_GAME, SYS_USB, SYS_REBOOT, SYS_OFF, SYS_AUTO, SYS_COUNT };
 int sysView(int item) { return item == SYS_GAME ? 0 : item < SYS_AUTO ? 1 : 2; }
 
-enum Page { OVER, PCPU, PGPU, PRAM, PSYS, PSENS, PPROFILE, PCHEATS, PPADS, PSET, PAGES };  // keys 1-9, 0 follow this order
+enum Page { OVER, PCPU, PGPU, PRAM, PSYS, PSENS, PPROFILE, PCHEATS, PPADS, PUV, PSET, PAGES };  // keys 1-9 follow this order; 0 settings, U undervolt
 enum Screen { MAIN, LANG, MODE, SCAN, TEXT, APINFO, PAIRING, CONFIRM, HELP, ABOUT };
 enum Setting { S_LANG, S_VIEW, S_MODE, S_NET, S_APPASS, S_IP, S_PAIR, S_BRIGHT, S_SNAP, S_ABOUT, S_COUNT };
 
@@ -46,6 +47,9 @@ enum Series { H_CPU, H_GPU, H_RAM, H_TEMP, H_FAN, H_POWER, H_TCPU, H_TGPU, H_MCP
 float hist[H_COUNT][HIST];
 int histLen = 0;
 uint32_t histSeq = 0;
+std::map<std::string, int> uvEdit;  // undervolt sliders moved but not yet tried
+std::string uvSeen;                 // last trial state announced
+bool uvCancelRunning = false;
 float tMax[3] = {-999, -999, -999};  // SoC, CPU, GPU: the highest seen since start or since R
 
 const char* tr(const char* en, const char* ru) { return cfg.ru ? ru : en; }
@@ -58,6 +62,7 @@ const char* pageName(int p) {
         case PCPU: return tr("CPU", "ЦП");
         case PGPU: return tr("GPU", "ГП");
         case PRAM: return tr("RAM", "ОЗУ");
+        case PUV: return tr("Undervolt", "Андервольт");
         case PSENS: return tr("Sensors", "Датчики");
         case PPROFILE: return tr("Profile", "Профиль");
         case PCHEATS: return tr("Cheats", "Читы");
@@ -123,7 +128,9 @@ void goPage(int p) {
     page = (p + PAGES) % PAGES;
     level = 0; cursor = 0;
     pending[0] = pending[1] = pending[2] = 0;
+    uvEdit.clear();
     linkWatchCheats(page == PCHEATS);
+    linkWatchUv(page == PUV);
 }
 
 void ask(const std::string& text, std::function<void()> yes) {
@@ -272,6 +279,82 @@ void sysPress(int item) {
                     : tr("Connect the remote by itself every time the Switch is turned on?", "Подключать пульт самому при каждом включении консоли?"),
                 [now] { linkAutostart(!now); });
     }
+}
+
+// ---------------------------------------------------------------- undervolt
+std::string uvName(const std::string& k) {
+    if (k == "cpu_uv_low") return tr("CPU level low", "ЦП ур. низ");
+    if (k == "cpu_uv_high") return tr("CPU level high", "ЦП ур. верх");
+    if (k == "cpu_vmin_low") return tr("CPU mV low", "ЦП мВ низ");
+    if (k == "cpu_vmin_high") return tr("CPU mV high", "ЦП мВ верх");
+    if (k == "cpu_uv") return tr("CPU level", "ЦП уровень");
+    if (k == "cpu_vmin") return tr("CPU min mV", "ЦП мин. мВ");
+    if (k == "gpu_table") return tr("GPU table", "ГП таблица");
+    if (k == "gpu_offset") return tr("GPU shift mV", "ГП сдвиг мВ");
+    if (k == "gpu_vmin") return tr("GPU min mV", "ГП мин. мВ");
+    return k;
+}
+std::string uvValue(const std::string& k, int v) {
+    if (k == "gpu_table") {
+        const char* n[] = {nullptr, "SLT", "HiOPT", "HiOPT−15", "High UV"};
+        if (v == 0) return tr("none", "нет");
+        if (v > 0 && v < 5) return n[v];
+    }
+    if (k == "gpu_offset" && v > 0) return "+" + std::to_string(v);
+    return std::to_string(v);
+}
+int uvShown(const UvParam& p) { auto it = uvEdit.find(p.key); return it == uvEdit.end() ? p.value : it->second; }
+std::vector<UvChange> uvChanges() {
+    std::vector<UvChange> out;
+    for (const UvParam& p : sh.uv.params)
+        if (uvShown(p) != p.value) out.push_back({p.key, p.value, uvShown(p)});
+    return out;
+}
+bool uvSliders() { return sh.conn == Conn::Online && sh.uv.known && !sh.uv.old && sh.uv.trial.empty() && sh.uv.reason.empty() && !sh.uv.params.empty(); }
+
+void uvStep(int dir) {
+    if (cursor >= (int)sh.uv.params.size()) return;
+    const UvParam& p = sh.uv.params[cursor];
+    int v = uvShown(p) + dir * p.step;
+    // a value set elsewhere may sit outside the range: it can be kept, or moved back inside
+    if (v < std::min(p.lo, p.value) || v > std::max(p.hi, p.value)) return;
+    if ((v - p.value) * p.risk > p.maxStep) { say(tr("One step per trial. Keep it first", "За пробу только шаг. Сначала оставь"), PWR); return; }
+    uvEdit[p.key] = v;
+}
+
+void askRestart() {
+    ask(tr("Restart the Switch now? Unsaved game progress will be lost.", "Перезагрузить консоль сейчас? Несохранённое в игре пропадёт."), [] { linkPower(true); });
+}
+
+void uvKey(const Key& k, char ch) {
+    if (sh.conn != Conn::Online || !sh.uv.known || sh.uv.old) return;
+    if (sh.uv.trial == "armed") {
+        if (k.enter && canChange()) askRestart();
+        if (ch == 'x' && canChange()) linkUvCancel();
+        return;
+    }
+    if (sh.uv.trial == "running") {
+        if (k.enter && canChange())
+            ask(tr("Keep these voltages for good? Only if games ran without trouble.", "Оставить эти вольты навсегда? Только если игры шли без сбоев."), [] { linkUvKeep(); });
+        if (ch == 'x' && canChange())
+            ask(tr("Drop the trial? The old voltages return after a restart.", "Отменить пробу? Старые вольты вернутся после перезагрузки."), [] { uvCancelRunning = true; linkUvCancel(); });
+        return;
+    }
+    if (sh.uv.reason == "need_autostart") {
+        if (k.enter && canChange()) linkAutostart(true);
+        return;
+    }
+    if (!uvSliders()) return;
+    int n = (int)sh.uv.params.size();
+    if (k.up && cursor > 0) cursor--;
+    if (k.down && cursor + 1 < n) cursor++;
+    if (ch == '-' || ch == '_') uvStep(-1);
+    if (ch == '=' || ch == '+') uvStep(+1);
+    if (ch == 'x' || k.back) uvEdit.clear();
+    if (k.enter && !uvChanges().empty() && canChange())
+        ask(tr("Try these voltages? Needs a restart. The next restart brings the old ones back.",
+               "Пробовать? Нужна перезагрузка. Следующая вернёт старые вольты."),
+            [] { linkUvTry(uvChanges()); uvEdit.clear(); });
 }
 
 // ---------------------------------------------------------------- drawing helpers
@@ -563,6 +646,63 @@ void unitPage(M5Canvas& c, int unit) {
     text(c, fS, 120, 115, hint, hc, textdatum_t::top_center);
 }
 
+void footer(M5Canvas& c, const std::string& s);
+
+void uvPage(M5Canvas& c) {
+    const Uv& u = sh.uv;
+    if (sh.conn != Conn::Online || !u.known) { text(c, fT, 120, 56, tr("Waiting for the Switch…", "Жду консоль…"), T2, textdatum_t::top_center); return; }
+    if (u.old) { wrap(c, fM, 8, 44, 224, tr("Undervolt needs swmon 0.6.0 on the Switch.", "Для андервольта нужен swmon 0.6.0 на Switch."), T1, true); return; }
+    if (!u.trial.empty()) {
+        bool running = u.trial == "running";
+        text(c, fT, 120, 22, running ? tr("Trial is running", "Идёт проба") : tr("Trial written", "Проба записана"), running ? PWR : T1, textdatum_t::top_center);
+        int y = 45;
+        for (size_t i = 0; i < u.changes.size() && i < 3; i++, y += 17) {
+            text(c, fM, 8, y, uvName(u.changes[i].key), T2);
+            text(c, fM, 232, y, uvValue(u.changes[i].key, u.changes[i].from) + " → " + uvValue(u.changes[i].key, u.changes[i].to), T1, textdatum_t::top_right);
+        }
+        if (u.changes.size() > 3) text(c, fS, 232, y - 2, "+" + std::to_string(u.changes.size() - 3), T3, textdatum_t::top_right);
+        text(c, fS, 120, 101, running ? tr("Froze? Just restart", "Зависло? Просто перезагрузи")
+                                      : tr("Takes effect after a restart", "Заработает после перезагрузки"), T2, textdatum_t::top_center);
+        footer(c, running ? tr("Enter keep    X drop", "Enter оставить    X отмена") : tr("Enter restart    X cancel", "Enter перезагрузить    X отмена"));
+        return;
+    }
+    if (!u.reason.empty()) {
+        std::string why = u.reason == "need_autostart" ? tr("First turn on the start of swmon with the Switch: it is what brings the old voltages back. Press Enter.",
+                                                            "Сначала включи запуск swmon вместе с консолью: он и возвращает старые вольты. Нажми Enter.")
+                          : u.reason == "kip_not_loaded" ? tr("The Switch was started without the Horizon OC kip. Start it the usual way.",
+                                                              "Консоль загружена без kip Horizon OC. Загрузи её как обычно.")
+                          : u.reason == "kip_mismatch" ? tr("Horizon OC settings and kip differ. Press Save KIP Settings in Horizon OC and restart.",
+                                                            "Настройки Horizon OC расходятся с kip. Нажми там Save KIP Settings и перезагрузи.")
+                          : tr("No supported Horizon OC on this console.", "На этой консоли нет подходящего Horizon OC.");
+        wrap(c, fM, 8, 30, 224, why, T1, true);
+        return;
+    }
+    const int rows = 6, n = (int)u.params.size();
+    int top = std::max(0, std::min(cursor - rows / 2, n - rows));
+    for (int i = top; i < n && i < top + rows; i++) {
+        const UvParam& p = u.params[i];
+        int y = 21 + (i - top) * 16, v = uvShown(p);
+        bool sel = i == cursor;
+        uint32_t mark = v == p.value ? T1 : (v - p.value) * p.risk > 0 ? PWR : OK;
+        if (sel) { c.fillRoundRect(2, y, 232, 16, 3, SEL); c.fillRect(2, y, 3, 16, p.key.rfind("gpu", 0) == 0 ? GPU : CPU); }
+        text(c, fS, 8, y + 1, cut(c, fS, uvName(p.key), 108), sel ? T1 : T2);
+        int lo = std::min(p.lo, p.value), hi = std::max(p.hi, p.value);
+        auto at = [&](int x) { return 120 + (hi > lo ? (x - lo) * 52 / (hi - lo) : 0); };
+        c.fillRoundRect(118, y + 6, 58, 4, 2, GRID);
+        c.drawFastVLine(at(p.value) , y + 3, 10, T3);
+        c.fillSmoothCircle(at(v), y + 8, sel ? 5 : 3, mark);
+        text(c, fS, 232, y + 1, uvValue(p.key, v), mark, textdatum_t::top_right);
+    }
+    if (n > rows) dots(c, 2, top > 0);
+    std::string hint = tr("view only: not paired (S)", "только просмотр: нет пары (S)");
+    if (sh.paired) {
+        if (!uvChanges().empty()) hint = tr("Enter try    X reset", "Enter пробовать    X сброс");
+        else if (cursor < n) hint = u.params[cursor].risk > 0 ? tr("− +   bigger = fewer volts", "− +   больше = меньше вольт")
+                                                             : tr("− +   smaller = fewer volts", "− +   меньше = меньше вольт");
+    }
+    footer(c, hint);
+}
+
 void pages(M5Canvas& c) {
     const Live& v = sh.live;
     if (sh.conn != Conn::Online && page != PSET) {
@@ -708,6 +848,7 @@ void pages(M5Canvas& c) {
             text(c, fS, 118, 120, level == 1 ? tr(";  .  choose    Enter press", ";  .  выбрать   Enter нажать") : tr("so the remote works at once", "чтобы пульт работал сразу"), T2, textdatum_t::top_center);
             return;
         }
+        case PUV: uvPage(c); return;
         case PSET: {
             std::vector<std::pair<std::string, std::string>> items = {
                 {tr("Language", "Язык"), tr("English", "Русский")},
@@ -810,10 +951,21 @@ void appTick() {
         }
     }
 
+    if (sh.conn == Conn::Online && sh.live.uvTrial != uvSeen) {
+        uvSeen = sh.live.uvTrial;
+        if (uvSeen == "running" && page != PUV) say(tr("Undervolt trial is running: U", "Идёт проба андервольта: U"), PWR, 6000);
+    }
     std::string n = linkTakeNotice();
     if (!n.empty()) {
         if (n == "ok:applied" && (page == PCPU || page == PGPU) && governor(page - PCPU) == 1) say(tr("Target set. Reached only under load", "Цель задана. Будет под нагрузкой"), PWR);
         else if (n == "ok:applied") say(tr("Applied until reboot", "Применено до перезагрузки"));
+        else if (n == "ok:uv_try") askRestart();
+        else if (n == "ok:uv_keep") say(tr("Voltages kept", "Вольты оставлены"));
+        else if (n == "ok:uv_cancel") { if (uvCancelRunning) askRestart(); else say(tr("Trial cancelled", "Проба отменена")); uvCancelRunning = false; }
+        else if (n == "step_too_big") say(tr("Too big a step", "Слишком большой шаг"), BAD);
+        else if (n == "need_autostart") say(tr("Turn on swmon autostart first", "Сначала автозапуск swmon"), BAD);
+        else if (n == "kip_mismatch" || n == "kip_not_loaded" || n == "no_kip") say(tr("Horizon OC kip is not ready", "kip Horizon OC не готов"), BAD);
+        else if (n == "trial_running") say(tr("A trial is already running", "Проба уже идёт"), BAD);
         else if (n == "ok:gov_on") say(tr("Governor on until reboot", "Говернор включён до перезагрузки"));
         else if (n == "ok:gov_off") say(tr("Governor off until reboot", "Говернор выключен до перезагрузки"));
         else if (n == "ok:reset") say(tr("Manual clocks removed", "Ручные частоты сняты"));
@@ -903,19 +1055,28 @@ void appKey(Key k) {
     if (ch == 's') { goPage(PSET); return; }
     if (ch >= '1' && ch <= '9') { goPage(ch - '1'); return; }
     if (ch == '0') { goPage(PSET); return; }
-    if (k.left) { goPage(page - 1); return; }
-    if (k.right) { goPage(page + 1); return; }
+    if (k.left || k.right) {
+        int dir = k.left ? -1 : 1, next = (page + dir + PAGES) % PAGES;
+        if (next == PUV && !cfg.expert) next += dir;
+        goPage(next);
+        return;
+    }
+    if (ch == 'u') {
+        if (cfg.expert) goPage(PUV); else say(tr("Undervolt: expert mode only (V)", "Андервольт: только экспертный (V)"), PWR);
+        return;
+    }
     if (esc || (k.back && page != PCPU && page != PGPU && page != PRAM)) {
         if (level) level = cursor = 0; else goPage(OVER);
         return;
     }
-    if (ch == 'v') { cfg.expert = !cfg.expert; store(); say(cfg.expert ? tr("Expert mode", "Экспертный режим") : tr("Simple mode", "Простой режим")); return; }
+    if (ch == 'v') { cfg.expert = !cfg.expert; store(); if (!cfg.expert && page == PUV) goPage(OVER); say(cfg.expert ? tr("Expert mode", "Экспертный режим") : tr("Simple mode", "Простой режим")); return; }
     if (ch == 'r' && (page == PSENS || (page >= PCPU && page <= PRAM))) { tMax[0] = tMax[1] = tMax[2] = -999; say(tr("Maximum reset", "Максимум сброшен")); return; }
     if (ch == 'p') { paused = !paused; say(paused ? tr("Graphs paused", "Графики на паузе") : tr("Graphs running", "Графики идут")); return; }
     if (ch == '[' && window > 0) window--;
     if (ch == ']' && window < 2) window++;
     if (ch == '[' || ch == ']') { say(window == 0 ? tr("1 minute", "1 минута") : window == 1 ? tr("2 minutes", "2 минуты") : tr("5 minutes", "5 минут")); return; }
 
+    if (page == PUV) { uvKey(k, ch); return; }
     if (page == PSET) {
         if (k.up && cursor > 0) cursor--;
         if (k.down && cursor + 1 < S_COUNT) cursor++;
@@ -1066,7 +1227,7 @@ void appDraw(M5Canvas& c) {
             const char* rows[][2] = {{", /", tr("pages", "карточки")}, {"; .", tr("up / down", "вверх / вниз")},
                 {"1-9 0", tr("jump to page", "сразу к карточке")}, {"- +", tr("clock, then Enter", "частота, затем Enter")},
                 {"W / G", tr("to profile / governor", "в профиль / говернор")}, {"X", tr("remove manual", "снять ручные")}, {"[ ] P", tr("graph time / pause", "графики: время/пауза")},
-                {"S  `", tr("settings / back", "настройки / назад")}, {"V / R", tr("mode / reset max", "режим / сброс макс.")}, {"G0", tr("brightness", "яркость")}};
+                {"S  `", tr("settings / back", "настройки / назад")}, {"V / R / U", tr("mode/max/undervolt", "режим/макс/вольты")}, {"G0", tr("brightness", "яркость")}};
             dots(c, 2, cursorHelp);
             for (int i = 0; i < 5; i++) {
                 text(c, fB, 6, 22 + i * 19, rows[i + cursorHelp * 5][0], T1);
