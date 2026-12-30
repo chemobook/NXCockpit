@@ -6,6 +6,7 @@
 #include "mdns.hpp"
 #include "sha1.hpp"
 #include "store.hpp"
+#include "uv.hpp"
 
 #include <arpa/inet.h>
 #include <cerrno>
@@ -116,6 +117,7 @@ std::string stateJson(const State& s) {
     j.key("usb30"); if (s.usb30 >= 0 || s.usb30Saved >= 0) { j.obj(); j.key("running"); if (s.usb30 >= 0) j.boolean(s.usb30 == 1); else j.null(); j.key("saved"); if (s.usb30Saved >= 0) j.boolean(s.usb30Saved == 1); else j.null(); j.end(); } else j.null();
     j.key("autostart"); if (s.autostart >= 0) j.boolean(s.autostart == 1); else j.null();
     j.key("governor"); if (s.gov[0] >= 0) j.obj().kvb("cpu", s.gov[0] != 0).kvb("gpu", s.gov[1] != 0).end(); else j.null();
+    j.key("uv_trial"); if (const char* t = uv::trialState()) j.str(t); else j.null();
     j.key("hoc").obj().kv("profile", s.mode).kvb("reboot_required", s.rebootRequired).end();
     j.end();
     return j.s;
@@ -287,6 +289,11 @@ std::string handle(const std::string& method, const std::string& path, const std
                 j.obj().key("id").unum(c.id).kv("name", c.name).kvb("enabled", c.enabled).kvb("master", c.master).end();
             return reply(200, j.endArr().end().s);
         }
+        if (path == "/api/v1/uv") {
+            JsonW j;
+            uv::json(j, freshState().autostart);
+            return reply(200, j.s);
+        }
         if (path == "/api/v1/snapshot") {
             JsonW j; j.obj().key("snapshots").arr();
             for (auto& d : listDir("/config/swmon/golden")) j.str("/config/swmon/golden/" + d);
@@ -304,7 +311,7 @@ std::string handle(const std::string& method, const std::string& path, const std
     // ---- everything below needs a token
     if (!authed) {
         bool known = path == "/api/v1/pair/clients" || path == "/api/v1/pair" || path == "/api/v1/clock/override" ||
-                     path == "/api/v1/profiles" || path == "/api/v1/snapshot" || path == "/api/v1/governor" || path == "/api/v1/usb30" || path == "/api/v1/autostart" || path == "/api/v1/power" ||
+                     path == "/api/v1/profiles" || path == "/api/v1/snapshot" || path == "/api/v1/governor" || path == "/api/v1/usb30" || path == "/api/v1/autostart" || path == "/api/v1/power" || path.compare(0, 10, "/api/v1/uv") == 0 ||
                      path.compare(0, 15, "/api/v1/cheats/") == 0;
         return known ? error(401, "unauthorized", "pair first: POST /api/v1/pair/start")
                      : error(404, "not_found", path);
@@ -348,6 +355,14 @@ std::string handle(const std::string& method, const std::string& path, const std
         platLog("usb30_force_enabled saved as %d, applies after reboot", on);
         g_stateAt = 0;
         return reply(200, "{\"ok\":true}");
+    }
+    if (method == "POST" && (path == "/api/v1/uv/try" || path == "/api/v1/uv/keep" || path == "/api/v1/uv/cancel")) {
+        std::string msg;
+        std::string code = path == "/api/v1/uv/try" ? uv::tryValues(body, freshState().autostart, msg)
+                           : path == "/api/v1/uv/keep" ? uv::keep(msg) : uv::cancel(msg);
+        g_stateAt = 0;
+        if (!code.empty()) return error(code == "internal" ? 500 : code == "bad_request" ? 400 : 409, code.c_str(), msg);
+        return reply(200, path == "/api/v1/uv/try" ? "{\"ok\":true,\"reboot_required\":true}" : "{\"ok\":true}");
     }
     if (method == "POST" && path == "/api/v1/power") {
         bool reboot = false;
@@ -625,6 +640,9 @@ void serverRun(volatile bool* running) {
             g_powerAsked = -1;
             platPower(reboot);  // psc then tells us to close up, see the top of the loop
         }
+
+        // an undervolt trial: put the old values back on the card right after the console started
+        if (!uv::bootDone()) uv::boot(platSdReady());
 
         // push live frames
         bool anyLive = false;

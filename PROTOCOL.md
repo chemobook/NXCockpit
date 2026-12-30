@@ -124,6 +124,7 @@ Since 0.4.0 `state` also has:
 - `display`: `{"render_height":720,"refresh_hz":60}`, each may be null (render height needs SaltyNX).
 - `usb30`: `{"running":false,"saved":false}`: forced USB 3.0 now and as written in `system_settings.ini`.
 
+- `uv_trial` (since 0.6.0): `"armed"` (written, waiting for a restart), `"running"` (trial voltages in use, not kept yet) or null.
 - `autostart`: whether swmon starts with the console (its own `flags/boot2.flag`), or null.
 
 ## 4. Pairing
@@ -177,8 +178,6 @@ swmon refuses with HTTP 409:
 
 Before every profile change swmon saves the old profile to `/config/swmon/backup/`.
 
-**Not in v1:** voltages, undervolt and other KIP settings. They need a reboot, and a mistake there is what makes the console not boot. They stay read-only until recovery (golden snapshot + rollback) is tested on the hardware.
-
 ### PUT /api/v1/cheats/<id> (since 0.2.0)
 Body `{"enabled":true|false}` → 200 `{"ok":true,"id":1,"enabled":true}`. If the cheat is already in that state nothing is done (dmnt only flips). Unknown id or no game → 404 `not_found`; master cheat → 409 `master_cheat`; dmnt failing → 503 `cht_unavailable`; bad body → 400. The change lasts until the game closes; Atmosphere then saves it to `toggles.txt` if cheat saving is on.
 `POST /api/v1/cheats/reload` is not implemented (404): reloading needs a force close of the cheat process.
@@ -186,10 +185,39 @@ Body `{"enabled":true|false}` → 200 `{"ok":true,"id":1,"enabled":true}`. If th
 ### POST /api/v1/snapshot
 Copies `/config/horizon-oc/config.ini`, `/atmosphere/kips/hoc.kip` and `/bootloader/hekate_ipl.ini` into `/config/swmon/golden/<date-time>/`. Answer: `{"ok":true,"path":"/config/swmon/golden/20261222-213000"}`. `GET /api/v1/snapshot` lists saved snapshots.
 
-## 6. Reserved for later versions
+## 6. Undervolt (since 0.6.0)
+
+Voltages live in Horizon OC's `hoc.kip` and apply at the next boot. A bad value can stop the console from starting, so a change is always a **one-boot trial**:
+
+1. `try` writes the new values and records the old ones. Nothing changes until the console is restarted.
+2. At that boot the new values are loaded, and swmon **puts the old values back on the card as soon as it starts**.
+3. The new values run until the next restart. `keep` writes them for good. A hang, a crash, a held power button or a plain restart brings the old values back with no action.
+
+If the console hangs before swmon starts: boot without the kip (a hekate entry with no `kip1=` line, for example "Safe Mode"), and swmon puts the old values back. Or copy the `atmosphere` and `config` folders from `/config/swmon/uv/restore/` to the root of the SD card on a computer.
+
+`try` needs swmon autostart (it is what restores), a `hoc.kip` of layout 7 or 8 whose crc32 matches Horizon OC's ini, and the kip in use. swmon changes only the undervolt words of the kip and the same keys of the ini.
+
+### GET /api/v1/uv (no token)
+```json
+{"supported":true,"reason":null,"soc":"mariko","ram_max_mhz":2500,
+ "params":[{"key":"cpu_uv_low","value":0,"min":0,"max":8,"step":1,"max_step":1,"risk":1}],
+ "trial":{"state":"running","changes":[{"key":"cpu_uv_low","from":0,"to":1}]},
+ "last":null}
+```
+- `value` is what the card has now: during a running trial that is the old value, and the trial value is in `changes`.
+- `risk`: 1 if a bigger number means less voltage, -1 if a smaller one does. `max_step`: how far one trial may go toward less voltage; going back toward more voltage is not limited.
+- Mariko keys: `cpu_uv_low`, `cpu_uv_high` (levels), `cpu_vmin_low`, `cpu_vmin_high` (mV), `gpu_table` (0 none, 1 SLT, 2 HiOPT, 3 HiOPT -15 mV, 4 High UV), `gpu_offset` (mV, signed: negative lowers), `gpu_vmin` (mV). Erista: `cpu_uv`, `cpu_vmin`, `gpu_table` (0-2), `gpu_offset`, `gpu_vmin`.
+- `reason` when `supported` is false: `no_kip`, `kip_mismatch`, `need_autostart`, `kip_not_loaded`, `unknown_soc`.
+- `last`: how the previous trial ended (`kept`, `reverted`, `cancelled`, `not_loaded`, `failed`) with its changes, or null.
+
+### POST /api/v1/uv/try, /keep, /cancel (token)
+- `try` takes the keys to change, for example `{"cpu_uv_low":1,"gpu_offset":0}` → `{"ok":true,"reboot_required":true}`. Restart with `POST /api/v1/power`. Errors (409): `over_limit`, `step_too_big`, `trial_running`, or one of the reasons above.
+- `keep`: only while `running`; writes the trial values for good.
+- `cancel`: drops the trial. While `running` the card already has the old values; restart to stop using the trial ones.
+
+## 7. Reserved for later versions
 - `/api/v1/game/values`, `/api/v1/game/cheats`: game screens (hearts, rupees) through `dmnt:cht`.
 - `/api/v1/saves`: save backup.
-- `/api/v1/kip`: voltages and undervolt, after recovery is tested.
 
-## 7. Load on the console
+## 8. Load on the console
 One `hoc:clk` call and one memory query per tick (1 per second by default), one buffer of ~1 KB per client. When nobody is connected, swmon reads nothing and only answers mDNS and sends the beacon.

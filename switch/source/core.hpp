@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-#define SWMON_VERSION "0.5.0"
+#define SWMON_VERSION "0.6.0"
 #define SWMON_API 1
 #define SWMON_HTTP_PORT 8765
 #define SWMON_BEACON_PORT 8766
@@ -127,5 +127,9 @@ bool platPairComboPressed();                       // ZL+ZR held and Minus press
 CheatResult platCheats(uint64_t appTid, CheatList& out, std::string& err);  // appTid from State, 0 = none
 CheatResult platCheatSet(uint64_t appTid, uint32_t id, bool enabled, std::string& err);  // no-op if already in that state
 bool platRandom(void* buf, size_t len);
+uint64_t platUptimeMs();         // since the console started
+uint32_t platMaxRamKhz();        // highest RAM clock the system offers, 0 if unknown
+bool platSdReady();              // Horizon OC is up, or had long enough to read its files
+void platSdCommit();
 const char* platSdRoot();                          // "" on Switch, "./sdroot" on host
 void platLog(const char* fmt, ...);

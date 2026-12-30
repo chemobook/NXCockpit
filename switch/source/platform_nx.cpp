@@ -621,6 +621,33 @@ bool platRandom(void* buf, size_t len) {
 
 const char* platSdRoot() { return ""; }
 
+uint64_t platUptimeMs() { return armTicksToNs(armGetSystemTick()) / 1000000ULL; }
+void platSdCommit() { fsdevCommitDevice("sdmc"); }
+
+bool platSdReady() {
+    static u64 since = 0, upAt = 0;
+    u64 now = platUptimeMs();
+    if (!since) since = now;
+    if (!upAt && hocConnect()) upAt = now;
+    return (upAt && now - upAt > 1500) || now - since > 15000;
+}
+
+uint32_t platMaxRamKhz() {
+    if (R_FAILED(clkrstInitialize())) return 0;
+    u32 max = 0, rates[64];
+    s32 n = 0;
+    PcvClockRatesListType type;
+    PcvModuleId id;
+    ClkrstSession s;
+    if (R_SUCCEEDED(pcvGetModuleId(&id, PcvModule_EMC)) && R_SUCCEEDED(clkrstOpenSession(&s, id, 3))) {
+        if (R_SUCCEEDED(clkrstGetPossibleClockRates(&s, rates, 64, &type, &n)) && type == PcvClockRatesListType_Discrete)
+            for (s32 i = 0; i < n && i < 64; i++) if (rates[i] > max) max = rates[i];
+        clkrstCloseSession(&s);
+    }
+    clkrstExit();
+    return max / 1000;
+}
+
 void platLog(const char* fmt, ...) {
     // Appends to /config/swmon/log.txt, trimmed at 64 KB.
     static bool trimmed = false;
