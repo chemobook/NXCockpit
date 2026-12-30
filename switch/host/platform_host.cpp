@@ -100,6 +100,23 @@ bool platState(State& s) {
     s.batteryPct = 82.4f; s.batteryMv = 4012; s.fps = 30;
     return true;
 }
+std::vector<DevSection> platDevice(bool) {  // made-up values
+    DevSection c, b, sd, e, p;
+    c.id = "console"; b.id = "battery"; sd.id = "sd"; e.id = "emmc"; p.id = "pad";
+    c.add("serial", "XTW00000000001"); c.add("serial_system", "XAW00000000000"); c.add("model", "OLED, HEG-001 (Aula)");
+    c.add("nickname", "Switch"); c.add("region", "EUR"); c.add("wifi_mac", "00:00:5E:00:53:01"); c.add("bt_mac", "00:00:5E:00:53:02");
+    c.add("device_id", "0000000000000000"); c.add("wifi_name", "Home"); c.add("system", "emummc"); c.add("cal0blank", "1"); c.add("uptime_s", "5400");
+    b.add("health_pct", "98"); b.add("lot", "000000000000"); b.add("screen", "Samsung AMS699VC01"); b.add("screen_id", "0x1");
+    sd.add("total_b", "255000000000"); sd.add("free_b", "64000000000"); sd.add("maker", "Samsung"); sd.add("name", "EXAMPL"); sd.add("serial", "00000001"); sd.add("made", "10.2022");
+    e.add("maker", "SK Hynix"); e.add("name", "hC8aP>"); e.add("serial", "00000002"); e.add("made", "01.2022"); e.add("wear_a", "1"); e.add("wear_b", "1");
+    p.player = 0; p.type = "pro"; p.add("serial", "XCW00000000001"); p.add("bt_mac", "00:00:5E:00:53:03");
+    DevSection f, w;
+    f.id = "factory"; w.id = "software";
+    f.add("config_id", "MP_00_00_00_00"); f.add("cal_version", "8"); f.add("color_code", "0x1");
+    w.add("hekate", "6.5.5"); w.add("emummc_path", "emuMMC/RAW1"); w.add("modules", "ovlloader (420000000007E51A), swmon (0100000000005357)");
+    w.add("fatal_count", "1"); w.add("fatal_last", "report_00000000");
+    return {c, b, f, w, sd, e, p};
+}
 bool platFreqs(Module m, std::vector<uint32_t>& out) {
     static const std::vector<uint32_t> f[MOD_COUNT] = {
         {612, 714, 816, 918, 1020, 1122, 1224, 1326, 1428, 1581, 1683, 1785, 1887, 1963, 2091, 2193, 2295, 2397, 2499, 2601},

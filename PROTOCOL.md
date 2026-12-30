@@ -21,7 +21,7 @@ The page should try in this order: saved address, `switchmon.local`, then ask th
 - CORS: every answer has `Access-Control-Allow-Origin: *`, `Access-Control-Allow-Headers: Authorization, Content-Type`, `Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS`, `Access-Control-Allow-Private-Network: true`. `OPTIONS` returns 204.
 - Errors: HTTP status + `{"error":"code","msg":"text"}`. Codes: `bad_request`, `unauthorized`, `not_found`, `hoc_unavailable`, `over_limit`, `not_in_freq_list`, `busy`, `internal`.
 - Units are always written in the field name: `_mhz`, `_mv`, `_c` (°C, 1 decimal), `_mw`, `_pct` (0–100, 1 decimal).
-- Reading never needs a token. **Anything that changes the console needs a token** (section 4).
+- Reading needs no token, except `/api/v1/device` (serial numbers). **Anything that changes the console needs a token** (section 4).
 - A value swmon cannot read is `null`, never 0.
 
 ## 3. Reading
@@ -49,6 +49,18 @@ The page should try in this order: saved address, `switchmon.local`, then ask th
 }
 ```
 `dram.id` is the Switch DRAM ID; a client can turn it into a module name (24 = Samsung AA-MGCL).
+
+### GET /api/v1/device (since 0.8.0, token required)
+Serial numbers, addresses and card identity. Read when asked for, not part of `state`.
+```json
+{"sections":[
+  {"id":"console","rows":{"serial":"XTW00000000001","serial_system":"XAW00000000000","model":"OLED, HEG-001 (Aula)","wifi_mac":"00:00:5E:00:53:01","system":"emummc"}},
+  {"id":"sd","rows":{"total_b":"255000000000","free_b":"64000000000","maker":"Samsung","serial":"00000001"}},
+  {"id":"pad","player":0,"type":"pro","rows":{"serial":"XCW00000000001","bt_mac":"00:00:5E:00:53:03"}}
+]}
+```
+- Sections: `console`, `battery`, `factory` (calibration data: named fields only, never keys or certificates), `software` (hekate, emuMMC folder, programs started with the console, error reports), `sd`, `emmc`, `pad` (one per controller). All values are strings; a value the system does not give is left out.
+- With `cal0blank` the system reports `XAW00000000000` (`serial_system`). `serial` is then taken from the file name of Atmosphere's copy of the calibration data in `/atmosphere/automatic_backups/` (the running console holds its own copy open; another copy counts only if its Wi-Fi address matches). `factory` is read from the calibration partition, named fields only, never written.
 
 ### GET /api/v1/state
 One snapshot. The same object is pushed over WebSocket (below).

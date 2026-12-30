@@ -12,8 +12,8 @@ NXCockpit is a program on the console plus clients that talk to it over a small 
 
 | Part | What it is | State |
 |---|---|---|
-| [`switch/`](switch/) | **swmon**, a background program (sysmodule) on the Switch | version 0.7.0 |
-| [`cardputer/`](cardputer/) | pocket remote on Cardputer ADV | version 0.6.0 |
+| [`switch/`](switch/) | **swmon**, a background program (sysmodule) on the Switch | version 0.8.2 |
+| [`cardputer/`](cardputer/) | pocket remote on Cardputer ADV | version 0.6.1 |
 | [`web/`](web/) | the same in a browser (English and Russian) | reading tested on a console (file from disk, Chrome); changes not tested |
 
 ## What the sysmodule does
@@ -49,6 +49,8 @@ Two buttons only move the sliders: to Horizon OC's own values, or to what the co
 ### Memory
 
 Since 0.7.0 (Mariko only): RAM clock ceiling, timings t1–t8, VDD2 and VDDQ, DVB, SoC maximum and HP mode, with the same one-boot trial (Cardputer key `M`, expert mode; Memory tab in the browser). Wrong memory settings can damage files, so have a backup. On a console only a trial of one memory voltage and its cancel were checked; clock and timing changes were not.
+
+**Console details (swmon 0.8.2).** In the browser, **Details** in the top card shows serial numbers, addresses, factory and software data, memory card, built-in storage and controllers to a paired page only. The browser page speaks English, Russian, Spanish, German, French and Chinese.
 
 ## Requirements
 

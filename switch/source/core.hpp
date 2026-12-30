@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-#define SWMON_VERSION "0.7.0"
+#define SWMON_VERSION "0.8.2"
 #define SWMON_API 1
 #define SWMON_HTTP_PORT 8765
 #define SWMON_BEACON_PORT 8766
@@ -79,6 +79,16 @@ struct Profile {  // MHz, 0 = not set
     uint32_t mhz[MODE_COUNT][MOD_COUNT] = {};
 };
 
+// Identity of the console and its parts: serial numbers, addresses, cards. Read only when asked for,
+// and only by a paired client. Values are strings; a value the system does not give is left out.
+struct DevSection {
+    std::string id;       // console, battery, sd, emmc, pad
+    int player = -1;      // pad sections only
+    std::string type;     // pad sections only, as in Pad::type
+    std::vector<std::pair<std::string, std::string>> rows;
+    void add(const char* key, const std::string& v) { if (!v.empty()) rows.emplace_back(key, v); }
+};
+
 // Atmosphere cheats (dmnt:cht) of the running game.
 struct Cheat {
     uint32_t id = 0;
@@ -109,6 +119,7 @@ void platPowerAck();
 void platShutdown();             // shutdown or reboot: release everything, ack, end the process
 void platInfo(Info& out);
 bool platHw(Hw& out);
+std::vector<DevSection> platDevice(bool docked);
 bool platState(State& out);
 bool platFreqs(Module m, std::vector<uint32_t>& outMhz);
 bool platGetProfile(uint64_t tid, Profile& out);  // tid 0 = global
