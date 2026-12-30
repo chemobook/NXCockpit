@@ -15,7 +15,7 @@ NXCockpit состоит из программы на приставке и кл
 
 | Часть | Что это | Состояние |
 |---|---|---|
-| [`switch/`](switch/) | **swmon**, фоновая программа (sysmodule) на Switch | версия 0.6.2 |
+| [`switch/`](switch/) | **swmon**, фоновая программа (sysmodule) на Switch | версия 0.6.3 |
 | [`cardputer/`](cardputer/) | карманный пульт на Cardputer ADV | версия 0.5.0 |
 | [`web/`](web/) | страница в браузере | чтение проверено на приставке (файл с диска, Chrome); изменения не проверены |
 
@@ -78,7 +78,7 @@ NXCockpit is a program on the console plus clients that talk to it over a small 
 
 | Part | What it is | State |
 |---|---|---|
-| [`switch/`](switch/) | **swmon**, a background program (sysmodule) on the Switch | version 0.6.2 |
+| [`switch/`](switch/) | **swmon**, a background program (sysmodule) on the Switch | version 0.6.3 |
 | [`cardputer/`](cardputer/) | pocket remote on Cardputer ADV | version 0.5.0 |
 | [`web/`](web/) | the same in a browser | reading tested on a console (file from disk, Chrome); changes not tested |
 
