@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
-"""Builds the GitHub Pages site into ../docs. Texts for all languages are here: python3 site/build.py"""
-import html, json, os, shutil
+"""Builds the GitHub Pages site into ../docs. Texts for all languages are here: python3 site/build.py
+The newest cardputer/release/nxcockpit-cardputer-adv-X.Y.Z.bin goes into the web installer and
+switch/release/exefs.nsp into the SD card ZIP. Screens live in docs/shots/ (taken from a real Cardputer)."""
+import glob, html, json, os, re, shutil, zipfile
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 DOCS = os.path.join(ROOT, "docs")
 BASE = "https://chemobook.github.io/NXCockpit/"
 REPO = "https://github.com/chemobook/NXCockpit"
-VERSION = "0.1.6"
+FIRMWARE = max(glob.glob(os.path.join(ROOT, "cardputer", "release", "nxcockpit-cardputer-adv-*.bin")),
+               key=lambda f: [int(x) for x in re.findall(r"\d+", os.path.basename(f))])
+VERSION = re.search(r"-(\d+\.\d+\.\d+)\.bin$", FIRMWARE).group(1)
 LANGS = {"en": "English", "ru": "Русский", "es": "Español", "de": "Deutsch", "fr": "Français", "zh": "中文"}
 
 T = {}
@@ -125,6 +129,10 @@ T["zh"] = dict(
     rm="如何卸载", rm_text="删除 SD 卡上的 <code>/atmosphere/contents/0100000000005357/</code>，需要时再删 <code>/config/swmon/</code>。",
     thanks="感谢巴统的 Phone Master 修好了我们的 Switch。", legal="与 Nintendo、M5Stack 无关。")
 
+# Titles and keywords for search engines
+for _lang, (_title, _keys) in {'en': ('NXCockpit: Nintendo Switch monitor and overclock remote for Cardputer ADV', 'NXCockpit, Cardputer ADV firmware, Nintendo Switch monitor, Switch overclock, Horizon OC, Atmosphere, M5Stack'), 'ru': ('NXCockpit: мониторинг и разгон Nintendo Switch с Cardputer ADV — прошивка', 'NXCockpit, прошивка Cardputer ADV, мониторинг Nintendo Switch, разгон Switch, Horizon OC, Atmosphere, M5Stack, скачать'), 'es': ('NXCockpit: monitor y overclock de Nintendo Switch con Cardputer ADV', 'NXCockpit, firmware Cardputer ADV, monitor Nintendo Switch, overclock Switch, Horizon OC, M5Stack'), 'de': ('NXCockpit: Nintendo Switch überwachen und übertakten mit Cardputer ADV', 'NXCockpit, Cardputer ADV Firmware, Nintendo Switch Monitor, Switch übertakten, Horizon OC, M5Stack'), 'fr': ('NXCockpit : moniteur et overclocking Nintendo Switch avec Cardputer ADV', 'NXCockpit, firmware Cardputer ADV, moniteur Nintendo Switch, overclocking Switch, Horizon OC, M5Stack'), 'zh': ('NXCockpit：用 Cardputer ADV 监控和超频 Nintendo Switch', 'NXCockpit, Cardputer ADV 固件, Switch 监控, Switch 超频, Horizon OC, M5Stack')}.items():
+    T[_lang].update(title=_title, keys=_keys)
+
 CSS = """:root{--bg:#07080c;--fg:#eef1f6;--mut:#8f99ab;--card:#10131b;--line:#1e2431;--acc:#d7ff3a;--blue:#338ced;--violet:#9887ef;--teal:#00a888;--orange:#e76624}
 *{box-sizing:border-box}html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow-x:hidden}
@@ -134,7 +142,7 @@ header .w{display:flex;justify-content:space-between;align-items:center;min-heig
 nav{display:flex;gap:16px;align-items:center;font-size:14px}nav a{color:var(--mut);text-decoration:none}
 select{font:inherit;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:9px;padding:5px 8px}
 .hero{display:grid;grid-template-columns:1fr 1.05fr;gap:44px;align-items:center;padding:40px 0 76px;position:relative}
-.hero::before{content:"";position:absolute;inset:-160px -10% 0 30%;background:radial-gradient(closest-side,rgba(51,140,237,.2),transparent);pointer-events:none}
+.hero::before{content:"";position:absolute;inset:-160px 0 0 30%;background:radial-gradient(closest-side,rgba(51,140,237,.2),transparent);pointer-events:none}
 .hero>*{position:relative;min-width:0}
 h1{font-size:clamp(40px,7vw,68px);line-height:1.04;letter-spacing:-.035em;margin:0 0 18px}
 h2{font-size:clamp(26px,4vw,36px);letter-spacing:-.025em;line-height:1.15;margin:0 0 26px}
@@ -241,6 +249,7 @@ def page(lang):
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{t["title"]}</title>
 <meta name="description" content="{t["desc"]}">
+<meta name="keywords" content="{t["keys"]}">
 <link rel="canonical" href="{url}">
 {alternates}<link rel="alternate" hreflang="x-default" href="{BASE}">
 <meta property="og:type" content="website">
@@ -252,7 +261,7 @@ def page(lang):
 <meta name="theme-color" content="#07080c">
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="{up}favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="{up}style.css?v=2">
+<link rel="stylesheet" href="{up}style.css?v=3">
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
 {redirect}</head>
 <body>
@@ -280,6 +289,19 @@ function openHash(){{var a=location.hash.slice(1),m=a&&document.getElementById(a
 assert all(set(T[k]) == set(T["en"]) for k in LANGS), "a language is missing a text"
 os.makedirs(os.path.join(DOCS, "offline"), exist_ok=True)
 shutil.copy(os.path.join(ROOT, "web", "index.html"), os.path.join(DOCS, "offline", "nxcockpit.html"))
+for sub in ("firmware", "download"):
+    os.makedirs(os.path.join(DOCS, sub), exist_ok=True)
+shutil.copy(FIRMWARE, os.path.join(DOCS, "firmware", "nxcockpit-cardputer.bin"))
+with open(os.path.join(DOCS, "firmware", "manifest.json"), "w") as f:
+    json.dump({"name": "NXCockpit", "version": VERSION, "new_install_prompt_erase": True,
+               "builds": [{"chipFamily": "ESP32-S3", "parts": [{"path": "nxcockpit-cardputer.bin", "offset": 0}]}]}, f, indent=1)
+    f.write("\n")
+with zipfile.ZipFile(os.path.join(DOCS, "download", "nxcockpit-switch.zip"), "w") as z:
+    for src, name in (("switch/release/exefs.nsp", "exefs.nsp"), ("switch/toolbox.json", "toolbox.json")):
+        info = zipfile.ZipInfo("atmosphere/contents/0100000000005357/" + name, (2026, 1, 1, 0, 0, 0))
+        info.compress_type, info.external_attr = zipfile.ZIP_DEFLATED, 0o644 << 16
+        with open(os.path.join(ROOT, src), "rb") as f:
+            z.writestr(info, f.read())
 with open(os.path.join(DOCS, "style.css"), "w") as f:
     f.write(CSS)
 for lang in LANGS:
