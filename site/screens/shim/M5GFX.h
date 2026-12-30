@@ -55,6 +55,7 @@ struct M5Canvas {
     void drawRoundRect(int x, int y, int w, int h, int r, uint32_t c) { add("frame %d %d %d %d %u %d", x, y, w, h, c, r); }
     void fillTriangle(int a, int b, int c, int d, int e, int f, uint32_t col) { add("tri %d %d %d %d %d %d %u", a, b, c, d, e, f, col); }
     void drawFastHLine(int x, int y, int w, uint32_t c) { add("rect %d %d %d 1 %u 0", x, y, w, c); }
+    void drawFastVLine(int x, int y, int h, uint32_t c) { add("rect %d %d 1 %d %u 0", x, y, h, c); }
     void drawLine(int a, int b, int c, int d, uint32_t col) { add("line %d %d %d %d %u", a, b, c, d, col); }
     void drawPixel(int x, int y, uint32_t c) { add("rect %d %d 1 1 %u 0", x, y, c); }
     void fillSmoothCircle(int x, int y, int r, uint32_t c) { add("circle %d %d %d %u", x, y, r, c); }
