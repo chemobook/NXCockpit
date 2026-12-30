@@ -32,6 +32,7 @@ Shared sh;
 Screen screen = MAIN, confirmBack = MAIN;
 int page = OVER, level = 0, cursor = 0, cursorHelp = 0, window = 0, pending[3] = {0, 0, 0};
 bool paused = false, wizard = false;
+bool govByHand[2] = {false, false};  // governor switched with G since start
 std::string textTitle, textValue, confirmText, toast;
 bool textSecret = false;
 std::function<void(const std::string&)> textDone;
@@ -47,7 +48,7 @@ int histLen = 0;
 uint32_t histSeq = 0;
 
 const char* tr(const char* en, const char* ru) { return cfg.ru ? ru : en; }
-void say(const std::string& s, uint32_t color = OK) { toast = s; toastColor = color; toastUntil = P->ms() + 3000; }
+void say(const std::string& s, uint32_t color = OK, int ms = 3000) { toast = s; toastColor = color; toastUntil = P->ms() + ms; }
 void store() { P->save(cfg); }
 
 const char* pageName(int p) {
@@ -210,6 +211,7 @@ void stepTarget(int unit, int dir) {
     int next = cur;
     if (dir > 0) { for (int f : list) if (f > cur) { if (f <= limitMhz(unit)) next = f; break; } }
     else { for (auto it = list.rbegin(); it != list.rend(); ++it) if (*it < cur) { next = *it; break; } }
+    if (dir > 0 && next == cur) say(tr("Already the highest: ", "Выше нельзя: ") + std::to_string(cur) + tr(" MHz", " МГц"), PWR);
     pending[unit] = next;
 }
 
@@ -329,6 +331,8 @@ std::string dec(float v, const char* unit = "") {
     return b;
 }
 std::string deg(float v) { return v <= -100 ? "—" : std::to_string((int)lroundf(v)) + "°"; }
+// The SoC sensor is what the 80° guard watches; the CPU and GPU sensors normally read some degrees more.
+uint32_t heat(float v, bool die = false) { return v >= (die ? 85 : 80) ? BAD : v >= (die ? 75 : 70) ? PWR : T1; }
 
 void graph(M5Canvas& c, int y, int h, int series, float lo, float hi, uint32_t color, const std::string& label, const std::string& value) {
     c.fillRoundRect(3, y, 230, h, 4, PANEL);
@@ -349,15 +353,15 @@ void graph(M5Canvas& c, int y, int h, int series, float lo, float hi, uint32_t c
 }
 
 // A large card: label on top, one big value.
-void tile(M5Canvas& c, int x, int y, int w, int h, uint32_t color, const std::string& label, const std::string& value) {
+void tile(M5Canvas& c, int x, int y, int w, int h, uint32_t color, const std::string& label, const std::string& value, uint32_t ink = T1, uint32_t labelInk = T2) {
     c.fillRoundRect(x, y, w, h, 4, PANEL);
     c.fillRect(x, y + 4, 3, h - 8, color);
-    text(c, fS, x + 8, y + 3, cut(c, fS, label, w - 10), T2);
+    text(c, fS, x + 8, y + 3, cut(c, fS, label, w - 10), labelInk);
     Font& f = width(c, fXL, value) <= w - 12 ? fXL : fT;
-    text(c, f, x + 8, y + h - 2, value, T1, textdatum_t::bottom_left);
+    text(c, f, x + 8, y + h - 2, value, ink, textdatum_t::bottom_left);
 }
-void tileAt(M5Canvas& c, int i, uint32_t color, const std::string& label, const std::string& value) {
-    tile(c, 3 + (i % 2) * 116, TOP + 2 + (i / 2) * 57, 114, 55, color, label, value);
+void tileAt(M5Canvas& c, int i, uint32_t color, const std::string& label, const std::string& value, uint32_t ink = T1, uint32_t labelInk = T2) {
+    tile(c, 3 + (i % 2) * 116, TOP + 2 + (i / 2) * 57, 114, 55, color, label, value, ink, labelInk);
 }
 
 void row(M5Canvas& c, int y, const std::string& label, const std::string& value, uint32_t color, int h = 35, bool sel = false) {
@@ -471,8 +475,12 @@ void unitPage(M5Canvas& c, int unit) {
     c.fillRect(3, 26, 3, 56, color);
     text(c, fS, 11, 24, tr("now, MHz", "сейчас, МГц"), T2);
     text(c, fXL, 11, 84, num(u.mhz), T1, textdatum_t::bottom_left);
+    float t = unit == 0 ? sh.live.tCpu : unit == 1 ? sh.live.tGpu : sh.live.tSoc;
+    bool die = unit < 2 && t > -100;
+    if (t <= -100) t = sh.live.tSoc;
+    text(c, fB, 125, 23, deg(t), heat(t, die), textdatum_t::top_right);
     c.fillRoundRect(132, 22, 101, 64, 4, PANEL);
-    text(c, fS, 139, 24, u.overrideMhz ? tr("set by hand", "цель вручную") : tr("target", "цель"), u.overrideMhz ? PWR : T2);
+    text(c, fS, 139, 24, u.overrideMhz ? tr("manual", "вручную") : tr("target", "цель"), u.overrideMhz ? PWR : T2);
     text(c, fT, 139, 39, goal ? std::to_string(goal) : "—", T1);
     std::string extra = unit == 2 ? (sh.live.ramUsed < 0 ? "" : dec(sh.live.ramUsed / 1024.0f, "G")) : num(u.mv, "mV");
     text(c, fS, 139, 67, num((int)lroundf(u.load), "%") + " · " + extra, T2);
@@ -503,10 +511,14 @@ void pages(M5Canvas& c) {
     switch (page) {
         case OVER:
             if (level == 0) {
-                tileAt(c, 0, CPU, tr("CPU MHz", "ЦП МГц"), num(v.cpu.mhz));
-                tileAt(c, 1, GPU, tr("GPU MHz", "ГП МГц"), num(v.gpu.mhz));
-                tileAt(c, 2, RAM, tr("RAM MHz", "ОЗУ МГц"), num(v.ram.mhz));
-                tileAt(c, 3, TEMP, "SoC", deg(v.tSoc));
+                const Unit* units[3] = {&v.cpu, &v.gpu, &v.ram};
+                const char* plain[3] = {tr("CPU MHz", "ЦП МГц"), tr("GPU MHz", "ГП МГц"), tr("RAM MHz", "ОЗУ МГц")};
+                const char* hand[3] = {tr("CPU manual", "ЦП вручную"), tr("GPU manual", "ГП вручную"), tr("RAM manual", "ОЗУ вручную")};
+                for (int i = 0; i < 3; i++) {
+                    bool manual = units[i]->overrideMhz;
+                    tileAt(c, i, kUnitColor[i], manual ? hand[i] : plain[i], num(units[i]->mhz), T1, manual ? PWR : T2);
+                }
+                tileAt(c, 3, TEMP, "SoC", deg(v.tSoc), heat(v.tSoc));
             } else if (level == 1) {
                 tileAt(c, 0, FAN, tr("Fan", "Вентилятор"), num(v.fan, "%"));
                 tileAt(c, 1, PWR, onBattery() ? tr("Draw, W", "Расход, Вт") : tr("To battery, W", "В батарею, Вт"), v.hasPower ? (onBattery() ? dec(fabsf(v.powerW)) : dec(v.powerW)) : "—");
@@ -525,7 +537,7 @@ void pages(M5Canvas& c) {
         case PRAM: unitPage(c, 2); return;
         case PSENS:
             if (level == 0) {
-                facts(c, 22, {{"SoC", deg(v.tSoc)}, {tr("Board", "Плата"), deg(v.tPcb)}, {tr("Skin", "Корпус"), deg(v.tSkin)},
+                facts(c, 22, {{"SoC", deg(v.tSoc)}, {tr("CPU / GPU", "ЦП / ГП"), deg(v.tCpu) + " / " + deg(v.tGpu)}, {tr("Board", "Плата"), deg(v.tPcb)}, {tr("Skin", "Корпус"), deg(v.tSkin)},
                               {tr("Battery", "Батарея"), deg(v.tBat)}, {tr("Fan", "Вентилятор"), num(v.fan, "%")}});
             } else if (level == 1) {
                 facts(c, 22, {{onBattery() ? tr("Console draw", "Расход консоли") : tr("Into battery", "В батарею"), flow(v.powerW)},
@@ -706,8 +718,7 @@ void appTick() {
         const Live& v = sh.live;
         if (v.tSoc >= 80 && sh.paired && (v.cpu.overrideMhz || v.gpu.overrideMhz || v.ram.overrideMhz) && P->ms() - guardAt > 10000) {
             guardAt = P->ms();
-            linkOverrideClear();
-            say(tr("80°C: manual clocks removed", "80°C: ручные частоты сняты"), BAD);
+            linkOverrideClear("ok:hot");  // the notice comes with the answer, in red
         }
     }
 
@@ -718,6 +729,7 @@ void appTick() {
         else if (n == "ok:gov_on") say(tr("Governor on until reboot", "Говернор включён до перезагрузки"));
         else if (n == "ok:gov_off") say(tr("Governor off until reboot", "Говернор выключен до перезагрузки"));
         else if (n == "ok:reset") say(tr("Manual clocks removed", "Ручные частоты сняты"));
+        else if (n == "ok:hot") say(tr("Overheat 80°: manual clocks removed", "Перегрев 80°: ручные частоты сняты"), BAD, 8000);
         else if (n == "ok:saved") say(tr("Saved to the profile", "Записано в профиль"));
         else if (n == "ok:snapshot") say(tr("Snapshot saved on the SD card", "Снимок сохранён на SD"));
         else if (n == "ok:autoon") say(tr("The remote will connect by itself", "Пульт будет подключаться сам"));
@@ -852,12 +864,16 @@ void appKey(Key k) {
         if (k.enter && pending[u] && canChange()) { linkOverride(u, pending[u]); pending[u] = 0; }
         if (ch == 'x' && canChange()) {
             linkOverride(u, 0);
-            if (governor(u) >= 0 && u < 2) linkGovernorReset();
+            if (governor(u) >= 0 && u < 2) {
+                linkGovernorReset();  // resets both, so put the other one back if it was switched by hand
+                govByHand[u] = false;
+                if (govByHand[1 - u] && governor(1 - u) >= 0) linkGovernorKeep(1 - u, governor(1 - u) == 1);
+            }
             pending[u] = 0;
         }
         if (ch == 'g' && u < 2) {
             if (governor(u) < 0) say(tr("Update swmon on the Switch (0.3.0)", "Обнови swmon на Switch (0.3.0)"), BAD);
-            else if (canChange()) linkGovernor(u, governor(u) != 1);
+            else if (canChange()) { linkGovernor(u, governor(u) != 1); govByHand[u] = true; }
         }
         if (ch == 'w') {
             int mhz = pending[u] ? pending[u] : targetMhz(u);

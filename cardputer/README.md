@@ -1,7 +1,7 @@
 # NXCockpit for Cardputer ADV
 
 Pocket remote for [swmon](../switch/): live clocks, load, temperatures, fan and power, manual clocks,
-Horizon OC game profiles and Atmosphère cheats. English and Russian. Version 0.3.3.
+Horizon OC game profiles and Atmosphère cheats. English and Russian. Version 0.3.4.
 
 ## Gamepads and System pages
 
@@ -11,9 +11,9 @@ Cheats show the running game's name above its list (from a built-in list of titl
 
 ## Install
 
-Write `release/nxcockpit-cardputer-adv-0.3.3.bin` at address **0x0** (chip ESP32-S3):
+Write `release/nxcockpit-cardputer-adv-0.3.4.bin` at address **0x0** (chip ESP32-S3):
 
-    esptool --chip esp32s3 write-flash 0x0 nxcockpit-cardputer-adv-0.3.3.bin
+    esptool --chip esp32s3 write-flash 0x0 nxcockpit-cardputer-adv-0.3.4.bin
 
 The full image resets the settings and the pairing. To keep them when updating, write only the part from offset 0x10000 of the image at address 0x10000.
 
@@ -46,7 +46,7 @@ The console has no sensor for its total consumption: the power figure is what fl
 
 While the Horizon OC governor is on, a CPU or GPU clock is only its ceiling; press `G` to switch the governor off until reboot.
 
-Manual clocks are removed automatically at 80 °C while the Cardputer is connected and paired.
+Manual clocks are removed automatically when the SoC reaches 80 °C while the Cardputer is connected and paired; a red notice says so. The CPU, GPU and RAM pages show the temperature next to the clock (the CPU and GPU sensors normally read some degrees above the SoC one); it turns amber, then red, as it rises. On the overview a manual clock is marked in amber.
 
 ## Build
 
