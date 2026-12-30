@@ -279,7 +279,7 @@ def page(lang):
 <footer><div class="w"><p>{t["thanks"]} <a href="https://phonemaster.ge/" rel="noopener">phonemaster.ge</a></p><p><a href="{REPO}">GitHub</a> · GPL-2.0 · {t["legal"]}</p></div></footer>
 <script>document.getElementById('lang').onchange=function(){{var c=this.value;try{{localStorage.setItem('lang',c)}}catch(e){{}}location.href='{up}'+(c==='en'?'':c+'/')||'./'}};
 function openHash(){{var a=location.hash.slice(1),m=a&&document.getElementById(a);if(m&&m.nextElementSibling&&m.nextElementSibling.tagName==='DETAILS')m.nextElementSibling.open=true}}addEventListener('hashchange',openHash);openHash()</script>
-{JS % json.dumps(PAGES)}
+{JS % json.dumps(PAGES + [["cheats"]] if lang == "ru" else PAGES)}
 <script type="module" src="{up}vendor/esp-web-tools/install-button.js"></script>
 </body>
 </html>
