@@ -322,9 +322,9 @@ void tileAt(M5Canvas& c, int i, uint32_t color, const std::string& label, const 
 void row(M5Canvas& c, int y, const std::string& label, const std::string& value, uint32_t color, int h = 35, bool sel = false) {
     c.fillRoundRect(3, y, 230, h, 4, sel ? SEL : PANEL);
     c.fillRect(3, y + 4, sel ? 5 : 3, h - 8, color);
-    int base = y + h / 2 + 7;  // label and value stand on one line
+    int base = y + h / 2 + 6;  // label and value stand on one line
     text(c, fM, 12, base, label, sel ? T1 : T2, textdatum_t::baseline_left);
-    text(c, fT, 226, base, value, T1, textdatum_t::baseline_right);
+    text(c, fB, 226, base, value, T1, textdatum_t::baseline_right);  // same size as the label
 }
 void button(M5Canvas& c, int y, int h, const std::string& label, uint32_t color, bool sel) {
     c.fillRoundRect(3, y, 230, h, 4, sel ? color : PANEL);
