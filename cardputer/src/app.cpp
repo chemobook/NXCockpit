@@ -550,8 +550,15 @@ void unitPage(M5Canvas& c, int unit) {
         if (unit == 2)  // how full the memory is
             gauge(c, 91, tr("In use", "Занято"), sh.live.ramTotal > 0 ? (float)sh.live.ramUsed / sh.live.ramTotal : -1,
                   sh.live.ramUsed < 0 ? "—" : dec(sh.live.ramUsed / 1024.0f, tr(" GB", " ГБ")));
-        else
-            gauge(c, 91, tr("Voltage", "Напряжение"), u.mv < 0 ? -1 : (u.mv - 500) / 700.0f, num(u.mv, tr(" mV", " мВ")));
+        else {
+            // the usual range from the Horizon OC guide (docs: CPU up to 1120 mV, GPU up to 825), a green line under the bar
+            int top = unit == 0 ? 1120 : 825;
+            gauge(c, 91, tr("Voltage", "Напряжение"), u.mv < 0 ? -1 : (u.mv - 500) / 700.0f, num(u.mv, tr(" mV", " мВ")),
+                  -999, false, u.mv > top ? 0xFF9A9A : T1);
+            int to = 3 + (top - 500) * 228 / 700;
+            c.fillRect(4, 108, to - 4, 3, 0x2BE04A);
+            c.fillRect(to - 1, 104, 2, 7, 0x2BE04A);  // where the usual range ends
+        }
         // the bottom strip: what the governor does (or what to press) on the left, the clock on the right
         bool waiting = pending[unit];
         std::string note = !sh.paired ? tr("not paired: S", "нет пары: S") : waiting ? tr("Enter yes · W save", "Enter да · W сохранить")
