@@ -93,7 +93,7 @@ python3 switch/mock/swmon_mock.py                          # Python mock, no bui
 
 ## Сайт / Website
 
-`docs/` — GitHub Pages, собирается из `site/`: `python3 site/build.py`. / `docs/` is built from `site/`. [ESP Web Tools](https://github.com/esphome/esp-web-tools) 10.5.2 (Apache-2.0) is bundled in `docs/vendor/`.
+`docs/` — GitHub Pages, собирается из `site/`: `python3 site/build.py`; экраны Cardputer рисует `python3 site/screens/render.py` (код прошивки и настоящие показания). / `docs/` is built by `site/build.py`; `site/screens/render.py` redraws the Cardputer screens with the firmware's own drawing code and real readings. [ESP Web Tools](https://github.com/esphome/esp-web-tools) 10.5.2 (Apache-2.0) is bundled in `docs/vendor/`.
 
 ## Лицензия / License
 
