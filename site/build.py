@@ -16,8 +16,8 @@ LANGS = {"en": "English", "ru": "Русский", "es": "Español", "de": "Deuts
 T = {}
 T["en"] = dict(
     title="NXCockpit: your Switch dashboard on a Cardputer",
-    desc="Free open-source remote for a modded Nintendo Switch: clocks, temperatures, FPS and graphs on an M5Stack Cardputer ADV or in a browser.",
-    h1="Your Switch,<br>at a glance", lead="Clocks, temperatures and graphs on a Cardputer. Over your own Wi-Fi.",
+    desc="Nintendo Switch overclock and monitoring: a free open-source remote for Atmosphère and Horizon OC. Clocks, temperatures, FPS and graphs on an M5Stack Cardputer ADV or in a browser.",
+    h1="Your Switch,<br>at a glance", lead="Nintendo Switch overclock and monitoring: clocks, temperatures and graphs on a Cardputer. Over your own Wi-Fi.",
     offline="Offline dashboard", keys="Press the arrow keys on the drawing",
     graphs="Graphs", g_load="CPU and GPU load", g_temp="Memory and temperature", g_power="Temperature and battery flow",
     g_note="A graph covers 1, 2 or 5 minutes; P pauses it. The sharp step is the moment the game was closed.",
@@ -36,8 +36,8 @@ T["en"] = dict(
     thanks="The whole project became possible thanks to", legal="Not affiliated with Nintendo or M5Stack.")
 T["ru"] = dict(
     title="NXCockpit: приборы Switch на Cardputer",
-    desc="Бесплатный открытый пульт для прошитой Nintendo Switch: частоты, температуры, FPS и графики на M5Stack Cardputer ADV или в браузере.",
-    h1="Вся Switch<br>на ладони", lead="Частоты, температуры и графики на Cardputer. По вашему Wi-Fi.",
+    desc="Разгон и мониторинг Nintendo Switch: бесплатный открытый пульт для прошитой приставки с Atmosphère и Horizon OC. Частоты, температуры, FPS и графики на M5Stack Cardputer ADV или в браузере.",
+    h1="Вся Switch<br>на ладони", lead="Разгон и мониторинг Nintendo Switch: частоты, температуры и графики на Cardputer. По вашему Wi-Fi.",
     offline="Пульт без интернета", keys="Нажимайте стрелки на рисунке",
     graphs="Графики", g_load="Загрузка ЦП и ГП", g_temp="Память и температура", g_power="Температура и ток батареи",
     g_note="График показывает 1, 2 или 5 минут, клавиша P ставит паузу. Резкая ступенька — момент, когда закрыли игру.",
@@ -56,8 +56,8 @@ T["ru"] = dict(
     thanks="Весь проект состоялся благодаря", legal="Не связано с Nintendo и M5Stack.")
 T["es"] = dict(
     title="NXCockpit: tu Switch en una Cardputer",
-    desc="Mando libre para una Nintendo Switch modificada: frecuencias, temperaturas, FPS y gráficas en M5Stack Cardputer ADV o en el navegador.",
-    h1="Tu Switch,<br>de un vistazo", lead="Frecuencias, temperaturas y gráficas en una Cardputer. Por tu Wi-Fi.",
+    desc="Overclock y monitorización de Nintendo Switch: mando libre para una consola con Atmosphère y Horizon OC. Frecuencias, temperaturas, FPS y gráficas en M5Stack Cardputer ADV o en el navegador.",
+    h1="Tu Switch,<br>de un vistazo", lead="Overclock y monitor de Nintendo Switch: frecuencias, temperaturas y gráficas en una Cardputer. Por tu Wi-Fi.",
     offline="Panel sin internet", keys="Pulsa las flechas del dibujo",
     graphs="Gráficas", g_load="Carga de CPU y GPU", g_temp="Memoria y temperatura", g_power="Temperatura y corriente",
     g_note="Cada gráfico abarca 1, 2 o 5 minutos; P lo pausa. El salto brusco es el momento en que se cerró el juego.",
@@ -76,8 +76,8 @@ T["es"] = dict(
     thanks="Todo el proyecto fue posible gracias a", legal="Sin relación con Nintendo ni M5Stack.")
 T["de"] = dict(
     title="NXCockpit: deine Switch auf dem Cardputer",
-    desc="Freie Fernbedienung für eine modifizierte Nintendo Switch: Takte, Temperaturen, FPS und Diagramme auf M5Stack Cardputer ADV oder im Browser.",
-    h1="Deine Switch<br>im Blick", lead="Takte, Temperaturen und Diagramme auf dem Cardputer. Über dein WLAN.",
+    desc="Nintendo Switch übertakten und überwachen: freie Fernbedienung für eine Konsole mit Atmosphère und Horizon OC. Takte, Temperaturen, FPS und Diagramme auf M5Stack Cardputer ADV oder im Browser.",
+    h1="Deine Switch<br>im Blick", lead="Nintendo Switch übertakten und überwachen: Takte, Temperaturen und Diagramme auf dem Cardputer. Über dein WLAN.",
     offline="Offline-Anzeige", keys="Drück die Pfeiltasten in der Zeichnung",
     graphs="Diagramme", g_load="CPU- und GPU-Last", g_temp="Speicher und Temperatur", g_power="Temperatur und Akkustrom",
     g_note="Ein Graph zeigt 1, 2 oder 5 Minuten; P hält ihn an. Die scharfe Stufe ist der Moment, in dem das Spiel beendet wurde.",
@@ -96,8 +96,8 @@ T["de"] = dict(
     thanks="Das ganze Projekt wurde möglich dank", legal="Keine Verbindung zu Nintendo oder M5Stack.")
 T["fr"] = dict(
     title="NXCockpit : votre Switch sur un Cardputer",
-    desc="Télécommande libre pour une Nintendo Switch modifiée : fréquences, températures, FPS et graphiques sur M5Stack Cardputer ADV ou dans le navigateur.",
-    h1="Votre Switch<br>d'un coup d'œil", lead="Fréquences, températures et graphiques sur un Cardputer. Par votre Wi-Fi.",
+    desc="Overclocking et suivi de la Nintendo Switch : télécommande libre pour une console sous Atmosphère et Horizon OC. Fréquences, températures, FPS et graphiques sur M5Stack Cardputer ADV ou dans le navigateur.",
+    h1="Votre Switch<br>d'un coup d'œil", lead="Overclocking et suivi de la Nintendo Switch : fréquences, températures et graphiques sur un Cardputer. Par votre Wi-Fi.",
     offline="Tableau hors ligne", keys="Appuyez sur les flèches du dessin",
     graphs="Graphiques", g_load="Charge CPU et GPU", g_temp="Mémoire et température", g_power="Température et courant",
     g_note="Un graphique couvre 1, 2 ou 5 minutes ; P le met en pause. La marche nette est le moment où le jeu a été fermé.",
@@ -116,8 +116,8 @@ T["fr"] = dict(
     thanks="Tout le projet a vu le jour grâce à", legal="Sans lien avec Nintendo ni M5Stack.")
 T["zh"] = dict(
     title="NXCockpit：Cardputer 上的 Switch 仪表盘",
-    desc="开源免费的 Nintendo Switch（已改机）遥控器：在 M5Stack Cardputer ADV 或浏览器上查看频率、温度、FPS 和曲线。",
-    h1="Switch 状态<br>一眼看清", lead="频率、温度和曲线，显示在 Cardputer 上。走你自己的 Wi-Fi。",
+    desc="Nintendo Switch 超频与监控：开源免费的遥控器，适用于装有 Atmosphère 和 Horizon OC 的主机。在 M5Stack Cardputer ADV 或浏览器上查看频率、温度、FPS 和曲线。",
+    h1="Switch 状态<br>一眼看清", lead="Nintendo Switch 超频与监控：频率、温度和曲线，显示在 Cardputer 上。走你自己的 Wi-Fi。",
     offline="离线面板", keys="点击图上的方向键",
     graphs="曲线图", g_load="CPU 与 GPU 负载", g_temp="内存与温度", g_power="温度与电池电流",
     g_note="曲线图显示 1、2 或 5 分钟，按 P 暂停。陡降处是游戏关闭的时刻。",
