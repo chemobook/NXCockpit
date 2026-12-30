@@ -383,24 +383,31 @@ void button(M5Canvas& c, int y, int h, const std::string& label, uint32_t color,
     text(c, fB, 118, y + h / 2 + 6, label, sel ? BG : T1, textdatum_t::baseline_center);
 }
 
-// A bar filled up to `part` (0..1), its colour running from green through amber to red along its length.
-void bar(M5Canvas& c, int x, int y, int w, int h, float part) {
-    c.fillRoundRect(x, y, w, h, 3, GRID);
-    int n = part < 0 ? 0 : (int)lroundf(std::min(part, 1.0f) * w);
+// Text that stays readable on any fill: white with a dark shadow.
+void onBar(M5Canvas& c, Font& f, int x, int y, const std::string& s, uint32_t color, textdatum_t d) {
+    text(c, f, x + 1, y + 1, s, 0x000000, d);
+    text(c, f, x, y, s, color, d);
+}
+// One line of the simple mode: a wide bar filled up to `part` (0..1), green through amber to red along
+// its length, with the name, the value and the temperature of that part written inside it.
+void gauge(M5Canvas& c, int y, const std::string& label, float part, const std::string& value, float temp = -999, bool die = false) {
+    constexpr int X = 3, W = 228, H = 21;
+    c.fillRect(X, y, W, H, GRID);
+    int n = part < 0 ? 0 : (int)lroundf(std::min(part, 1.0f) * W);
     for (int i = 0; i < n; i++) {
-        float t = (float)i / (w - 1), k = t < 0.5f ? t * 2 : t * 2 - 1;
-        uint32_t a = t < 0.5f ? OK : 0xE5B80B, b = t < 0.5f ? 0xE5B80B : 0xE5383B;
+        float t = (float)i / (W - 1), k = t < 0.5f ? t * 2 : t * 2 - 1;
+        // darker than the accent colours, so the white text on top can be read
+        uint32_t a = t < 0.5f ? 0x0B7A22 : 0x9A7400, b = t < 0.5f ? 0x9A7400 : 0xB02A2E;
         auto mix = [&](int shift) { return (uint32_t)lroundf(((a >> shift) & 255) * (1 - k) + ((b >> shift) & 255) * k) << shift; };
         uint32_t col = mix(16) | mix(8) | mix(0);
-        c.drawFastVLine(x + i, y, h, col);
+        c.drawFastVLine(X + i, y, H, col);
     }
-}
-// One line of the plain view: name, bar, value, and the temperature of that part if it has one.
-void gauge(M5Canvas& c, int y, const std::string& label, float part, const std::string& value, float temp = -999, bool die = false) {
-    text(c, fM, 4, y + 16, label, T2, textdatum_t::baseline_left);
-    bar(c, 100, y + 4, 52, 13, part);
-    text(c, fB, 198, y + 16, value, T1, textdatum_t::baseline_right);
-    if (temp > -100) text(c, fB, 231, y + 16, deg(temp), heat(temp, die), textdatum_t::baseline_right);
+    for (int dx : {X, X + W - 1}) { c.drawPixel(dx, y, BG); c.drawPixel(dx, y + H - 1, BG); }  // soft corners
+    int base = y + 16;
+    onBar(c, fM, X + 6, base, label, T1, textdatum_t::baseline_left);
+    bool hasTemp = temp > -100;
+    onBar(c, fB, hasTemp ? 184 : X + W - 6, base, value, T1, textdatum_t::baseline_right);
+    if (hasTemp) onBar(c, fB, X + W - 6, base, deg(temp), heat(temp, die) == BAD ? 0xFF9A9A : heat(temp, die) == PWR ? 0xFFD23F : T1, textdatum_t::baseline_right);
 }
 float share(float v) { return v < 0 ? -1 : v / 100; }
 float warmth(float t) { return t <= -100 ? -1 : (t - 25) / 65; }  // 25° empty, 90° full
@@ -474,11 +481,11 @@ void topBar(M5Canvas& c) {
     for (int i = 0; i < 4; i++) c.fillRect(3 + i * 4, 13 - i * 3, 3, 3 + i * 3, i < bars ? T1 : T3);
     bool on = sh.conn == Conn::Online;
     c.fillSmoothCircle(25, 10, 3, on ? OK : BAD);
-    batteryIcon(c, 31, ownShown, ownShown >= 0 && ownShown < 20 ? CELL_LOW : CELL_OK, P->usbHost());
+    batteryIcon(c, 32, ownShown, ownShown >= 0 && ownShown < 20 ? CELL_LOW : CELL_OK, P->usbHost());
     if (on) {  // the console's battery; amber with a bolt while it is on a charger or in the dock
         int pct = (int)lroundf(sh.live.batPct);
         bool plugged = sh.live.mode != "handheld";
-        batteryIcon(c, 199, pct, plugged ? CELL_PLUG : pct < 20 ? CELL_LOW : CELL_OK, plugged);
+        batteryIcon(c, 198, pct, plugged ? CELL_PLUG : pct < 20 ? CELL_LOW : CELL_OK, plugged);
     }
     // the arrows stay only when there is room for them between the two batteries
     std::string title = std::string("‹ ") + pageName(page) + " ›";
@@ -529,9 +536,8 @@ void unitPage(M5Canvas& c, int unit) {
     if (!cfg.expert) {
         float part = hi > lo ? (float)(u.mhz - lo) / (hi - lo) : -1;
         gauge(c, 22, tr("Load", "Загрузка"), share(u.load), pct(u.load));
-        gauge(c, 44, u.overrideMhz ? tr("Manual", "Вручную") : tr("Speed", "Скорость"), part, num(u.mhz));
-        text(c, fS, 231, 49, tr("MHz", "МГц"), T3, textdatum_t::top_right);
-        gauge(c, 66, tr("Heat", "Нагрев"), warmth(t), deg(t));
+        gauge(c, 45, u.overrideMhz ? tr("Manual", "Вручную") : tr("Speed", "Скорость"), part, num(u.mhz, tr(" MHz", " МГц")));
+        gauge(c, 68, tr("Heat", "Нагрев"), warmth(t), deg(t));
     } else {
     c.fillRoundRect(3, 22, 126, 64, 4, PANEL);
     c.fillRect(3, 26, 3, 56, color);
@@ -572,10 +578,10 @@ void pages(M5Canvas& c) {
         case OVER:
             if (level == 0 && !cfg.expert) {
                 gauge(c, 22, tr("CPU", "Процессор"), share(v.cpu.load), pct(v.cpu.load), v.tCpu, true);
-                gauge(c, 44, tr("Graphics", "Графика"), share(v.gpu.load), pct(v.gpu.load), v.tGpu, true);
-                gauge(c, 66, tr("Memory", "Память"), share(v.ram.load), pct(v.ram.load));
-                gauge(c, 88, tr("Chip heat", "Нагрев"), warmth(v.tSoc), deg(v.tSoc));
-                gauge(c, 110, tr("Fan", "Вентилятор"), share(v.fan), pct(v.fan));
+                gauge(c, 45, tr("Graphics", "Графика"), share(v.gpu.load), pct(v.gpu.load), v.tGpu, true);
+                gauge(c, 68, tr("Memory", "Память"), share(v.ram.load), pct(v.ram.load));
+                gauge(c, 91, tr("Chip heat", "Нагрев"), warmth(v.tSoc), deg(v.tSoc));
+                gauge(c, 113, tr("Fan", "Вентилятор"), share(v.fan), pct(v.fan));
             } else if (level == 0) {
                 const Unit* units[3] = {&v.cpu, &v.gpu, &v.ram};
                 const char* plain[3] = {tr("CPU MHz", "ЦП МГц"), tr("GPU MHz", "ГП МГц"), tr("RAM MHz", "ОЗУ МГц")};
@@ -608,10 +614,10 @@ void pages(M5Canvas& c) {
         case PSENS:
             if (level == 0 && !cfg.expert) {
                 gauge(c, 22, tr("CPU", "Процессор"), warmth(v.tCpu), deg(v.tCpu));
-                gauge(c, 44, tr("Graphics", "Графика"), warmth(v.tGpu), deg(v.tGpu));
-                gauge(c, 66, tr("Chip", "Чип"), warmth(v.tSoc), deg(v.tSoc));
-                gauge(c, 88, tr("Case", "Корпус"), warmth(v.tSkin), deg(v.tSkin));
-                text(c, fS, 118, 117, tr("Max: CPU ", "Максимум: ЦП ") + deg(tMax[1]) + tr("  GPU ", "  ГП ") + deg(tMax[2]) + "   R", T2, textdatum_t::top_center);
+                gauge(c, 45, tr("Graphics", "Графика"), warmth(v.tGpu), deg(v.tGpu));
+                gauge(c, 68, tr("Chip", "Чип"), warmth(v.tSoc), deg(v.tSoc));
+                gauge(c, 91, tr("Case", "Корпус"), warmth(v.tSkin), deg(v.tSkin));
+                text(c, fS, 118, 116, tr("Max: CPU ", "Максимум: ЦП ") + deg(tMax[1]) + tr("  GPU ", "  ГП ") + deg(tMax[2]) + "   R", T2, textdatum_t::top_center);
             } else if (level == 0) {
                 auto peak = [](float now, float max) { return deg(now) + tr("   max ", "   макс ") + deg(max); };
                 facts(c, 22, {{"SoC", peak(v.tSoc, tMax[0])}, {tr("CPU", "ЦП"), peak(v.tCpu, tMax[1])}, {tr("GPU", "ГП"), peak(v.tGpu, tMax[2])},
