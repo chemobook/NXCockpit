@@ -245,9 +245,17 @@ void loadUv() {
     Uv u;
     u.known = true;
     u.reason = d["reason"] | "";
-    for (JsonVariantConst p : d["params"].as<JsonArrayConst>())
-        u.params.push_back({p["key"] | "", p["value"] | 0, p["min"] | 0, p["max"] | 0, p["step"] | 1, p["max_step"] | 1, p["risk"] | 1,
-                            !p["def"].isNull(), !p["orig"].isNull(), p["def"] | 0, p["orig"] | 0});
+    auto read = [&](const char* name, std::vector<UvParam>& out) {
+        for (JsonVariantConst p : d[name].as<JsonArrayConst>()) {
+            out.push_back({p["key"] | "", p["value"] | 0, p["min"] | 0, p["max"] | 0, p["step"] | 1, p["max_step"] | 1, p["risk"] | 1,
+                           !p["def"].isNull(), !p["orig"].isNull(), p["def"] | 0, p["orig"] | 0});
+            for (JsonVariantConst v : p["values"].as<JsonArrayConst>()) out.back().values.push_back(v | 0);
+            out.back().hasRec = !p["rec"].isNull();
+            out.back().rec = p["rec"] | 0;
+        }
+    };
+    read("params", u.params);
+    read("ram", u.ram);
     u.trial = d["trial"]["state"] | "";
     for (JsonVariantConst c : d["trial"]["changes"].as<JsonArrayConst>()) u.changes.push_back({c["key"] | "", c["from"] | 0, c["to"] | 0});
     S.uv = u;

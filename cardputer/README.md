@@ -1,7 +1,7 @@
 # NXCockpit for Cardputer ADV
 
 Pocket remote for [swmon](../switch/): live clocks, load, temperatures, fan and power, manual clocks,
-Horizon OC game profiles and Atmosphère cheats. English and Russian. Version 0.5.0.
+Horizon OC game profiles and Atmosphère cheats. English and Russian. Version 0.6.0.
 
 ## Simple and expert mode
 
@@ -11,6 +11,10 @@ Horizon OC game profiles and Atmosphère cheats. English and Russian. Version 0.
 - **Expert**: clocks in MHz, voltages, targets; the overview cards carry the CPU and GPU temperature; Sensors shows now and maximum.
 
 In both modes `↓` on the CPU, GPU and RAM pages opens the clock graph (dashed line = target), then load and temperature. `R` on those pages and on Sensors starts the maximum again.
+
+## Memory page
+
+Expert mode, key `M` (swmon 0.7.0, Mariko). The RAM clock ceiling, timings t1–t8 and voltages; keys and the safe trial are the same as on the undervolt page.
 
 ## Undervolt page
 
@@ -24,9 +28,9 @@ Cheats show the running game's name above its list (from a built-in list of titl
 
 ## Install
 
-Write `release/nxcockpit-cardputer-adv-0.5.0.bin` at address **0x0** (chip ESP32-S3):
+Write `release/nxcockpit-cardputer-adv-0.6.0.bin` at address **0x0** (chip ESP32-S3):
 
-    esptool --chip esp32s3 write-flash 0x0 nxcockpit-cardputer-adv-0.5.0.bin
+    esptool --chip esp32s3 write-flash 0x0 nxcockpit-cardputer-adv-0.6.0.bin
 
 The full image resets the settings and the pairing. To keep them when updating, write only the part from offset 0x10000 of the image at address 0x10000.
 
@@ -52,6 +56,7 @@ Download mode: power switch OFF, hold **G0**, plug in the USB cable, release G0.
 | `G` | Horizon OC governor on/off until reboot (CPU, GPU pages; swmon 0.3.0) |
 | `V` | simple / expert mode |
 | `U` | undervolt (expert mode) |
+| `M` | memory (expert mode) |
 | `R` | reset the highest temperatures (sensors, CPU, GPU, RAM pages) |
 | `[` `]` `P` | graph time span / pause |
 | `S`, `` ` `` | settings, back |
