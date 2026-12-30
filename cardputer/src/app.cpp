@@ -332,6 +332,11 @@ void button(M5Canvas& c, int y, int h, const std::string& label, uint32_t color,
     text(c, fB, 118, y + h / 2 + 6, label, sel ? BG : T1, textdatum_t::baseline_center);
 }
 
+// Dots on the right edge: where you are among several screens.
+void dots(M5Canvas& c, int n, int at) {
+    for (int i = 0; i < n; i++) c.fillSmoothCircle(237, 77 - n * 5 + i * 10, 2, i == at ? T1 : T3);
+}
+
 void list(M5Canvas& c, int y0, int rows, const std::vector<std::pair<std::string, std::string>>& items) {
     int top = std::max(0, std::min(cursor - rows / 2, (int)items.size() - rows));
     for (int i = top; i < (int)items.size() && i < top + rows; i++) {
@@ -344,10 +349,24 @@ void list(M5Canvas& c, int y0, int rows, const std::vector<std::pair<std::string
         text(c, fM, 10, y + 15, cut(c, fM, items[i].first, 212 - rw), i == cursor ? T1 : T2, textdatum_t::baseline_left);
         text(c, rf, 229, y + 15, right, T1, textdatum_t::baseline_right);
     }
-    if ((int)items.size() > rows) c.fillRect(236, y0 + top * (rows * 19) / items.size(), 3, rows * rows * 19 / items.size(), T3);
+    // the same dots as on the data pages: one per screenful (at most 6), the lit one follows the scroll
+    int hidden = (int)items.size() - rows;
+    if (hidden > 0) {
+        int n = std::min(6, ((int)items.size() + rows - 1) / rows);
+        dots(c, n, (top * (n - 1) + hidden / 2) / hidden);
+    }
 }
 
-int levels(int p) { return p == OVER ? 3 : p == PTEMP || p == PPOWER ? 2 : p == PSYS ? 2 : p >= PCPU && p <= PRAM ? 1 : 0; }
+// A plain list to read, nothing to select: the same rows as in Settings.
+void facts(M5Canvas& c, int y0, const std::vector<std::pair<std::string, std::string>>& items) {
+    for (size_t i = 0; i < items.size(); i++) {
+        int y = y0 + (int)i * 19;
+        text(c, fM, 10, y + 15, items[i].first, T2, textdatum_t::baseline_left);
+        text(c, fM, 229, y + 15, items[i].second, T1, textdatum_t::baseline_right);
+    }
+}
+
+int levels(int p) { return p == OVER ? 3 : p == PSYS ? 2 : p == PTEMP || p == PPOWER || (p >= PCPU && p <= PRAM) ? 1 : 0; }
 
 // A battery with the percentage inside, wide enough for "100%" (41 px with the knob).
 void batteryIcon(M5Canvas& c, int x, int pct, uint32_t fill) {
@@ -377,11 +396,9 @@ void topBar(M5Canvas& c) {
     text(c, fB, 135, 2, title, T1, textdatum_t::top_center);
 }
 
-// Dots on the right edge: how many screens there are below this one.
 void scrollDots(M5Canvas& c) {
     int n = levels(page) + 1;
-    if (n < 2) return;
-    for (int i = 0; i < n; i++) c.fillSmoothCircle(237, 77 - n * 5 + i * 10, 2, i == level ? T1 : T3);
+    if (n > 1) dots(c, n, level);
 }
 
 // swmon's power figure comes from the battery fuel gauge: it is the flow into (+) or out of (-) the
@@ -389,8 +406,8 @@ void scrollDots(M5Canvas& c) {
 bool onBattery() { return sh.live.mode == "handheld"; }
 std::string flow(float w) {
     if (!sh.live.hasPower) return "—";
-    if (onBattery()) return dec(fabsf(w), " W");
-    return (w > 0.05f ? "+" : w < -0.05f ? "−" : "") + dec(fabsf(w), " W");
+    if (onBattery()) return dec(fabsf(w), tr(" W", " Вт"));
+    return (w > 0.05f ? "+" : w < -0.05f ? "−" : "") + dec(fabsf(w), tr(" W", " Вт"));
 }
 
 // ---------------------------------------------------------------- pages
@@ -415,12 +432,13 @@ void unitPage(M5Canvas& c, int unit) {
     int base = goal ? goal : u.mhz;
     c.fillRoundRect(3, 89, 230, 44, 4, pending[unit] ? SEL : PANEL);
     text(c, fT, 120, 90, "−   " + std::to_string(pending[unit] ? pending[unit] : base) + "   +", pending[unit] ? T1 : T3, textdatum_t::top_center);
-    std::string hint = tr("keys − =  change target", "клавиши − =  цель");
+    std::string hint = tr("keys − +  change target", "клавиши − +  цель");
     uint32_t hc = T3;
     if (!sh.paired) { hint = tr("view only: not paired (S)", "только просмотр: нет пары (S)"); hc = PWR; }
     else if (pending[unit]) { hint = tr("Enter apply · W profile", "Enter да · W в профиль"); hc = OK; }
     else if (gov == 1) { hint = tr("governor ON · G turn off", "говернор ВКЛ · G выкл"); hc = PWR; }
     else if (gov == 0 && unit < 2) hint = tr("governor off · G turn on", "говернор выкл · G вкл");
+    else if (unit == 2) hint = tr("keys − +  ·  no RAM governor", "− + цель · у ОЗУ нет говернора");
     text(c, fS, 120, 115, hint, hc, textdatum_t::top_center);
 }
 
@@ -460,13 +478,8 @@ void pages(M5Canvas& c) {
         case PRAM: unitPage(c, 2); return;
         case PTEMP:
             if (level == 0) {
-                tile(c, 3, 26, 114, 80, TEMP, "SoC", deg(v.tSoc));
-                tile(c, 119, 26, 114, 80, FAN, tr("Fan", "Вентилятор"), num(v.fan, "%"));
-                text(c, fS, 118, 114, tr("↓ board, skin, battery", "↓ плата, корпус, батарея"), T3, textdatum_t::top_center);
-            } else if (level == 1) {
-                row(c, 23, tr("Board", "Плата"), deg(v.tPcb), TEMP);
-                row(c, 61, tr("Skin", "Корпус"), deg(v.tSkin), TEMP);
-                row(c, 99, tr("Battery", "Батарея"), deg(v.tBat), TEMP);
+                facts(c, 22, {{"SoC", deg(v.tSoc)}, {tr("Board", "Плата"), deg(v.tPcb)}, {tr("Skin", "Корпус"), deg(v.tSkin)},
+                              {tr("Battery", "Батарея"), deg(v.tBat)}, {tr("Fan", "Вентилятор"), num(v.fan, "%")}});
             } else {
                 graph(c, 22, 55, H_TEMP, 20, 90, TEMP, "SoC", deg(v.tSoc));
                 graph(c, 79, 55, H_FAN, 0, 100, FAN, tr("Fan", "Вентилятор"), num(v.fan, "%"));
@@ -474,12 +487,10 @@ void pages(M5Canvas& c) {
             return;
         case PPOWER:
             if (level == 0) {
-                row(c, 23, onBattery() ? tr("Console draw", "Расход консоли") : tr("Into battery", "В батарею"), flow(v.powerW), PWR);
-                row(c, 61, tr("Battery", "Батарея"), num((int)lroundf(v.batPct), "%"), OK);
-                wrap(c, fS, 6, 99, 228, onBattery() ? tr("All the console takes, from the battery", "Всё, что берёт консоль из батареи") : tr("On a charger the console draw is not measured", "От зарядки расход консоли не измеряется"), T3, true);
-            } else if (level == 1) {
-                row(c, 23, tr("Average", "Среднее"), flow(v.powerAvgW), PWR);
-                row(c, 61, tr("Voltage", "Напряжение"), num(v.batMv, " mV"), OK);
+                facts(c, 22, {{onBattery() ? tr("Console draw", "Расход консоли") : tr("Into battery", "В батарею"), flow(v.powerW)},
+                              {tr("Average", "Среднее"), flow(v.powerAvgW)}, {tr("Battery", "Батарея"), num((int)lroundf(v.batPct), "%")},
+                              {tr("Voltage", "Напряжение"), num(v.batMv, tr(" mV", " мВ"))}});
+                text(c, fS, 120, 119, onBattery() ? tr("all the console takes", "всё, что берёт консоль") : tr("charging: draw not measured", "на зарядке расход не виден"), T3, textdatum_t::top_center);
             } else {
                 graph(c, 22, 110, H_POWER, 0, 20, PWR, onBattery() ? tr("Draw, 0–20 W", "Расход, 0–20 Вт") : tr("Battery flow", "Ток батареи"), flow(v.powerW));
             }
@@ -892,9 +903,10 @@ void appDraw(M5Canvas& c) {
         case HELP: {
             header(c, tr("Keys", "Клавиши") + std::string(cursorHelp ? "  2/2" : "  1/2"));
             const char* rows[][2] = {{", /", tr("pages", "карточки")}, {"; .", tr("up / down", "вверх / вниз")},
-                {"1-9 0", tr("jump to page", "сразу к карточке")}, {"- =", tr("clock, then Enter", "частота, затем Enter")},
+                {"1-9 0", tr("jump to page", "сразу к карточке")}, {"- +", tr("clock, then Enter", "частота, затем Enter")},
                 {"W / G", tr("to profile / governor", "в профиль / говернор")}, {"X", tr("remove manual", "снять ручные")}, {"[ ] P", tr("graph time / pause", "графики: время/пауза")},
                 {"S  `", tr("settings / back", "настройки / назад")}, {"Enter", tr("press a button", "нажать кнопку")}, {"G0", tr("brightness", "яркость")}};
+            dots(c, 2, cursorHelp);
             for (int i = 0; i < 5; i++) {
                 text(c, fB, 6, 22 + i * 19, rows[i + cursorHelp * 5][0], T1);
                 text(c, fM, 56, 22 + i * 19, rows[i + cursorHelp * 5][1], T2);

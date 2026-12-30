@@ -32,7 +32,7 @@ Download mode: power switch OFF, hold **G0**, plug in the USB cable, release G0.
 | `;` `.` | up / down (graphs on data pages) |
 | `1`–`9`, `0` | jump to a page (`0` = System) |
 | `;` `.` then `Enter` | System page: choose and press a button (USB mode, restart, turn off, start with the Switch) |
-| `-` `=` then `Enter` | choose and apply a temporary clock (CPU, GPU, RAM pages) |
+| `-` `+` then `Enter` | choose and apply a temporary clock (CPU, GPU, RAM pages) |
 | `W` / `X` | save the clock to the game profile / remove manual clocks |
 | `G` | Horizon OC governor on/off until reboot (CPU, GPU pages; swmon 0.3.0) |
 | `[` `]` `P` | graph time span / pause |
