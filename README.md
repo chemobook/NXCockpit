@@ -40,7 +40,7 @@ NXCockpit состоит из программы на приставке и кл
 2. Положите на SD-карту:
    - `/atmosphere/contents/0100000000005357/exefs.nsp`
    - `/atmosphere/contents/0100000000005357/toolbox.json` (из папки [`switch/`](switch/))
-3. Запустите **swmon** из оверлея ovlSysmodules. Для автозапуска создайте пустой файл `flags/boot2.flag` в той же папке. Делайте это только после того, как программа неделю проработала без проблем.
+3. Запустите **swmon** из оверлея ovlSysmodules.
 4. Откройте `http://switchmon.local:8765/api/v1/info` (или по IP приставки).
 
 Удалить: стереть папку `/atmosphere/contents/0100000000005357/` и, если нужно, `/config/swmon/`. Журнал: `/config/swmon/log.txt`.
