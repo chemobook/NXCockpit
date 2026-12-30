@@ -11,6 +11,8 @@ REPO = "https://github.com/chemobook/NXCockpit"
 FIRMWARE = max(glob.glob(os.path.join(ROOT, "cardputer", "release", "nxcockpit-cardputer-adv-*.bin")),
                key=lambda f: [int(x) for x in re.findall(r"\d+", os.path.basename(f))])
 VERSION = re.search(r"-(\d+\.\d+\.\d+)\.bin$", FIRMWARE).group(1)
+M5CODE = "YVB6TG"
+M5BURNER = "https://burner.m5stack.com/" + M5CODE
 LANGS = {"en": "English", "ru": "Русский", "es": "Español", "de": "Deutsch", "fr": "Français", "zh": "中文"}
 
 T = {}
@@ -25,7 +27,7 @@ T["en"] = dict(
     web_get="Download the page", web_how="Open the file and type the console's IP address (on the Switch: System Settings › Internet).",
     setup="Setup", need="What you need", need_list=["A Switch already running Atmosphère and Horizon OC", "M5Stack Cardputer ADV and a USB-C cable that carries data, not only power", "Both on one Wi-Fi network"],
     cp="Cardputer: flash the firmware", cp_steps=["Open this page in Chrome or Edge on a computer.", "Switch the Cardputer off. Hold its <b>G0</b> button, plug the cable into the computer, then let go.", "Press <b>Flash</b> below and pick the Cardputer in the window that opens."],
-    cp_btn="Flash", cp_bin="Download .bin", cp_bad="This browser cannot flash. Use Chrome or Edge on a computer, or download the .bin.", cp_pro="For experts, from the command line:",
+    cp_btn="Flash", cp_bin="Download .bin", cp_bad="This browser cannot flash. Use Chrome or Edge on a computer, or download the .bin.", cp_m5="Or with M5Burner: open the NXCockpit page, or enter the share code", cp_pro="For experts, from the command line:",
     con="Connect", con_steps=["On the Cardputer choose the language, then your home Wi-Fi (2.4 GHz).", "Console not found? Press <b>S</b>, choose <b>Switch IP</b> and type the console's address (on the Switch: System Settings › Internet).", "To change clocks, link the two once: press <b>S</b> › <b>Control</b>, then on the Switch hold <b>ZL+ZR</b> and press <b>−</b>."], allkeys="All keys",
     safe="Risks and what was tested", risk="Overclocking can cause crashes, overheating and data loss. Back up the SD card and the console's memory (NAND) first. The connection is not encrypted: use it only on your own network.",
     tested="Tested on one Switch OLED (firmware 23.5.0, Atmosphère 1.12.2, Horizon OC 2.6.1) and one Cardputer ADV: home Wi-Fi, automatic search, typed address, pairing, live readings, manual clocks, automatic clock control (governor) off, saving a game profile, gamepads, start with the console, power-off and restart. Not tested yet: sleep in the middle of a game, the Cardputer's own network. Updating the Cardputer resets its settings.",
@@ -45,7 +47,7 @@ T["ru"] = dict(
     web_get="Скачать страницу", web_how="Откройте файл и впишите IP-адрес приставки (на Switch: Системные настройки › Интернет).",
     setup="Установка", need="Что нужно", need_list=["Switch, где уже стоят Atmosphère и Horizon OC", "M5Stack Cardputer ADV и кабель USB-C, который передаёт данные, а не только заряжает", "Оба устройства в одной сети Wi-Fi"],
     cp="Cardputer: прошить", cp_steps=["Откройте эту страницу на компьютере в Chrome или Edge.", "Выключите Cardputer. Зажмите на нём кнопку <b>G0</b>, подключите кабель к компьютеру и отпустите кнопку.", "Нажмите ниже <b>Прошить</b> и выберите Cardputer в открывшемся окне."],
-    cp_btn="Прошить", cp_bin="Скачать .bin", cp_bad="Этот браузер не прошивает. Откройте Chrome или Edge на компьютере или скачайте .bin.", cp_pro="Для опытных, из командной строки:",
+    cp_btn="Прошить", cp_bin="Скачать .bin", cp_bad="Этот браузер не прошивает. Откройте Chrome или Edge на компьютере или скачайте .bin.", cp_m5="Или через M5Burner: откройте страницу NXCockpit или введите код", cp_pro="Для опытных, из командной строки:",
     con="Подключить", con_steps=["На Cardputer выберите язык, затем домашний Wi-Fi (2,4 ГГц).", "Приставка не нашлась? Нажмите <b>S</b>, выберите <b>Адрес консоли</b> и впишите адрес приставки (на Switch: Системные настройки › Интернет).", "Чтобы менять частоты, один раз свяжите устройства: <b>S</b> › <b>Управление</b>, затем на Switch зажмите <b>ZL+ZR</b> и нажмите <b>−</b>."], allkeys="Все клавиши",
     safe="Риски и что проверено", risk="Разгон может вызвать зависания, перегрев и порчу данных. Сначала сделайте копию SD-карты и памяти приставки (NAND). Связь не зашифрована: пользуйтесь только в своей сети.",
     tested="Проверено на одной Switch OLED (прошивка 23.5.0, Atmosphère 1.12.2, Horizon OC 2.6.1) и одном Cardputer ADV: домашний Wi-Fi, автопоиск, ввод адреса, сопряжение, живые данные, ручные частоты, отключение автоматической регулировки частот (governor), запись в профиль игры, геймпады, запуск вместе с приставкой, выключение и перезагрузка. Ещё не проверено: сон приставки посреди игры и собственная сеть Cardputer. Обновление Cardputer сбрасывает настройки.",
@@ -65,7 +67,7 @@ T["es"] = dict(
     web_get="Descargar la página", web_how="Abre el archivo y escribe la IP de la consola (en la Switch: Configuración de la consola › Internet).",
     setup="Instalación", need="Qué necesitas", need_list=["Una Switch con Atmosphère y Horizon OC", "M5Stack Cardputer ADV y un cable USB-C que transmita datos, no solo carga", "Ambos en la misma Wi-Fi"],
     cp="Cardputer: grabar el firmware", cp_steps=["Abre esta página en Chrome o Edge en un ordenador.", "Apaga la Cardputer. Mantén su botón <b>G0</b>, conecta el cable al ordenador y suelta.", "Pulsa abajo <b>Grabar</b> y elige la Cardputer en la ventana que se abre."],
-    cp_btn="Grabar", cp_bin="Descargar .bin", cp_bad="Este navegador no puede grabar. Usa Chrome o Edge en un ordenador, o descarga el .bin.", cp_pro="Para expertos, desde la línea de comandos:",
+    cp_btn="Grabar", cp_bin="Descargar .bin", cp_bad="Este navegador no puede grabar. Usa Chrome o Edge en un ordenador, o descarga el .bin.", cp_m5="O con M5Burner: abre la página de NXCockpit o introduce el código", cp_pro="Para expertos, desde la línea de comandos:",
     con="Conectar", con_steps=["En la Cardputer elige el idioma y tu Wi-Fi de casa (2,4 GHz).", "¿No encuentra la consola? Pulsa <b>S</b>, elige <b>Switch IP</b> y escribe su dirección (en la Switch: Configuración de la consola › Internet).", "Para cambiar frecuencias, vincula los dos una vez: <b>S</b> › <b>Control</b> y en la Switch mantén <b>ZL+ZR</b> y pulsa <b>−</b>."], allkeys="Todas las teclas",
     safe="Riesgos y pruebas", risk="El overclock puede causar cuelgues, sobrecalentamiento y pérdida de datos. Antes haz copia de la SD y de la memoria de la consola (NAND). La conexión no va cifrada: úsala solo en tu propia red.",
     tested="Probado en una Switch OLED (firmware 23.5.0, Atmosphère 1.12.2, Horizon OC 2.6.1) y una Cardputer ADV: Wi-Fi doméstico, búsqueda automática, dirección escrita, emparejado, lecturas en vivo, frecuencias manuales, control automático de frecuencias (governor) apagado, guardar el perfil de un juego, mandos, arranque con la consola, apagado y reinicio. Sin probar: reposo en mitad de un juego y la red propia de la Cardputer. Actualizar la Cardputer borra sus ajustes.",
@@ -85,7 +87,7 @@ T["de"] = dict(
     web_get="Seite herunterladen", web_how="Datei öffnen und die IP-Adresse der Konsole eingeben (an der Switch: Systemeinstellungen › Internet).",
     setup="Einrichtung", need="Du brauchst", need_list=["Eine Switch mit Atmosphère und Horizon OC", "M5Stack Cardputer ADV und ein USB-C-Kabel, das Daten überträgt, nicht nur lädt", "Beide im selben WLAN"],
     cp="Cardputer: Firmware flashen", cp_steps=["Diese Seite in Chrome oder Edge am Computer öffnen.", "Cardputer ausschalten. Taste <b>G0</b> gedrückt halten, Kabel an den Computer anschließen, dann loslassen.", "Unten auf <b>Flashen</b> drücken und im Fenster den Cardputer wählen."],
-    cp_btn="Flashen", cp_bin=".bin laden", cp_bad="Dieser Browser kann nicht flashen. Nimm Chrome oder Edge am Computer oder lade die .bin.", cp_pro="Für Fortgeschrittene, über die Kommandozeile:",
+    cp_btn="Flashen", cp_bin=".bin laden", cp_bad="Dieser Browser kann nicht flashen. Nimm Chrome oder Edge am Computer oder lade die .bin.", cp_m5="Oder mit M5Burner: die NXCockpit-Seite öffnen oder den Freigabecode eingeben", cp_pro="Für Fortgeschrittene, über die Kommandozeile:",
     con="Verbinden", con_steps=["Am Cardputer die Sprache wählen, dann dein WLAN zu Hause (2,4 GHz).", "Konsole nicht gefunden? <b>S</b> drücken, <b>Switch IP</b> wählen und die Adresse eingeben (an der Switch: Systemeinstellungen › Internet).", "Um Takte zu ändern, beide einmal koppeln: <b>S</b> › <b>Control</b>, dann an der Switch <b>ZL+ZR</b> halten und <b>−</b> drücken."], allkeys="Alle Tasten",
     safe="Risiken und Tests", risk="Übertakten kann Abstürze, Überhitzung und Datenverlust verursachen. Vorher SD-Karte und Konsolenspeicher (NAND) sichern. Die Verbindung ist unverschlüsselt: nur im eigenen Netz nutzen.",
     tested="Getestet mit einer Switch OLED (Firmware 23.5.0, Atmosphère 1.12.2, Horizon OC 2.6.1) und einem Cardputer ADV: Heim-WLAN, automatische Suche, eingegebene Adresse, Koppeln, Live-Werte, manuelle Takte, automatische Taktregelung (Governor) aus, Spielprofil speichern, Gamepads, Start mit der Konsole, Ausschalten und Neustart. Noch nicht getestet: Ruhemodus mitten im Spiel, eigenes Netz des Cardputers. Ein Update setzt seine Einstellungen zurück.",
@@ -105,7 +107,7 @@ T["fr"] = dict(
     web_get="Télécharger la page", web_how="Ouvrez le fichier et saisissez l'adresse IP de la console (sur la Switch : Paramètres de la console › Internet).",
     setup="Installation", need="Il vous faut", need_list=["Une Switch avec Atmosphère et Horizon OC", "M5Stack Cardputer ADV et un câble USB-C qui transmet les données, pas seulement la charge", "Les deux sur le même Wi-Fi"],
     cp="Cardputer : flasher", cp_steps=["Ouvrez cette page dans Chrome ou Edge sur ordinateur.", "Éteignez le Cardputer. Maintenez son bouton <b>G0</b>, branchez le câble à l'ordinateur, puis relâchez.", "Appuyez ci-dessous sur <b>Flasher</b> et choisissez le Cardputer dans la fenêtre."],
-    cp_btn="Flasher", cp_bin="Télécharger .bin", cp_bad="Ce navigateur ne peut pas flasher. Utilisez Chrome ou Edge sur ordinateur, ou téléchargez le .bin.", cp_pro="Pour les experts, en ligne de commande :",
+    cp_btn="Flasher", cp_bin="Télécharger .bin", cp_bad="Ce navigateur ne peut pas flasher. Utilisez Chrome ou Edge sur ordinateur, ou téléchargez le .bin.", cp_m5="Ou avec M5Burner : ouvrez la page NXCockpit ou saisissez le code de partage", cp_pro="Pour les experts, en ligne de commande :",
     con="Connecter", con_steps=["Sur le Cardputer, choisissez la langue puis le Wi-Fi de la maison (2,4 GHz).", "Console introuvable ? Appuyez sur <b>S</b>, choisissez <b>Switch IP</b> et saisissez son adresse (sur la Switch : Paramètres de la console › Internet).", "Pour modifier les fréquences, associez les deux une fois : <b>S</b> › <b>Control</b>, puis sur la Switch maintenez <b>ZL+ZR</b> et appuyez sur <b>−</b>."], allkeys="Toutes les touches",
     safe="Risques et essais", risk="L'overclocking peut provoquer plantages, surchauffe et perte de données. Sauvegardez d'abord la carte SD et la mémoire de la console (NAND). La connexion n'est pas chiffrée : uniquement sur votre propre réseau.",
     tested="Testé sur une Switch OLED (firmware 23.5.0, Atmosphère 1.12.2, Horizon OC 2.6.1) et un Cardputer ADV : Wi-Fi domestique, recherche automatique, adresse saisie, appairage, mesures en direct, fréquences manuelles, réglage automatique des fréquences (governor) coupé, enregistrement d'un profil de jeu, manettes, démarrage avec la console, extinction et redémarrage. Pas encore testé : mise en veille en plein jeu, réseau propre du Cardputer. Une mise à jour efface ses réglages.",
@@ -125,7 +127,7 @@ T["zh"] = dict(
     web_get="下载页面", web_how="打开文件，输入主机的 IP 地址（在 Switch 上：设置 › 互联网）。",
     setup="安装步骤", need="需要什么", need_list=["已运行 Atmosphère 和 Horizon OC 的 Switch", "M5Stack Cardputer ADV 和能传数据（不只是充电）的 USB-C 线", "两者在同一 Wi-Fi"],
     cp="Cardputer：刷写固件", cp_steps=["在电脑的 Chrome 或 Edge 中打开本页。", "将 Cardputer 关机。按住它的 <b>G0</b> 键，把线插到电脑上，然后松开。", "点击下方的<b>刷写</b>按钮，在弹出的窗口中选择 Cardputer。"],
-    cp_btn="刷写", cp_bin="下载 .bin", cp_bad="此浏览器无法刷写。请用电脑上的 Chrome 或 Edge，或下载 .bin。", cp_pro="高级用户可用命令行：",
+    cp_btn="刷写", cp_bin="下载 .bin", cp_bad="此浏览器无法刷写。请用电脑上的 Chrome 或 Edge，或下载 .bin。", cp_m5="也可以用 M5Burner 安装：打开 NXCockpit 页面，或输入分享码", cp_pro="高级用户可用命令行：",
     con="连接", con_steps=["在 Cardputer 上选择语言，再选家里的 Wi-Fi（2.4 GHz）。", "找不到主机？按 <b>S</b>，选择 <b>Switch IP</b>，输入主机地址（在 Switch 上：设置 › 互联网）。", "要修改频率，需先配对一次：<b>S</b> › <b>Control</b>，然后在 Switch 上按住 <b>ZL+ZR</b> 再按 <b>−</b>。"], allkeys="全部按键",
     safe="风险与测试范围", risk="超频可能导致死机、过热和数据丢失。请先备份 SD 卡和主机存储（NAND）。连接未加密，只在自己的网络中使用。",
     tested="仅在一台 Switch OLED（固件 23.5.0、Atmosphère 1.12.2、Horizon OC 2.6.1）和一台 Cardputer ADV 上测试：家用 Wi-Fi、自动搜索、手动地址、配对、实时数据、手动频率、关闭自动调频（governor）、保存游戏配置、手柄、随主机启动、关机与重启。尚未测试：游戏中途休眠、Cardputer 自建网络。更新固件会清除其设置。",
@@ -294,6 +296,7 @@ def page(lang):
             + f'<div class="btns"><esp-web-install-button manifest="{up}firmware/manifest.json"><button class="btn" slot="activate">{t["cp_btn"]}</button>'
               f'<span slot="unsupported" class="warn">{t["cp_bad"]}</span><span slot="not-allowed" class="warn">{t["cp_bad"]}</span></esp-web-install-button>'
               f'<a class="btn alt" href="{up}firmware/nxcockpit-cardputer.bin" download>{t["cp_bin"]} · v{VERSION}</a></div>'
+              f'<p><a href="{M5BURNER}">{t["cp_m5"]}</a> <code>{M5CODE}</code></p>'
               f'<p>{t["cp_pro"]} <code>esptool.py --chip esp32s3 write_flash 0x0 nxcockpit-cardputer.bin</code></p>')
         + fold("2 · " + t["con"], ol(t["con_steps"]) + f'<p><a href="{REPO}/tree/main/cardputer#keys">{t["allkeys"]}</a></p>')
         + fold(t["safe"], f'<p class="warn">{t["risk"]}</p><p>{t["tested"]}</p><p>{t["uv_tested"]}</p><p>{t["mem_tested"]}</p>')

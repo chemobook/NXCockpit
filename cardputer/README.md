@@ -1,7 +1,7 @@
 # NXCockpit for Cardputer ADV
 
 Pocket remote for [swmon](../switch/): live clocks, load, temperatures, fan and power, manual clocks,
-Horizon OC game profiles and Atmosphère cheats. English and Russian. Version 0.6.0.
+Horizon OC game profiles and Atmosphère cheats. English and Russian. Version 0.6.1.
 
 ## Simple and expert mode
 
@@ -28,9 +28,11 @@ Cheats show the running game's name above its list (from a built-in list of titl
 
 ## Install
 
-Write `release/nxcockpit-cardputer-adv-0.6.0.bin` at address **0x0** (chip ESP32-S3):
+The easiest way is M5Burner: open [NXCockpit on M5Burner](https://burner.m5stack.com/YVB6TG) (share code `YVB6TG`). Or flash by hand:
 
-    esptool --chip esp32s3 write-flash 0x0 nxcockpit-cardputer-adv-0.6.0.bin
+Write `release/nxcockpit-cardputer-adv-0.6.1.bin` at address **0x0** (chip ESP32-S3):
+
+    esptool --chip esp32s3 write-flash 0x0 nxcockpit-cardputer-adv-0.6.1.bin
 
 The full image resets the settings and the pairing. To keep them when updating, write only the part from offset 0x10000 of the image at address 0x10000.
 

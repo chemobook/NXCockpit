@@ -68,7 +68,7 @@ Since 0.7.0 (Mariko only): RAM clock ceiling, timings t1–t8, VDD2 and VDDQ, DV
 3. From the ZIP, copy the folder `0100000000005357` into `atmosphere/contents` on the card. Copy only this folder, do not replace the whole `atmosphere` folder.
 4. Put the card back and turn the console on. swmon starts by itself.
 
-Then flash the Cardputer and connect it: [website guide](https://chemobook.github.io/NXCockpit/#cardputer).
+Then flash the Cardputer, from [M5Burner](https://burner.m5stack.com/YVB6TG) (share code `YVB6TG`) or the [website](https://chemobook.github.io/NXCockpit/#cardputer), and connect it.
 
 To remove it, delete `/atmosphere/contents/0100000000005357/` and, if you like, `/config/swmon/`. The log is `/config/swmon/log.txt`.
 
