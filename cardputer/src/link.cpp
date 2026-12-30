@@ -176,6 +176,7 @@ void parseState(const char* text, size_t len) {
     if (!d["usb30"]["running"].isNull()) v.usb30 = d["usb30"]["running"] | false;
     if (!d["usb30"]["saved"].isNull()) v.usb30Saved = d["usb30"]["saved"] | false;
     if (!d["autostart"].isNull()) v.autostart = d["autostart"] | false;
+    if (!d["unlock"].isNull()) v.unlock = d["unlock"] | false;
     v.uvTrial = d["uv_trial"] | "";
     std::lock_guard<std::mutex> l(mx);
     S.live = v;
@@ -574,6 +575,9 @@ void linkGovernorReset() { post([] { change("POST", "/api/v1/governor", "{\"rese
 void linkGovernorKeep(int unit, bool on) {
     std::string body = std::string("{\"") + (unit == 0 ? "cpu" : "gpu") + "\":" + (on ? "true" : "false") + "}";
     post([body] { change("POST", "/api/v1/governor", body, nullptr); });
+}
+void linkUnlock(bool on) {
+    post([on] { change("POST", "/api/v1/unlock", on ? "{\"enabled\":true}" : "{\"enabled\":false}", on ? "ok:unlockon" : "ok:unlockoff"); });
 }
 void linkAutostart(bool on) {
     post([on] { change("POST", "/api/v1/autostart", on ? "{\"enabled\":true}" : "{\"enabled\":false}", on ? "ok:autoon" : "ok:autooff"); });

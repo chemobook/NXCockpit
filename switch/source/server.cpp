@@ -6,6 +6,7 @@
 #include "mdns.hpp"
 #include "sha1.hpp"
 #include "store.hpp"
+#include "unlock.hpp"
 #include "uv.hpp"
 
 #include <arpa/inet.h>
@@ -116,6 +117,7 @@ std::string stateJson(const State& s) {
     j.key("display").obj().kviOrNull("render_height", s.renderHeight, s.renderHeight > 0).kviOrNull("refresh_hz", s.refreshHz, s.refreshHz > 0).end();
     j.key("usb30"); if (s.usb30 >= 0 || s.usb30Saved >= 0) { j.obj(); j.key("running"); if (s.usb30 >= 0) j.boolean(s.usb30 == 1); else j.null(); j.key("saved"); if (s.usb30Saved >= 0) j.boolean(s.usb30Saved == 1); else j.null(); j.end(); } else j.null();
     j.key("autostart"); if (s.autostart >= 0) j.boolean(s.autostart == 1); else j.null();
+    j.key("unlock").boolean(unlock::enabled());
     j.key("governor"); if (s.gov[0] >= 0) j.obj().kvb("cpu", s.gov[0] != 0).kvb("gpu", s.gov[1] != 0).end(); else j.null();
     j.key("uv_trial"); if (const char* t = uv::trialState()) j.str(t); else j.null();
     j.key("hoc").obj().kv("profile", s.mode).kvb("reboot_required", s.rebootRequired).end();
@@ -311,7 +313,7 @@ std::string handle(const std::string& method, const std::string& path, const std
     // ---- everything below needs a token
     if (!authed) {
         bool known = path == "/api/v1/pair/clients" || path == "/api/v1/pair" || path == "/api/v1/clock/override" ||
-                     path == "/api/v1/profiles" || path == "/api/v1/snapshot" || path == "/api/v1/governor" || path == "/api/v1/usb30" || path == "/api/v1/autostart" || path == "/api/v1/power" || path.compare(0, 10, "/api/v1/uv") == 0 ||
+                     path == "/api/v1/profiles" || path == "/api/v1/snapshot" || path == "/api/v1/governor" || path == "/api/v1/usb30" || path == "/api/v1/autostart" || path == "/api/v1/power" || path == "/api/v1/unlock" || path.compare(0, 10, "/api/v1/uv") == 0 ||
                      path.compare(0, 15, "/api/v1/cheats/") == 0;
         return known ? error(401, "unauthorized", "pair first: POST /api/v1/pair/start")
                      : error(404, "not_found", path);
@@ -380,6 +382,14 @@ std::string handle(const std::string& method, const std::string& path, const std
         if (!jsonBool(body, "enabled", on)) return error(400, "bad_request", "need enabled");
         if (!platAutostart(on)) return error(500, "internal", "could not change boot2.flag");
         platLog("autostart %s", on ? "on" : "off");
+        g_stateAt = 0;
+        return reply(200, "{\"ok\":true}");
+    }
+    if (method == "POST" && path == "/api/v1/unlock") {
+        bool on = false;
+        if (!jsonBool(body, "enabled", on)) return error(400, "bad_request", "need enabled");
+        if (!unlock::setEnabled(on)) return error(500, "internal", "could not save the switch");
+        platLog("unlock after start %s", on ? "on" : "off");
         g_stateAt = 0;
         return reply(200, "{\"ok\":true}");
     }
@@ -586,6 +596,7 @@ void serverRun(volatile bool* running) {
     platInfo(g_info);
     g_hwOk = platHw(g_hw);
     g_pair.load();
+    unlock::begin(uv::trialState() != nullptr);  // before uv::boot() moves the trial on
 
     uint64_t nextBeacon = 0, nextListenTry = 0, nextIpCheck = 0, lastAccept = platMonoMs();
     uint64_t prevMono = platMonoMs(), prevWall = platNowMs();
@@ -598,10 +609,11 @@ void serverRun(volatile bool* running) {
         if (power == Power::Off) {
             platLog("power: shutting down or rebooting, swmon exits");
             closeNet(true);
+            unlock::cancel();
             platShutdown();  // does not return
         }
         if (power == Power::Down) {
-            if (!asleep) { platLog("power: going to sleep or off"); closeNet(true); platPowerRelease(); asleep = true; }
+            if (!asleep) { platLog("power: going to sleep or off"); closeNet(true); unlock::cancel(); platPowerRelease(); asleep = true; }
             platPowerAck();
         } else if (power == Power::Up) {
             platPowerAck();
@@ -641,11 +653,14 @@ void serverRun(volatile bool* running) {
         if (g_powerAsked >= 0 && now >= g_powerAt) {
             bool reboot = g_powerAsked == 1;
             g_powerAsked = -1;
+            if (reboot) unlock::armOnce();  // nobody is at the console to get it past the lock screen
             platPower(reboot);  // psc then tells us to close up, see the top of the loop
         }
 
         // an undervolt trial: put the old values back on the card right after the console started
         if (!uv::bootDone()) uv::boot(platSdReady());
+
+        unlock::step();
 
         // push live frames
         bool anyLive = false;

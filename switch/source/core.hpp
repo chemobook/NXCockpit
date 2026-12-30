@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-#define SWMON_VERSION "0.6.2"
+#define SWMON_VERSION "0.6.3"
 #define SWMON_API 1
 #define SWMON_HTTP_PORT 8765
 #define SWMON_BEACON_PORT 8766
@@ -122,6 +122,11 @@ bool platUsb30(bool on);
 bool platPower(bool reboot);
 // Creates or removes swmon's own boot2.flag. Takes effect at the next boot.
 bool platAutostart(bool on);
+// A virtual controller that only ever presses HOME (see unlock.hpp).
+bool platAppRunning();
+bool platPadOpen();
+bool platPadHome(bool down);
+void platPadClose();
 void platPairWatch(bool on);                       // start/stop reading buttons
 bool platPairComboPressed();                       // ZL+ZR held and Minus pressed
 CheatResult platCheats(uint64_t appTid, CheatList& out, std::string& err);  // appTid from State, 0 = none

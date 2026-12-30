@@ -72,6 +72,10 @@ void platSleepMs(int ms) { usleep(ms * 1000); }
 static bool g_usb30 = false, g_autostart = getenv("SWMON_AUTOSTART") != nullptr;
 bool platAutostart(bool on) { g_autostart = on; return true; }
 bool platUsb30(bool on) { g_usb30 = on; return true; }
+bool platAppRunning() { return false; }
+bool platPadOpen() { platLog("host: virtual controller on"); return true; }
+bool platPadHome(bool down) { if (down) platLog("host: HOME"); return true; }
+void platPadClose() { platLog("host: virtual controller off"); }
 bool platPower(bool reboot) { platLog("host: would %s the console", reboot ? "restart" : "turn off"); return true; }
 bool platState(State& s) {
     s = State();

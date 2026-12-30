@@ -22,7 +22,7 @@ struct Live {
     std::vector<PadInfo> pads;
     bool extras = false;                   // swmon 0.4.0 or newer
     std::string charger, net;              // "" = unknown
-    int wifiBars = -1, renderHeight = -1, refreshHz = -1, usb30 = -1, usb30Saved = -1, autostart = -1;
+    int wifiBars = -1, renderHeight = -1, refreshHz = -1, usb30 = -1, usb30Saved = -1, autostart = -1, unlock = -1;
     std::string uvTrial;    // "", "armed", "running"
     int gov[2] = {-1, -1};  // CPU, GPU governor: 1 on, 0 off, -1 swmon does not say
 };
@@ -77,6 +77,7 @@ void linkOverrideClear(const char* notice = "ok:reset");
 void linkGovernor(int unit, bool on);           // 0 CPU, 1 GPU, temporary
 void linkGovernorReset();                     // both back to what the profiles say
 void linkGovernorKeep(int unit, bool on);      // the same as linkGovernor, without a notice
+void linkUnlock(bool on);                    // swmon passes the lock screen after every start
 void linkAutostart(bool on);                 // swmon starts with the console, from the next boot
 void linkUsb30(bool on);                     // saved on the SD card, applies after reboot
 void linkPower(bool reboot);                // false = turn the console off

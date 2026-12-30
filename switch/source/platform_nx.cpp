@@ -324,6 +324,60 @@ bool platAutostart(bool on) {
     return hasBootFlag() == on;
 }
 
+// ---- virtual controller for the lock screen
+alignas(0x1000) static u8 g_hdlsMem[0x1000];
+static HiddbgHdlsSessionId g_hdls;
+static HiddbgHdlsHandle g_hdlsPad;
+static HiddbgHdlsState g_hdlsState;
+static bool g_hdlsOn = false;
+
+bool platAppRunning() {
+    if (R_FAILED(pmdmntInitialize())) return false;
+    u64 pid = 0;
+    bool running = R_SUCCEEDED(pmdmntGetApplicationProcessId(&pid)) && pid;
+    pmdmntExit();
+    return running;
+}
+
+bool platPadOpen() {
+    Result rc = hiddbgInitialize();
+    if (R_FAILED(rc)) { platLog("unlock: hiddbg failed 0x%x", rc); return false; }
+    rc = hiddbgAttachHdlsWorkBuffer(&g_hdls, g_hdlsMem, sizeof g_hdlsMem);
+    if (R_SUCCEEDED(rc)) {
+        HiddbgHdlsDeviceInfo info = {};
+        info.deviceType = HidDeviceType_FullKey3;
+        info.npadInterfaceType = HidNpadInterfaceType_Bluetooth;
+        info.singleColorBody = RGBA8_MAXALPHA(50, 50, 50);
+        info.singleColorButtons = RGBA8_MAXALPHA(255, 255, 255);
+        info.colorLeftGrip = info.colorRightGrip = RGBA8_MAXALPHA(50, 50, 50);
+        rc = hiddbgAttachHdlsVirtualDevice(&g_hdlsPad, &info);
+        if (R_FAILED(rc)) hiddbgReleaseHdlsWorkBuffer(g_hdls);
+    }
+    if (R_FAILED(rc)) { platLog("unlock: virtual controller failed 0x%x", rc); hiddbgExit(); return false; }
+    g_hdlsState = {};
+    g_hdlsState.battery_level = 4;
+    g_hdlsOn = true;
+    hiddbgSetHdlsState(g_hdlsPad, &g_hdlsState);
+    return true;
+}
+
+bool platPadHome(bool down) {
+    if (!g_hdlsOn) return false;
+    g_hdlsState.buttons = down ? HiddbgNpadButton_Home : 0;
+    Result rc = hiddbgSetHdlsState(g_hdlsPad, &g_hdlsState);
+    if (R_FAILED(rc)) platLog("unlock: press failed 0x%x", rc);
+    return R_SUCCEEDED(rc);
+}
+
+void platPadClose() {
+    if (!g_hdlsOn) return;
+    platPadHome(false);
+    hiddbgDetachHdlsVirtualDevice(g_hdlsPad);
+    hiddbgReleaseHdlsWorkBuffer(g_hdls);
+    hiddbgExit();
+    g_hdlsOn = false;
+}
+
 // ---- restart and power off
 // spsm runs the whole shutdown (every service is told first, the SD card is flushed). Our own part of it
 // arrives through psc, so the session is closed at once and nothing is held while the console goes down.

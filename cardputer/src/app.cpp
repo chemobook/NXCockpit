@@ -25,7 +25,7 @@ int sysView(int item) { return item == SYS_GAME ? 0 : item < SYS_AUTO ? 1 : 2; }
 
 enum Page { OVER, PCPU, PGPU, PRAM, PSYS, PSENS, PPROFILE, PCHEATS, PPADS, PUV, PSET, PAGES };  // keys 1-9 follow this order; 0 settings, U undervolt
 enum Screen { MAIN, LANG, MODE, SCAN, TEXT, APINFO, PAIRING, CONFIRM, HELP, ABOUT };
-enum Setting { S_LANG, S_VIEW, S_MODE, S_NET, S_APPASS, S_IP, S_PAIR, S_BRIGHT, S_SNAP, S_ABOUT, S_COUNT };
+enum Setting { S_LANG, S_VIEW, S_MODE, S_NET, S_APPASS, S_IP, S_PAIR, S_UNLOCK, S_BRIGHT, S_SNAP, S_ABOUT, S_COUNT };
 
 Platform* P;
 Settings cfg;
@@ -253,6 +253,15 @@ void openSetting(int i) {
             else if (sh.paired) ask(tr("Forget the pairing?", "Забыть сопряжение?"), [] { linkUnpair(); });
             else startPair();
             break;
+        case S_UNLOCK: {
+            int now = sh.live.unlock;
+            if (now < 0) say(sh.conn == Conn::Online ? tr("Update swmon on the Switch", "Обнови swmon на Switch") : tr("Not connected", "Нет связи"), BAD);
+            else if (canChange())
+                ask(now ? tr("Stop passing the lock screen after the Switch starts? Restarts from this remote still pass it.", "Не проходить блокировку после включения? После перезагрузки с пульта она всё равно пройдётся.")
+                        : tr("Pass the lock screen by itself every time the Switch starts? Anyone holding it gets straight to the menu.", "Самой проходить блокировку при каждом включении? Взявший консоль сразу попадёт в меню."),
+                    [now] { linkUnlock(!now); });
+            break;
+        }
         case S_BRIGHT: appButton(); break;
         case S_SNAP: if (canChange()) ask(tr("Copy the current settings to a snapshot on the Switch SD card?", "Сохранить снимок настроек на SD-карту Switch?"), [] { linkSnapshot(); }); break;
         case S_ABOUT: screen = ABOUT; break;
@@ -937,6 +946,7 @@ void pages(M5Canvas& c) {
                 {tr("Own Wi-Fi key", "Свой пароль"), cfg.apPass},
                 {tr("Switch IP", "Адрес консоли"), cfg.manualIp.empty() ? (sh.conn == Conn::Online ? sh.ip : tr("auto", "авто")) : cfg.manualIp},
                 {tr("Control", "Управление"), sh.paired ? tr("allowed", "разрешено") : tr("view only", "только смотреть")},
+                {tr("Skip lock screen", "Без блокировки"), sh.live.unlock < 0 ? "—" : sh.live.unlock ? tr("yes", "да") : tr("no", "нет")},
                 {tr("Brightness", "Яркость"), std::to_string((cfg.brightness + 1) * 25) + "%"},
                 {tr("Back up settings", "Копия настроек"), tr("to SD", "на SD")},
                 {tr("About", "О программе"), APP_VERSION}};
@@ -1053,6 +1063,8 @@ void appTick() {
         else if (n == "ok:snapshot") say(tr("Snapshot saved on the SD card", "Снимок сохранён на SD"));
         else if (n == "ok:autoon") say(tr("The remote will connect by itself", "Пульт будет подключаться сам"));
         else if (n == "ok:autooff") say(tr("Start swmon by hand from now", "Теперь swmon вручную"));
+        else if (n == "ok:unlockon") say(tr("The menu opens by itself", "Меню откроется само"));
+        else if (n == "ok:unlockoff") say(tr("The lock screen stays", "Блокировка остаётся"));
         else if (n == "ok:usb30") say(tr("Saved. Restart the Switch", "Нужна перезагрузка"));
         else if (n == "ok:reboot") say(tr("Restarting the Switch…", "Перезагружаю консоль…"));
         else if (n == "ok:off") say(tr("Turning the Switch off…", "Выключаю консоль…"));
