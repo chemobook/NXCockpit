@@ -86,6 +86,20 @@ void modJson(JsonW& j, const char* k, const ModState& m, bool withMv) {
     if (withMv) j.kviOrNull("mv", m.mv, m.mv >= 0);
 }
 
+std::string deviceJson(const std::vector<DevSection>& list) {
+    JsonW j; j.obj().key("sections").arr();
+    for (const DevSection& d : list) {
+        if (d.rows.empty()) continue;
+        j.obj().kv("id", d.id);
+        if (d.player >= 0) j.kvi("player", d.player).kv("type", d.type);
+        j.key("rows").obj();
+        for (const auto& r : d.rows) j.kv(r.first.c_str(), r.second);
+        j.end().end();
+    }
+    j.endArr().end();
+    return j.s;
+}
+
 std::string stateJson(const State& s) {
     JsonW j; j.obj();
     j.key("t").unum(s.tMs).kv("mode", s.mode);
@@ -252,6 +266,10 @@ std::string handle(const std::string& method, const std::string& path, const std
     if (method == "GET") {
         if (path == "/api/v1/info") return reply(200, infoJson(authed));
         if (path == "/api/v1/hw") { if (!g_hwOk) g_hwOk = platHw(g_hw); return reply(200, hwJson()); }
+        if (path == "/api/v1/device") {  // serial numbers: unlike other reads, only for a paired client
+            if (!authed) return error(401, "unauthorized", "pair first: POST /api/v1/pair/start");
+            return reply(200, deviceJson(platDevice(freshState().mode == "docked")));
+        }
         if (path == "/api/v1/state") return reply(200, stateJson(freshState()));
         if (path == "/api/v1/freqs") {
             JsonW j; j.obj();

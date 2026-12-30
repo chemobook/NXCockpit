@@ -15,7 +15,7 @@ NXCockpit состоит из программы на приставке и кл
 
 | Часть | Что это | Состояние |
 |---|---|---|
-| [`switch/`](switch/) | **swmon**, фоновая программа (sysmodule) на Switch | версия 0.7.0 |
+| [`switch/`](switch/) | **swmon**, фоновая программа (sysmodule) на Switch | версия 0.8.0 |
 | [`cardputer/`](cardputer/) | карманный пульт на Cardputer ADV | версия 0.6.0 |
 | [`web/`](web/) | страница в браузере | чтение проверено на приставке (файл с диска, Chrome); изменения не проверены |
 
@@ -76,13 +76,15 @@ NXCockpit состоит из программы на приставке и кл
 
 Потолок частоты, тайминги t1–t8, VDD2 и VDDQ, DVB, максимум SoC и HP Mode с той же пробой на один запуск: на Cardputer клавиша `M` (экспертный режим), в браузере вкладка «Память». Неверные настройки памяти могут испортить файлы, нужна резервная копия. На приставке проверены проба одного напряжения памяти и отмена; смена частоты и таймингов не проверялась (swmon 0.7.0, только Mariko).
 
+**Подробности о приставке (swmon 0.8.0).** В браузере кнопка «Подробнее» в верхней карточке показывает сопряжённой странице серийные номера, адреса, карту памяти, встроенную память и геймпады. На приставке пока не проверено.
+
 ## English
 
 NXCockpit is a program on the console plus clients that talk to it over a small [protocol](PROTOCOL.md).
 
 | Part | What it is | State |
 |---|---|---|
-| [`switch/`](switch/) | **swmon**, a background program (sysmodule) on the Switch | version 0.7.0 |
+| [`switch/`](switch/) | **swmon**, a background program (sysmodule) on the Switch | version 0.8.0 |
 | [`cardputer/`](cardputer/) | pocket remote on Cardputer ADV | version 0.6.0 |
 | [`web/`](web/) | the same in a browser | reading tested on a console (file from disk, Chrome); changes not tested |
 
@@ -93,6 +95,8 @@ Cheat files for the running game are read by Atmosphère from `/atmosphere/conte
 **Past the lock screen (swmon 0.6.3).** After a cold start the Switch waits on its lock screen even with Screen Lock off, and a docked console that gets no press sleeps and leaves the network. swmon can press HOME for you (never A, which could start a game), through a virtual controller that exists only for those seconds. It always does so after a restart asked over Wi-Fi and while an undervolt trial is under way; for every other start turn on “Skip lock screen” in the Cardputer settings (`POST /api/v1/unlock {"enabled": true}`). Needs swmon autostart.
 
 **Undervolt (swmon 0.6.0).** CPU UV levels, CPU and GPU minimum voltages, the GPU UV table and offset, set with sliders on the Cardputer (expert mode, key `U`) or on the Undervolt tab of the local page, which also explains them. They live in `hoc.kip` and apply after a restart, so a change is a one-boot trial: swmon writes the new values, puts the old ones back on the card as soon as the console has started on the new ones, and keeps them only when you press Keep. A freeze or restart therefore returns to the old values. If the console does not reach swmon, start it from a hekate entry without `kip1`, or copy `atmosphere` and `config` from `/config/swmon/uv/restore/` to the root of the SD card. Needs swmon autostart. Two buttons move the sliders to Horizon OC's own values or to what the console had before; an unknown Horizon OC version is left alone.
+
+**Console details (swmon 0.8.0).** In the browser, **Details** in the top card shows serial numbers, addresses, memory card, built-in storage and controllers to a paired page only. Not yet checked on a console.
 
 **Memory (swmon 0.7.0, Mariko).** RAM clock ceiling, timings t1–t8, VDD2/VDDQ, DVB, SoC maximum and HP mode, with the same one-boot trial (Cardputer key `M`, expert mode; Memory tab in the browser). Wrong memory settings can damage files; have a backup. On a console only a trial of one memory voltage and its cancel were checked; clock and timing changes were not.
 
