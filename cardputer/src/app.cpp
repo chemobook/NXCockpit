@@ -806,8 +806,8 @@ void appDraw(M5Canvas& c) {
     }
     if (toastUntil && (int32_t)(toastUntil - P->ms()) > 0) {
         c.setFont(&fM.f);
-        bool two = width(c, fM, toast) > 224;
-        int h = two ? 38 : 22, y = 108 - h;
+        bool two = width(c, fM, toast) > 228;
+        int h = two ? 38 : 21, y = 134 - h;  // at the bottom, clear of the big numbers
         c.fillRoundRect(3, y, 234, h, 5, toastColor);
         wrap(c, fM, 6, y + 3, 228, toast, 0x000000, true);
     }
