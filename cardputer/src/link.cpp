@@ -127,6 +127,7 @@ bool change(const char* method, const std::string& path, const std::string& body
 
 void parseUnit(JsonVariantConst j, Unit& u) {
     u.mhz = j["mhz"] | 0;
+    u.targetMhz = j["target_mhz"] | 0;
     u.overrideMhz = j["override_mhz"] | 0;
     u.mv = j["mv"] | -1;
     u.load = j["load_pct"] | -1.0f;

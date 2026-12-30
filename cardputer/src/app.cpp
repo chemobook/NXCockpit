@@ -65,12 +65,17 @@ const char* modeName(const std::string& m) {
     return tr("Charger", "Зарядка");
 }
 
-// The clock asked from Horizon OC: the manual override, else this mode's game or global profile.
+// The clock asked from Horizon OC: the manual override; else, while the governor picks clocks, the
+// ceiling from the profile (0 = unknown here); else whatever Horizon OC reports it has set.
 int targetMhz(int unit) {
     const Unit& u = unit == 0 ? sh.live.cpu : unit == 1 ? sh.live.gpu : sh.live.ram;
     if (u.overrideMhz) return u.overrideMhz;
+    if (unit > 1 || sh.live.gov[unit] != 1) return u.targetMhz;
     for (int m = 0; m < 4; m++)
-        if (sh.profileOk && sh.live.mode == kModes[m]) return sh.profile[m][unit] ? sh.profile[m][unit] : sh.profile[0][unit];
+        if (sh.profileOk && sh.live.mode == kModes[m]) {
+            bool charging = m == 1 || m == 2;
+            return sh.profile[m][unit] ? sh.profile[m][unit] : charging ? sh.profile[0][unit] : 0;
+        }
     return 0;
 }
 int governor(int unit) { return unit < 2 ? sh.live.gov[unit] : 0; }

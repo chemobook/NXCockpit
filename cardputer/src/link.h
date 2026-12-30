@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-struct Unit { int mhz = 0, overrideMhz = 0, mv = -1; float load = -1; };
+struct Unit { int mhz = 0, targetMhz = 0, overrideMhz = 0, mv = -1; float load = -1; };
 
 struct Live {
     std::string mode = "handheld", tid;  // tid empty = home menu
