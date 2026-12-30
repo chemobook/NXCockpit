@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-#define SWMON_VERSION "0.3.0"
+#define SWMON_VERSION "0.4.0"
 #define SWMON_API 1
 #define SWMON_HTTP_PORT 8765
 #define SWMON_BEACON_PORT 8766
@@ -36,6 +36,15 @@ struct Hw {
     int waferX = 0, waferY = 0;
 };
 
+// One connected controller. Battery is the 0-4 step Horizon reports (approximate for third-party pads).
+struct Pad {
+    int player = 0;  // 1-8, 0 = attached to the console (handheld)
+    const char* type = "other";  // pro, handheld, joycons, joy_left, joy_right
+    int conn = -1;               // 1 bluetooth, 2 rail, 3 usb, -1 unknown
+    int battery = -1;            // 0-4
+    bool charging = false;
+};
+
 // A value that may be unknown is stored with has* flags and written as null.
 struct ModState {
     uint32_t mhz = 0, targetMhz = 0, overrideMhz = 0;
@@ -57,6 +66,11 @@ struct State {
     int batteryMv = -1;
     int fps = -1;
     bool rebootRequired = false;
+    std::vector<Pad> pads;
+    int charger = -1;                    // psm: 0 none, 1 enough power, 2 low power, 3 not supported
+    int netType = -1, wifiBars = -1;     // nifm: 1 Wi-Fi, 2 cable; bars 0-3
+    int renderHeight = -1, refreshHz = -1;
+    int usb30 = -1, usb30Saved = -1;     // forced USB 3.0: running value, value in system_settings.ini
     int gov[2] = {-1, -1};  // Horizon OC governor for CPU, GPU: 1 on, 0 off, -1 unknown
 };
 
@@ -93,6 +107,8 @@ bool platSetProfile(uint64_t tid, const Profile& p);
 bool platOverride(Module m, uint32_t mhz);         // 0 = remove
 // Temporary governor switch (CPU, GPU): 1 on, 0 off. Both -1 = back to what the profiles say.
 bool platGovernor(int cpu, int gpu);
+// Writes usb30_force_enabled to /atmosphere/config/system_settings.ini (backup first). Needs a reboot.
+bool platUsb30(bool on);
 void platPairWatch(bool on);                       // start/stop reading buttons
 bool platPairComboPressed();                       // ZL+ZR held and Minus pressed
 CheatResult platCheats(uint64_t appTid, CheatList& out, std::string& err);  // appTid from State, 0 = none

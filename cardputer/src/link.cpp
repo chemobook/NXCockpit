@@ -155,6 +155,21 @@ void parseState(const char* text, size_t len) {
     v.batPct = p["battery_pct"] | -1.0f;
     v.batMv = p["battery_mv"] | -1;
     if (!d["governor"].isNull()) { v.gov[0] = d["governor"]["cpu"] | false; v.gov[1] = d["governor"]["gpu"] | false; }
+    v.extras = d["pads"].is<JsonArrayConst>();
+    for (JsonVariantConst p : d["pads"].as<JsonArrayConst>()) {
+        if (v.pads.size() >= 9) break;
+        PadInfo i;
+        i.player = p["player"] | 0; i.battery = p["battery"] | -1; i.type = p["type"] | "other";
+        i.conn = p["conn"] | "unknown"; i.charging = p["charging"] | false;
+        v.pads.push_back(i);
+    }
+    v.charger = d["charger"] | "";
+    v.net = d["net"]["type"] | "";
+    v.wifiBars = d["net"]["wifi_bars"] | -1;
+    v.renderHeight = d["display"]["render_height"] | -1;
+    v.refreshHz = d["display"]["refresh_hz"] | -1;
+    if (!d["usb30"]["running"].isNull()) v.usb30 = d["usb30"]["running"] | false;
+    if (!d["usb30"]["saved"].isNull()) v.usb30Saved = d["usb30"]["saved"] | false;
     std::lock_guard<std::mutex> l(mx);
     S.live = v;
     S.seq++;
@@ -516,6 +531,9 @@ void linkGovernor(int unit, bool on) {
     post([body, on] { change("POST", "/api/v1/governor", body, on ? "ok:gov_on" : "ok:gov_off"); });
 }
 void linkGovernorReset() { post([] { change("POST", "/api/v1/governor", "{\"reset\":true}", nullptr); }); }
+void linkUsb30(bool on) {
+    post([on] { change("POST", "/api/v1/usb30", on ? "{\"enabled\":true}" : "{\"enabled\":false}", "ok:usb30"); });
+}
 void linkSaveProfile(int m, int mhz) {
     std::string tid, mode;
     { std::lock_guard<std::mutex> l(mx); tid = S.live.tid; mode = S.live.mode; }

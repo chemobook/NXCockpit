@@ -8,6 +8,8 @@
 
 struct Unit { int mhz = 0, targetMhz = 0, overrideMhz = 0, mv = -1; float load = -1; };
 
+struct PadInfo { int player = 0, battery = -1; std::string type, conn; bool charging = false; };
+
 struct Live {
     std::string mode = "handheld", tid;  // tid empty = home menu
     Unit cpu, gpu, ram;
@@ -16,6 +18,10 @@ struct Live {
     int fan = -1, fps = -1, batMv = -1;
     float batPct = -1, powerW = 0, powerAvgW = 0;
     bool hasPower = false;
+    std::vector<PadInfo> pads;
+    bool extras = false;                   // swmon 0.4.0 or newer
+    std::string charger, net;              // "" = unknown
+    int wifiBars = -1, renderHeight = -1, refreshHz = -1, usb30 = -1, usb30Saved = -1;
     int gov[2] = {-1, -1};  // CPU, GPU governor: 1 on, 0 off, -1 swmon does not say
 };
 
@@ -53,6 +59,7 @@ void linkOverride(int module, int mhz);          // 0 = remove
 void linkOverrideClear();
 void linkGovernor(int unit, bool on);           // 0 CPU, 1 GPU, temporary
 void linkGovernorReset();
+void linkUsb30(bool on);                     // saved on the SD card, applies after reboot
 void linkSaveProfile(int module, int mhz);       // current game (or global), current mode
 void linkSnapshot();
 void linkWatchCheats(bool on);

@@ -101,6 +101,17 @@ std::string stateJson(const State& s) {
     j.key("power").obj().kviOrNull("now_mw", s.powerNowMw, s.hasPower).kviOrNull("avg_mw", s.powerAvgMw, s.hasPower)
      .kvfOrNull("battery_pct", s.batteryPct, s.batteryPct >= 0).kviOrNull("battery_mv", s.batteryMv, s.batteryMv >= 0).end();
     j.kviOrNull("fps", s.fps, s.fps >= 0);
+    j.key("pads").arr();
+    for (const Pad& p : s.pads) {
+        j.obj().kvi("player", p.player).kv("type", p.type)
+         .kv("conn", p.conn == 1 ? "bluetooth" : p.conn == 2 ? "rail" : p.conn == 3 ? "usb" : "unknown")
+         .kviOrNull("battery", p.battery, p.battery >= 0).kvb("charging", p.charging).end();
+    }
+    j.endArr();
+    j.key("charger"); if (s.charger >= 0) j.str(s.charger == 0 ? "none" : s.charger == 1 ? "enough" : s.charger == 2 ? "low" : "unsupported"); else j.null();
+    j.key("net"); if (s.netType > 0) j.obj().kv("type", s.netType == 2 ? "ethernet" : "wifi").kviOrNull("wifi_bars", s.wifiBars, s.netType == 1 && s.wifiBars >= 0).end(); else j.null();
+    j.key("display").obj().kviOrNull("render_height", s.renderHeight, s.renderHeight > 0).kviOrNull("refresh_hz", s.refreshHz, s.refreshHz > 0).end();
+    j.key("usb30"); if (s.usb30 >= 0 || s.usb30Saved >= 0) { j.obj(); j.key("running"); if (s.usb30 >= 0) j.boolean(s.usb30 == 1); else j.null(); j.key("saved"); if (s.usb30Saved >= 0) j.boolean(s.usb30Saved == 1); else j.null(); j.end(); } else j.null();
     j.key("governor"); if (s.gov[0] >= 0) j.obj().kvb("cpu", s.gov[0] != 0).kvb("gpu", s.gov[1] != 0).end(); else j.null();
     j.key("hoc").obj().kv("profile", s.mode).kvb("reboot_required", s.rebootRequired).end();
     j.end();
@@ -290,7 +301,7 @@ std::string handle(const std::string& method, const std::string& path, const std
     // ---- everything below needs a token
     if (!authed) {
         bool known = path == "/api/v1/pair/clients" || path == "/api/v1/pair" || path == "/api/v1/clock/override" ||
-                     path == "/api/v1/profiles" || path == "/api/v1/snapshot" || path == "/api/v1/governor" ||
+                     path == "/api/v1/profiles" || path == "/api/v1/snapshot" || path == "/api/v1/governor" || path == "/api/v1/usb30" ||
                      path.compare(0, 15, "/api/v1/cheats/") == 0;
         return known ? error(401, "unauthorized", "pair first: POST /api/v1/pair/start")
                      : error(404, "not_found", path);
@@ -324,6 +335,14 @@ std::string handle(const std::string& method, const std::string& path, const std
         if (!platGovernor(reset ? -1 : hasCpu ? cpu : -2, reset ? -1 : hasGpu ? gpu : -2))
             return error(503, "hoc_unavailable", "Horizon OC refused the governor change");
         platLog("governor cpu=%d gpu=%d reset=%d", hasCpu ? cpu : -1, hasGpu ? gpu : -1, reset);
+        g_stateAt = 0;
+        return reply(200, "{\"ok\":true}");
+    }
+    if (method == "POST" && path == "/api/v1/usb30") {
+        bool on = false;
+        if (!jsonBool(body, "enabled", on)) return error(400, "bad_request", "need enabled");
+        if (!platUsb30(on)) return error(500, "internal", "could not write system_settings.ini");
+        platLog("usb30_force_enabled saved as %d, applies after reboot", on);
         g_stateAt = 0;
         return reply(200, "{\"ok\":true}");
     }
