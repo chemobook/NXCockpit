@@ -72,6 +72,7 @@ void platSleepMs(int ms) { usleep(ms * 1000); }
 static bool g_usb30 = false, g_autostart = false;
 bool platAutostart(bool on) { g_autostart = on; return true; }
 bool platUsb30(bool on) { g_usb30 = on; return true; }
+bool platPower(bool reboot) { platLog("host: would %s the console", reboot ? "restart" : "turn off"); return true; }
 bool platState(State& s) {
     s = State();
     s.tMs = platNowMs();

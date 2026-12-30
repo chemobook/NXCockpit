@@ -41,6 +41,8 @@ Info g_info;
 Hw g_hw;
 bool g_hwOk = false;
 State g_state;
+int g_powerAsked = -1;  // 1 restart, 0 power off, asked over the network and not yet started
+uint64_t g_powerAt = 0;
 uint64_t g_stateAt = 0;
 volatile bool* g_running = nullptr;
 
@@ -302,7 +304,7 @@ std::string handle(const std::string& method, const std::string& path, const std
     // ---- everything below needs a token
     if (!authed) {
         bool known = path == "/api/v1/pair/clients" || path == "/api/v1/pair" || path == "/api/v1/clock/override" ||
-                     path == "/api/v1/profiles" || path == "/api/v1/snapshot" || path == "/api/v1/governor" || path == "/api/v1/usb30" || path == "/api/v1/autostart" ||
+                     path == "/api/v1/profiles" || path == "/api/v1/snapshot" || path == "/api/v1/governor" || path == "/api/v1/usb30" || path == "/api/v1/autostart" || path == "/api/v1/power" ||
                      path.compare(0, 15, "/api/v1/cheats/") == 0;
         return known ? error(401, "unauthorized", "pair first: POST /api/v1/pair/start")
                      : error(404, "not_found", path);
@@ -345,6 +347,14 @@ std::string handle(const std::string& method, const std::string& path, const std
         if (!platUsb30(on)) return error(500, "internal", "could not write system_settings.ini");
         platLog("usb30_force_enabled saved as %d, applies after reboot", on);
         g_stateAt = 0;
+        return reply(200, "{\"ok\":true}");
+    }
+    if (method == "POST" && path == "/api/v1/power") {
+        bool reboot = false;
+        if (!jsonBool(body, "reboot", reboot)) return error(400, "bad_request", "need reboot (true or false)");
+        g_powerAsked = reboot ? 1 : 0;
+        g_powerAt = platMonoMs() + 700;  // the answer leaves first
+        platLog("%s asked by a paired client", reboot ? "restart" : "power off");
         return reply(200, "{\"ok\":true}");
     }
     if (method == "POST" && path == "/api/v1/autostart") {
@@ -610,6 +620,11 @@ void serverRun(volatile bool* running) {
         }
         if (!g_mdns.ready() && now >= nextListenTry) g_mdns.open();
         if (now >= nextBeacon) { sendBeacon(); nextBeacon = now + 2000; }
+        if (g_powerAsked >= 0 && now >= g_powerAt) {
+            bool reboot = g_powerAsked == 1;
+            g_powerAsked = -1;
+            platPower(reboot);  // psc then tells us to close up, see the top of the loop
+        }
 
         // push live frames
         bool anyLive = false;

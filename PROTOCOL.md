@@ -157,6 +157,9 @@ Only the fields given are changed. `0` removes the override. Answer: `{"ok":true
 ### POST /api/v1/usb30 (since 0.4.0)
 `{"enabled":false}`. Writes `usb30_force_enabled` to `/atmosphere/config/system_settings.ini`, keeping a copy of the old file in `/config/swmon/backup/`. Takes effect after a reboot.
 
+### POST /api/v1/power (since 0.5.0)
+`{"reboot":true}` restarts the console, `{"reboot":false}` turns it off, the same orderly way as the power menu. The answer is sent first; the shutdown starts about a second later. Unsaved game progress is lost, so clients ask before sending it. Older swmon answers 404.
+
 ### POST /api/v1/autostart (since 0.4.0)
 `{"enabled":true}`. Creates or removes `/atmosphere/contents/0100000000005357/flags/boot2.flag`, nothing else. Takes effect at the next boot. If the console does not boot, hold Volume+ and Volume− while Atmosphère starts (maintenance mode: no autostart) or remove that folder from the card.
 

@@ -535,6 +535,9 @@ void linkGovernorReset() { post([] { change("POST", "/api/v1/governor", "{\"rese
 void linkAutostart(bool on) {
     post([on] { change("POST", "/api/v1/autostart", on ? "{\"enabled\":true}" : "{\"enabled\":false}", on ? "ok:autoon" : "ok:autooff"); });
 }
+void linkPower(bool reboot) {
+    post([reboot] { change("POST", "/api/v1/power", reboot ? "{\"reboot\":true}" : "{\"reboot\":false}", reboot ? "ok:reboot" : "ok:off"); });
+}
 void linkUsb30(bool on) {
     post([on] { change("POST", "/api/v1/usb30", on ? "{\"enabled\":true}" : "{\"enabled\":false}", "ok:usb30"); });
 }

@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-#define SWMON_VERSION "0.4.4"
+#define SWMON_VERSION "0.5.0"
 #define SWMON_API 1
 #define SWMON_HTTP_PORT 8765
 #define SWMON_BEACON_PORT 8766
@@ -118,6 +118,8 @@ bool platOverride(Module m, uint32_t mhz);         // 0 = remove
 bool platGovernor(int cpu, int gpu);
 // Writes usb30_force_enabled to /atmosphere/config/system_settings.ini (backup first). Needs a reboot.
 bool platUsb30(bool on);
+// Asks the system to restart or turn off, the same orderly way the power menu does.
+bool platPower(bool reboot);
 // Creates or removes swmon's own boot2.flag. Takes effect at the next boot.
 bool platAutostart(bool on);
 void platPairWatch(bool on);                       // start/stop reading buttons
