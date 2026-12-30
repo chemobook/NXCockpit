@@ -22,6 +22,7 @@ input{background:#0a0c11;flex:1;min-width:180px}
 button{font-weight:700;cursor:pointer}button.p{background:#d7ff3a;color:#111;border-color:#d7ff3a}button:disabled{opacity:.45;cursor:default}
 canvas{width:100%;height:90px;margin-top:8px;display:block}
 .note{border-left:3px solid #f0c13a;background:#1a1810;padding:10px 14px;border-radius:6px}
+.row.cheat{flex-wrap:nowrap}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -101,7 +102,7 @@ async function connect(host){
  const my=++session;disconnect();say(t.searching);
  base=host;token=store.get("nxc.token."+host);
  let info;
- try{info=await api("/api/v1/info",{timeout:location.protocol==="https:"?30000:2500})}
+ try{info=await api("/api/v1/info",{timeout:location.protocol==="https:"?30000:9000})}
  catch{if(my===session)say(t.notfound);return false}
  if(my!==session)return false;
  store.set("nxc.addr",host);$("addr").value=host.replace(/:8765$/,"");say([info.name,info.model,"FW "+info.fw,"AMS "+info.ams].join(" · "));
@@ -143,7 +144,7 @@ async function change(path,opt,ok){try{const r=await api(path,opt);say(ok?ok(r):
 async function loadCheats(){const my=session;let r;try{r=await api("/api/v1/cheats")}catch(e){if(my===session)$("cheats").textContent=e.status?e.message:"";return}
  if(my!==session)return;const box=$("cheats");box.replaceChildren();
  if(!r.cheats.length){box.append(el("p","muted",t.nocheats));return}
- for(const c of r.cheats){const l=el("label","row"),i=el("input");i.type="checkbox";i.style.flex="none";i.style.minWidth=0;i.checked=c.enabled;i.disabled=c.master||!token;
+ for(const c of r.cheats){const l=el("label","row cheat"),i=el("input");i.type="checkbox";i.style.flex="none";i.style.minWidth=0;i.checked=c.enabled;i.disabled=c.master||!token;
   i.onchange=async()=>{await change("/api/v1/cheats/"+Number(c.id),{method:"PUT",body:{enabled:i.checked}});loadCheats()};
   l.append(i,el("span",null,c.name));box.append(l)}}
 

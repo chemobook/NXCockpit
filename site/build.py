@@ -1,151 +1,290 @@
 #!/usr/bin/env python3
-"""Builds the static site into ../docs (GitHub Pages).  python3 site/build.py
-The newest cardputer/release/nxcockpit-cardputer-adv-X.Y.Z.bin is published with a web installer.
-After the firmware has passed tests on real devices, set FW_TESTED to its version."""
-import json, html, re, shutil, zipfile
-from pathlib import Path
-from i18n import LANGS
+"""Builds the GitHub Pages site into ../docs. Texts for all languages are here: python3 site/build.py"""
+import html, json, os, shutil
 
-ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "docs"
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+DOCS = os.path.join(ROOT, "docs")
 BASE = "https://chemobook.github.io/NXCockpit/"
-GH = "https://github.com/chemobook/NXCockpit"
-BIN = "nxcockpit-cardputer.bin"
-CID = "atmosphere/contents/0100000000005357/"
-FW_TESTED = ""  # version confirmed on a real Cardputer and Switch
-_rel = sorted((ROOT / "cardputer/release").glob("nxcockpit-cardputer-adv-*.bin"),
-              key=lambda p: [int(x) for x in p.stem.split("-")[-1].split(".")])
-FW = _rel[-1] if _rel else None
-HAS_FW = FW is not None
-VER = FW.stem.split("-")[-1] if HAS_FW else ""
+REPO = "https://github.com/chemobook/NXCockpit"
+VERSION = "0.1.6"
+LANGS = {"en": "English", "ru": "Русский", "es": "Español", "de": "Deutsch", "fr": "Français", "zh": "中文"}
 
-def path(l): return "" if l == "en" else l + "/"
-def strip(s): return html.unescape(re.sub(r"<[^>]+>", "", s))
-def items(a): return "".join(f"<li>{x}</li>" for x in a)
+T = {}
+T["en"] = dict(
+    title="NXCockpit: your Switch dashboard on a Cardputer",
+    desc="Free open-source remote for a modded Nintendo Switch: clocks, temperatures, FPS and graphs on an M5Stack Cardputer ADV or in a browser.",
+    h1="Your Switch,<br>at a glance", lead="Clocks, temperatures and graphs on a Cardputer. Over your own Wi-Fi.",
+    install="Install", offline="Offline dashboard", keys="Press the arrow keys on the drawing",
+    graphs="Graphs", g_load="CPU and GPU load", g_temp="Temperature and fan", g_power="Battery flow",
+    g_note="Real screens. The step is the moment the game was closed. 1, 2 or 5 minutes, pause with P.",
+    web="No Cardputer? Use a browser", web_text="One file. Opens from disk, needs no internet, only your Wi-Fi.",
+    web_get="Download the page", web_how="Open the file and type the console's IP address.",
+    setup="Setup", need="What you need", need_list=["A Switch already running Atmosphère and Horizon OC", "M5Stack Cardputer ADV and a USB-C data cable", "Both on one Wi-Fi network"],
+    sw="Switch: add the program", sw_steps=["Unpack the ZIP to the root of the SD card.", "In the ovlSysmodules overlay turn on <b>swmon</b>."], sw_get="ZIP for the SD card",
+    sw_note="It does not start by itself after a reboot. After a week without trouble, add an empty file <code>flags/boot2.flag</code> in its folder.",
+    cp="Cardputer: flash the firmware", cp_steps=["Open this page in Chrome or Edge on a computer.", "Power off, hold <b>G0</b>, plug in USB, release.", "Press the button and pick the port."],
+    cp_btn="Flash", cp_bin="Download .bin", cp_bad="This browser cannot flash. Use Chrome or Edge on a computer, or download the .bin.",
+    con="Connect", con_steps=["Choose the language, then your 2.4 GHz Wi-Fi.", "If the console is not found: <b>S</b> › Switch address.", "To change settings: <b>S</b> › Pairing, then on the Switch hold <b>ZL+ZR</b> and press <b>−</b>."], allkeys="All keys",
+    safe="Risks and what was tested", risk="Overclocking can cause crashes, overheating and data loss. Back up the SD card and NAND. Plain HTTP: use trusted networks only.",
+    tested="Tested on one Switch OLED (firmware 23.5.0, Atmosphère 1.12.2, Horizon OC 2.6.1) and one Cardputer ADV: home Wi-Fi, typed address, pairing, live readings, manual clocks, governor off. Not tested yet: automatic search, saving a profile, cheats, the Cardputer's own network. Updating the Cardputer resets its settings.",
+    rm="How to remove", rm_text="Delete <code>/atmosphere/contents/0100000000005357/</code> and, if you like, <code>/config/swmon/</code> on the SD card.",
+    thanks="Thanks to Phone Master in Batumi, who repaired our Switch.", legal="Not affiliated with Nintendo or M5Stack.")
+T["ru"] = dict(
+    title="NXCockpit: приборы Switch на Cardputer",
+    desc="Бесплатный открытый пульт для прошитой Nintendo Switch: частоты, температуры, FPS и графики на M5Stack Cardputer ADV или в браузере.",
+    h1="Вся Switch<br>на ладони", lead="Частоты, температуры и графики на Cardputer. По вашему Wi-Fi.",
+    install="Установить", offline="Пульт без интернета", keys="Нажимайте стрелки на рисунке",
+    graphs="Графики", g_load="Загрузка ЦП и ГП", g_temp="Температура и вентилятор", g_power="Ток батареи",
+    g_note="Настоящие экраны. Ступенька — момент, когда закрыли игру. 1, 2 или 5 минут, пауза — P.",
+    web="Нет Cardputer? Хватит браузера", web_text="Один файл. Открывается с диска, интернет не нужен, только ваш Wi-Fi.",
+    web_get="Скачать страницу", web_how="Откройте файл и впишите IP-адрес приставки.",
+    setup="Установка", need="Что нужно", need_list=["Switch, где уже стоят Atmosphère и Horizon OC", "M5Stack Cardputer ADV и кабель USB-C с передачей данных", "Оба устройства в одной сети Wi-Fi"],
+    sw="Switch: добавить программу", sw_steps=["Распакуйте ZIP в корень SD-карты.", "В оверлее ovlSysmodules включите <b>swmon</b>."], sw_get="ZIP для SD-карты",
+    sw_note="После перезагрузки сама не запускается. Если неделю всё в порядке, создайте в её папке пустой файл <code>flags/boot2.flag</code>.",
+    cp="Cardputer: прошить", cp_steps=["Откройте эту страницу на компьютере в Chrome или Edge.", "Выключите, зажмите <b>G0</b>, подключите USB, отпустите.", "Нажмите кнопку и выберите порт."],
+    cp_btn="Прошить", cp_bin="Скачать .bin", cp_bad="Этот браузер не прошивает. Откройте Chrome или Edge на компьютере или скачайте .bin.",
+    con="Подключить", con_steps=["Выберите язык, затем свой Wi-Fi 2,4 ГГц.", "Если приставка не нашлась: <b>S</b> › Адрес Switch.", "Чтобы менять настройки: <b>S</b> › Сопряжение, затем на Switch зажмите <b>ZL+ZR</b> и нажмите <b>−</b>."], allkeys="Все клавиши",
+    safe="Риски и что проверено", risk="Разгон может вызвать зависания, перегрев и порчу данных. Сделайте копию SD-карты и NAND. Связь по обычному HTTP: только доверенные сети.",
+    tested="Проверено на одной Switch OLED (прошивка 23.5.0, Atmosphère 1.12.2, Horizon OC 2.6.1) и одном Cardputer ADV: домашний Wi-Fi, ввод адреса, сопряжение, живые данные, ручные частоты, выключение говернора. Ещё не проверено: автопоиск, запись в профиль, читы, собственная сеть Cardputer. Обновление Cardputer сбрасывает настройки.",
+    rm="Как удалить", rm_text="Сотрите на SD-карте <code>/atmosphere/contents/0100000000005357/</code> и при желании <code>/config/swmon/</code>.",
+    thanks="Спасибо Phone Master из Батуми: они починили нашу Switch.", legal="Не связано с Nintendo и M5Stack.")
+T["es"] = dict(
+    title="NXCockpit: tu Switch en una Cardputer",
+    desc="Mando libre para una Nintendo Switch modificada: frecuencias, temperaturas, FPS y gráficas en M5Stack Cardputer ADV o en el navegador.",
+    h1="Tu Switch,<br>de un vistazo", lead="Frecuencias, temperaturas y gráficas en una Cardputer. Por tu Wi-Fi.",
+    install="Instalar", offline="Panel sin internet", keys="Pulsa las flechas del dibujo",
+    graphs="Gráficas", g_load="Carga de CPU y GPU", g_temp="Temperatura y ventilador", g_power="Corriente de batería",
+    g_note="Pantallas reales. El escalón es el momento de cerrar el juego. 1, 2 o 5 minutos, pausa con P.",
+    web="¿Sin Cardputer? Usa el navegador", web_text="Un solo archivo. Se abre desde el disco, sin internet, solo tu Wi-Fi.",
+    web_get="Descargar la página", web_how="Abre el archivo y escribe la IP de la consola.",
+    setup="Instalación", need="Qué necesitas", need_list=["Una Switch con Atmosphère y Horizon OC", "M5Stack Cardputer ADV y un cable USB-C de datos", "Ambos en la misma Wi-Fi"],
+    sw="Switch: añadir el programa", sw_steps=["Descomprime el ZIP en la raíz de la SD.", "En ovlSysmodules activa <b>swmon</b>."], sw_get="ZIP para la SD",
+    sw_note="No arranca solo tras reiniciar. Tras una semana sin problemas, crea el archivo vacío <code>flags/boot2.flag</code> en su carpeta.",
+    cp="Cardputer: grabar el firmware", cp_steps=["Abre esta página en Chrome o Edge en un ordenador.", "Apaga, mantén <b>G0</b>, conecta el USB y suelta.", "Pulsa el botón y elige el puerto."],
+    cp_btn="Grabar", cp_bin="Descargar .bin", cp_bad="Este navegador no puede grabar. Usa Chrome o Edge en un ordenador, o descarga el .bin.",
+    con="Conectar", con_steps=["Elige idioma y tu Wi-Fi de 2,4 GHz.", "Si no encuentra la consola: <b>S</b> › dirección de la Switch.", "Para cambiar ajustes: <b>S</b> › emparejar y en la Switch mantén <b>ZL+ZR</b> y pulsa <b>−</b>."], allkeys="Todas las teclas",
+    safe="Riesgos y pruebas", risk="El overclock puede causar cuelgues, sobrecalentamiento y pérdida de datos. Haz copia de la SD y la NAND. HTTP sin cifrar: solo redes de confianza.",
+    tested="Probado en una Switch OLED (firmware 23.5.0, Atmosphère 1.12.2, Horizon OC 2.6.1) y una Cardputer ADV: Wi-Fi doméstico, dirección escrita, emparejado, lecturas en vivo, frecuencias manuales, governor apagado. Sin probar: búsqueda automática, guardar perfiles, trucos, red propia de la Cardputer. Actualizar la Cardputer borra sus ajustes.",
+    rm="Cómo quitarlo", rm_text="Borra en la SD <code>/atmosphere/contents/0100000000005357/</code> y, si quieres, <code>/config/swmon/</code>.",
+    thanks="Gracias a Phone Master de Batumi, que reparó nuestra Switch.", legal="Sin relación con Nintendo ni M5Stack.")
+T["de"] = dict(
+    title="NXCockpit: deine Switch auf dem Cardputer",
+    desc="Freie Fernbedienung für eine modifizierte Nintendo Switch: Takte, Temperaturen, FPS und Diagramme auf M5Stack Cardputer ADV oder im Browser.",
+    h1="Deine Switch<br>im Blick", lead="Takte, Temperaturen und Diagramme auf dem Cardputer. Über dein WLAN.",
+    install="Installieren", offline="Offline-Anzeige", keys="Drück die Pfeiltasten in der Zeichnung",
+    graphs="Diagramme", g_load="CPU- und GPU-Last", g_temp="Temperatur und Lüfter", g_power="Akkustrom",
+    g_note="Echte Bildschirme. Die Stufe zeigt, wann das Spiel beendet wurde. 1, 2 oder 5 Minuten, Pause mit P.",
+    web="Kein Cardputer? Browser reicht", web_text="Eine Datei. Öffnet von der Festplatte, ohne Internet, nur dein WLAN.",
+    web_get="Seite herunterladen", web_how="Datei öffnen und die IP der Konsole eingeben.",
+    setup="Einrichtung", need="Du brauchst", need_list=["Eine Switch mit Atmosphère und Horizon OC", "M5Stack Cardputer ADV und ein USB-C-Datenkabel", "Beide im selben WLAN"],
+    sw="Switch: Programm hinzufügen", sw_steps=["ZIP ins Hauptverzeichnis der SD-Karte entpacken.", "In ovlSysmodules <b>swmon</b> einschalten."], sw_get="ZIP für die SD-Karte",
+    sw_note="Startet nach einem Neustart nicht von selbst. Läuft es eine Woche ohne Probleme, lege die leere Datei <code>flags/boot2.flag</code> in seinen Ordner.",
+    cp="Cardputer: Firmware flashen", cp_steps=["Diese Seite in Chrome oder Edge am Computer öffnen.", "Ausschalten, <b>G0</b> halten, USB einstecken, loslassen.", "Knopf drücken und den Port wählen."],
+    cp_btn="Flashen", cp_bin=".bin laden", cp_bad="Dieser Browser kann nicht flashen. Nimm Chrome oder Edge am Computer oder lade die .bin.",
+    con="Verbinden", con_steps=["Sprache wählen, dann dein 2,4-GHz-WLAN.", "Wird die Konsole nicht gefunden: <b>S</b> › Switch-Adresse.", "Zum Ändern: <b>S</b> › Koppeln, dann an der Switch <b>ZL+ZR</b> halten und <b>−</b> drücken."], allkeys="Alle Tasten",
+    safe="Risiken und Tests", risk="Übertakten kann Abstürze, Überhitzung und Datenverlust verursachen. SD-Karte und NAND sichern. Unverschlüsseltes HTTP: nur vertraute Netze.",
+    tested="Getestet mit einer Switch OLED (Firmware 23.5.0, Atmosphère 1.12.2, Horizon OC 2.6.1) und einem Cardputer ADV: Heim-WLAN, eingegebene Adresse, Koppeln, Live-Werte, manuelle Takte, Governor aus. Noch nicht getestet: automatische Suche, Profil speichern, Cheats, eigenes Netz des Cardputers. Ein Update setzt seine Einstellungen zurück.",
+    rm="Entfernen", rm_text="Auf der SD-Karte <code>/atmosphere/contents/0100000000005357/</code> löschen, wenn gewünscht auch <code>/config/swmon/</code>.",
+    thanks="Danke an Phone Master in Batumi, die unsere Switch repariert haben.", legal="Keine Verbindung zu Nintendo oder M5Stack.")
+T["fr"] = dict(
+    title="NXCockpit : votre Switch sur un Cardputer",
+    desc="Télécommande libre pour une Nintendo Switch modifiée : fréquences, températures, FPS et graphiques sur M5Stack Cardputer ADV ou dans le navigateur.",
+    h1="Votre Switch<br>d'un coup d'œil", lead="Fréquences, températures et graphiques sur un Cardputer. Par votre Wi-Fi.",
+    install="Installer", offline="Tableau hors ligne", keys="Appuyez sur les flèches du dessin",
+    graphs="Graphiques", g_load="Charge CPU et GPU", g_temp="Température et ventilateur", g_power="Courant batterie",
+    g_note="Écrans réels. La marche est la fermeture du jeu. 1, 2 ou 5 minutes, pause avec P.",
+    web="Pas de Cardputer ? Le navigateur suffit", web_text="Un seul fichier. S'ouvre depuis le disque, sans internet, juste votre Wi-Fi.",
+    web_get="Télécharger la page", web_how="Ouvrez le fichier et saisissez l'IP de la console.",
+    setup="Installation", need="Il vous faut", need_list=["Une Switch avec Atmosphère et Horizon OC", "M5Stack Cardputer ADV et un câble USB-C de données", "Les deux sur le même Wi-Fi"],
+    sw="Switch : ajouter le programme", sw_steps=["Décompressez le ZIP à la racine de la carte SD.", "Dans ovlSysmodules, activez <b>swmon</b>."], sw_get="ZIP pour la carte SD",
+    sw_note="Il ne démarre pas seul après un redémarrage. Après une semaine sans souci, créez le fichier vide <code>flags/boot2.flag</code> dans son dossier.",
+    cp="Cardputer : flasher", cp_steps=["Ouvrez cette page dans Chrome ou Edge sur ordinateur.", "Éteignez, maintenez <b>G0</b>, branchez l'USB, relâchez.", "Appuyez sur le bouton et choisissez le port."],
+    cp_btn="Flasher", cp_bin="Télécharger .bin", cp_bad="Ce navigateur ne peut pas flasher. Utilisez Chrome ou Edge sur ordinateur, ou téléchargez le .bin.",
+    con="Connecter", con_steps=["Choisissez la langue puis votre Wi-Fi 2,4 GHz.", "Console introuvable : <b>S</b> › adresse de la Switch.", "Pour modifier : <b>S</b> › appairage, puis sur la Switch maintenez <b>ZL+ZR</b> et appuyez sur <b>−</b>."], allkeys="Toutes les touches",
+    safe="Risques et essais", risk="L'overclocking peut provoquer plantages, surchauffe et perte de données. Sauvegardez la SD et la NAND. HTTP non chiffré : réseaux sûrs uniquement.",
+    tested="Testé sur une Switch OLED (firmware 23.5.0, Atmosphère 1.12.2, Horizon OC 2.6.1) et un Cardputer ADV : Wi-Fi domestique, adresse saisie, appairage, mesures en direct, fréquences manuelles, governor coupé. Pas encore testé : recherche automatique, enregistrement de profil, codes de triche, réseau propre du Cardputer. Une mise à jour efface ses réglages.",
+    rm="Désinstaller", rm_text="Supprimez sur la SD <code>/atmosphere/contents/0100000000005357/</code> et, si vous voulez, <code>/config/swmon/</code>.",
+    thanks="Merci à Phone Master à Batoumi, qui a réparé notre Switch.", legal="Sans lien avec Nintendo ni M5Stack.")
+T["zh"] = dict(
+    title="NXCockpit：Cardputer 上的 Switch 仪表盘",
+    desc="开源免费的 Nintendo Switch（已改机）遥控器：在 M5Stack Cardputer ADV 或浏览器上查看频率、温度、FPS 和曲线。",
+    h1="Switch 状态<br>一眼看清", lead="频率、温度和曲线，显示在 Cardputer 上。走你自己的 Wi-Fi。",
+    install="安装", offline="离线面板", keys="点击图上的方向键",
+    graphs="曲线图", g_load="CPU 与 GPU 负载", g_temp="温度与风扇", g_power="电池电流",
+    g_note="真机画面。台阶处是游戏关闭的时刻。可选 1、2、5 分钟，按 P 暂停。",
+    web="没有 Cardputer？用浏览器", web_text="单个文件。从本地打开，无需互联网，只需你的 Wi-Fi。",
+    web_get="下载页面", web_how="打开文件，输入主机的 IP 地址。",
+    setup="安装步骤", need="需要什么", need_list=["已运行 Atmosphère 和 Horizon OC 的 Switch", "M5Stack Cardputer ADV 和 USB-C 数据线", "两者在同一 Wi-Fi"],
+    sw="Switch：添加程序", sw_steps=["把 ZIP 解压到 SD 卡根目录。", "在 ovlSysmodules 中开启 <b>swmon</b>。"], sw_get="SD 卡 ZIP",
+    sw_note="重启后不会自动运行。稳定使用一周后，可在其文件夹中新建空文件 <code>flags/boot2.flag</code>。",
+    cp="Cardputer：刷写固件", cp_steps=["在电脑的 Chrome 或 Edge 中打开本页。", "关机，按住 <b>G0</b>，插入 USB，松开。", "点击按钮并选择端口。"],
+    cp_btn="刷写", cp_bin="下载 .bin", cp_bad="此浏览器无法刷写。请用电脑上的 Chrome 或 Edge，或下载 .bin。",
+    con="连接", con_steps=["选择语言，再选 2.4 GHz Wi-Fi。", "找不到主机时：<b>S</b> › Switch 地址。", "要修改设置：<b>S</b> › 配对，然后在 Switch 上按住 <b>ZL+ZR</b> 再按 <b>−</b>。"], allkeys="全部按键",
+    safe="风险与测试范围", risk="超频可能导致死机、过热和数据丢失。请备份 SD 卡和 NAND。连接为明文 HTTP，仅在可信网络使用。",
+    tested="仅在一台 Switch OLED（固件 23.5.0、Atmosphère 1.12.2、Horizon OC 2.6.1）和一台 Cardputer ADV 上测试：家用 Wi-Fi、手动地址、配对、实时数据、手动频率、关闭 governor。尚未测试：自动搜索、保存配置、金手指、Cardputer 自建网络。更新固件会清除其设置。",
+    rm="如何卸载", rm_text="删除 SD 卡上的 <code>/atmosphere/contents/0100000000005357/</code>，需要时再删 <code>/config/swmon/</code>。",
+    thanks="感谢巴统的 Phone Master 修好了我们的 Switch。", legal="与 Nintendo、M5Stack 无关。")
 
-def page(l, t):
-    up = "" if l == "en" else "../"
-    url = BASE + path(l)
-    e = html.escape
-    alts = "".join(f'<link rel="alternate" hreflang="{c}" href="{BASE}{path(c)}">\n' for c in LANGS)
-    alts += f'<link rel="alternate" hreflang="x-default" href="{BASE}">'
-    faq = [(q, a.format(gh=GH)) for q, a in t["faq"]]
-    ld = [
-        {"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "NXCockpit",
-         "description": t["desc"], "url": url, "inLanguage": l, "applicationCategory": "UtilitiesApplication",
-         "operatingSystem": "M5Stack Cardputer ADV, Nintendo Switch (Atmosphère)",
-         "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "sameAs": GH},
-        {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
-            {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": strip(a)}} for q, a in faq]},
-    ]
-    opts = "".join(f'<option value="{c}"{" selected" if c == l else ""}>{d["name"]}</option>' for c, d in LANGS.items())
-    # Only the English root redirects by browser language; a manual choice wins.
-    redirect = ""
-    if l == "en":
-        redirect = ("<script>(function(){try{var s=" + json.dumps([c for c in LANGS]) +
-            ";var c=localStorage.getItem('lang');if(!c){var n=navigator.languages||[navigator.language];"
-            "for(var i=0;i<n.length&&!c;i++){var p=(n[i]||'').slice(0,2).toLowerCase();"
-            "if(s.indexOf(p)>=0)c=p;else if(p==='uk'||p==='be'||p==='kk')c='ru'}}"
-            "if(c&&c!=='en'&&s.indexOf(c)>=0)location.replace(c+'/'+location.hash)}catch(e){}})()</script>")
-    if HAS_FW:
-        fw = (f'<div class="btns"><esp-web-install-button manifest="{up}firmware/manifest.json">'
-              f'<button class="btn" slot="activate">{t["b_install"]}</button>'
-              f'<span slot="unsupported" class="note warn">{t["nosupport"]}</span>'
-              f'<span slot="not-allowed" class="note warn">{t["nosupport"]}</span></esp-web-install-button>'
-              f'<a class="btn alt" href="{up}firmware/{BIN}" download>{t["b_bin"]} · v{e(VER)}</a></div>'
-              f'<p class="mut">{t["manual"].format(bin=BIN)}</p>')
-        if VER != FW_TESTED:
-            fw = f'<p class="note warn">{t["fw_status"].format(v=VER)}</p>' + fw
-        script = f'<script type="module" src="{up}vendor/esp-web-tools/install-button.js"></script>'
-    else:
-        fw = f'<p class="note">{t["fw_wait"]}</p>'
-        script = ""
+CSS = """:root{--bg:#07080c;--fg:#eef1f6;--mut:#8f99ab;--card:#10131b;--line:#1e2431;--acc:#d7ff3a;--blue:#338ced;--violet:#9887ef;--teal:#00a888;--orange:#e76624}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow-x:hidden}
+.w{max-width:1080px;margin:0 auto;padding:0 22px}a{color:var(--acc)}
+header .w{display:flex;justify-content:space-between;align-items:center;min-height:68px;gap:12px}
+.logo{font-weight:800;letter-spacing:.14em;color:var(--fg);text-decoration:none;font-size:15px}
+nav{display:flex;gap:16px;align-items:center;font-size:14px}nav a{color:var(--mut);text-decoration:none}
+select{font:inherit;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:9px;padding:5px 8px}
+.hero{display:grid;grid-template-columns:1fr 1.05fr;gap:44px;align-items:center;padding:40px 0 76px;position:relative}
+.hero::before{content:"";position:absolute;inset:-160px -10% 0 30%;background:radial-gradient(closest-side,rgba(51,140,237,.2),transparent);pointer-events:none}
+.hero>*{position:relative;min-width:0}
+h1{font-size:clamp(40px,7vw,68px);line-height:1.04;letter-spacing:-.035em;margin:0 0 18px}
+h2{font-size:clamp(26px,4vw,36px);letter-spacing:-.025em;line-height:1.15;margin:0 0 26px}
+.lead{font-size:20px;color:var(--mut);margin:0 0 28px;max-width:26em}
+.btns{display:flex;gap:12px;flex-wrap:wrap}
+.btn{display:inline-block;background:var(--acc);color:#10130a;border:1px solid var(--acc);border-radius:999px;padding:12px 24px;font:700 15px/1.3 inherit;font-family:inherit;text-decoration:none;cursor:pointer}
+.btn.alt{background:transparent;color:var(--fg);border-color:#384053}
+section{padding:64px 0;border-top:1px solid var(--line)}
+.dev{background:linear-gradient(160deg,#d9dce2,#a9aeb9);border-radius:20px;padding:3.6% 3.6% 4%;box-shadow:0 30px 60px rgba(0,0,0,.55),inset 0 1px 0 #fff;container-type:inline-size}
+.scr{background:#000;border-radius:2.4cqw;padding:2.6cqw 9cqw;position:relative}
+.scr img{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:.8cqw}
+.tag{display:flex;justify-content:space-between;color:#3b404b;font:800 2.6cqw/1 system-ui;letter-spacing:.16em;padding:2.4cqw 1cqw}
+.kb{display:grid;gap:.9cqw}.kr{display:grid;grid-template-columns:repeat(14,1fr);gap:.9cqw}
+.k{aspect-ratio:1.15;background:#23262e;color:#cfd4de;border:0;border-radius:1.2cqw;font:600 2.2cqw/1 system-ui;display:flex;align-items:center;justify-content:center;padding:0;box-shadow:0 .5cqw 0 #0d0f13}
+button.k{cursor:pointer;background:#e76624;color:#fff;font-size:3.2cqw}button.k:active{transform:translateY(.4cqw);box-shadow:none}
+.hint{text-align:center;color:var(--mut);font-size:13px;margin:14px 0 0}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+.mini{margin:0;min-width:0}.mini .scr{padding:4cqw 4cqw;border-radius:3cqw}.mini figcaption{text-align:center;margin-top:14px;font-weight:650}
+.mini .dev{padding:4% 4% 5%}.mini .kr{grid-template-columns:repeat(10,1fr);gap:1.4cqw;margin-top:3cqw}.mini .k{aspect-ratio:1.5}
+.note{color:var(--mut);text-align:center;margin:26px auto 0;max-width:40em;font-size:15px}
+.web{display:grid;grid-template-columns:1fr 1.5fr;gap:40px;align-items:center}.web>*{min-width:0}
+.win{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card);box-shadow:0 30px 60px rgba(0,0,0,.5)}
+.win i{display:inline-block;width:10px;height:10px;border-radius:50%;background:#384053;margin:12px 0 10px 8px}
+.win img{display:block;width:100%;height:auto}
+details{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:10px}
+summary{cursor:pointer;padding:17px 20px;font-weight:700;list-style:none;display:flex;justify-content:space-between;gap:12px}
+summary::after{content:"+";color:var(--acc);font-size:22px;line-height:1}details[open] summary::after{content:"−"}
+details>div{padding:0 20px 18px;color:#c3cad6}details ol,details ul{margin:0 0 14px;padding-left:20px}
+code{background:#1b202c;border-radius:5px;padding:1px 6px;font-size:.88em;overflow-wrap:anywhere}
+.warn{border-left:3px solid #f0c13a;padding-left:12px}
+footer{border-top:1px solid var(--line);padding:30px 0 46px;color:var(--mut);font-size:14px}
+@media(max-width:820px){.hero,.web{grid-template-columns:1fr;gap:34px}.three{grid-template-columns:1fr;max-width:420px;margin:0 auto}.hero{padding-bottom:52px}section{padding:48px 0}}
+"""
+
+# Screens reachable with the arrow keys on the drawn Cardputer: rows are pages (left/right), columns go down.
+PAGES = [["over", "over2", "load-graph", "mem-graph"], ["cpu", "cpu-graph"], ["gpu"], ["temp-graph"], ["power-graph"], ["profile"]]
+
+JS = """<script>(function(){var d=document.getElementById('demo');if(!d)return;var P=%s,p=0,l=0,i=d.querySelector('img'),base=i.dataset.base,touched=false;
+function show(){i.src=base+P[p][l]+'.png'}
+function go(k){if(k==='l'){p=(p+P.length-1)%%P.length;l=0}else if(k==='r'){p=(p+1)%%P.length;l=0}else if(k==='u'){l=Math.max(0,l-1)}else{l=Math.min(P[p].length-1,l+1)}show()}
+d.querySelectorAll('button[data-k]').forEach(function(b){b.onclick=function(){touched=true;go(b.dataset.k)}});
+var all=[];P.forEach(function(r,a){r.forEach(function(_,b){all.push([a,b])})});all.forEach(function(x){new Image().src=base+P[x[0]][x[1]]+'.png'});
+var n=0;if(!matchMedia('(prefers-reduced-motion: reduce)').matches)setInterval(function(){if(touched||document.hidden)return;n=(n+1)%%all.length;p=all[n][0];l=all[n][1];show()},2600)})()</script>"""
+
+KEYROWS = [["`", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "=", "⌫"],
+           ["tab", "q", "w", "e", "r", "t", "y", "u", "i", "o", "p", "[", "]", "\\"],
+           ["fn", "⇧", "a", "s", "d", "f", "g", "h", "j", "k", "l", ";", "'", "⏎"],
+           ["ctl", "opt", "alt", "z", "x", "c", "v", "b", "n", "m", ",", ".", "/", "␣"]]
+ARROWS = {";": ("u", "↑"), ",": ("l", "←"), ".": ("d", "↓"), "/": ("r", "→")}
+
+
+def keyboard():
+    def key(k):
+        if k in ARROWS:
+            code, arrow = ARROWS[k]
+            return f'<button class="k" data-k="{code}" aria-label="{arrow}">{arrow}</button>'
+        return f'<span class="k" aria-hidden="true">{html.escape(k)}</span>'
+    return '<div class="kb">' + "".join('<div class="kr">' + "".join(map(key, r)) + "</div>" for r in KEYROWS) + "</div>"
+
+
+def mini(shot, caption):
+    keys = '<div class="kr" aria-hidden="true">' + '<span class="k"></span>' * 20 + "</div>"
+    return (f'<figure class="mini"><div class="dev"><div class="scr"><img src="{shot}" width="960" height="540" loading="lazy" alt="{caption}"></div>{keys}</div>'
+            f"<figcaption>{caption}</figcaption></figure>")
+
+
+def fold(title, body):
+    return f"<details><summary>{title}</summary><div>{body}</div></details>"
+
+
+def ol(items):
+    return "<ol>" + "".join(f"<li>{x}</li>" for x in items) + "</ol>"
+
+
+def page(lang):
+    t = T[lang]
+    up = "" if lang == "en" else "../"
+    url = BASE + ("" if lang == "en" else lang + "/")
+    s = up + "shots/" + ("ru" if lang == "ru" else "en") + "-"
+    web = up + "shots/web-" + ("ru" if lang == "ru" else "en") + ".png"
+    alternates = "".join(f'<link rel="alternate" hreflang="{k}" href="{BASE}{"" if k == "en" else k + "/"}">\n' for k in LANGS)
+    options = "".join(f'<option value="{k}"{" selected" if k == lang else ""}>{v}</option>' for k, v in LANGS.items())
+    redirect = ("<script>(function(){try{var s=%s;var c=localStorage.getItem('lang');if(!c){var n=navigator.languages||[navigator.language];"
+                "for(var i=0;i<n.length&&!c;i++){var p=(n[i]||'').slice(0,2).toLowerCase();if(s.indexOf(p)>=0)c=p;else if(p==='uk'||p==='be'||p==='kk')c='ru'}}"
+                "if(c&&c!=='en'&&s.indexOf(c)>=0)location.replace(c+'/'+location.hash)}catch(e){}})()</script>\n" % json.dumps(list(LANGS))) if lang == "en" else ""
+    ld = {"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "NXCockpit", "description": t["desc"], "url": url, "inLanguage": lang,
+          "applicationCategory": "UtilitiesApplication", "operatingSystem": "M5Stack Cardputer ADV, Nintendo Switch (Atmosphère)",
+          "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "sameAs": REPO}
+    setup = (
+        fold(t["need"], "<ul>" + "".join(f"<li>{x}</li>" for x in t["need_list"]) + "</ul>")
+        + f'<div id="switch"></div>' + fold("1 · " + t["sw"], ol(t["sw_steps"]) + f'<p><a class="btn" href="{up}download/nxcockpit-switch.zip" download>{t["sw_get"]}</a></p><p>{t["sw_note"]}</p>')
+        + f'<div id="cardputer"></div>' + fold("2 · " + t["cp"], ol(t["cp_steps"])
+            + f'<div class="btns"><esp-web-install-button manifest="{up}firmware/manifest.json"><button class="btn" slot="activate">{t["cp_btn"]}</button>'
+              f'<span slot="unsupported" class="warn">{t["cp_bad"]}</span><span slot="not-allowed" class="warn">{t["cp_bad"]}</span></esp-web-install-button>'
+              f'<a class="btn alt" href="{up}firmware/nxcockpit-cardputer.bin" download>{t["cp_bin"]} · v{VERSION}</a></div>'
+              f'<p><code>esptool.py --chip esp32s3 write_flash 0x0 nxcockpit-cardputer.bin</code></p>')
+        + fold("3 · " + t["con"], ol(t["con_steps"]) + f'<p><a href="{REPO}/tree/main/cardputer#keys">{t["allkeys"]}</a></p>')
+        + fold(t["safe"], f'<p class="warn">{t["risk"]}</p><p>{t["tested"]}</p>')
+        + fold(t["rm"], f'<p>{t["rm_text"]}</p>'))
     return f"""<!doctype html>
-<html lang="{l}">
+<html lang="{lang}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{e(t["title"])}</title>
-<meta name="description" content="{e(t["desc"])}">
-<meta name="keywords" content="{e(t["keys"])}">
+<title>{t["title"]}</title>
+<meta name="description" content="{t["desc"]}">
 <link rel="canonical" href="{url}">
-{alts}
+{alternates}<link rel="alternate" hreflang="x-default" href="{BASE}">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="NXCockpit">
-<meta property="og:title" content="{e(t["title"])}">
-<meta property="og:description" content="{e(t["desc"])}">
+<meta property="og:title" content="{t["title"]}">
+<meta property="og:description" content="{t["desc"]}">
 <meta property="og:url" content="{url}">
 <meta property="og:image" content="{BASE}og.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f1216">
+<meta name="theme-color" content="#07080c">
+<meta name="color-scheme" content="dark">
 <link rel="icon" href="{up}favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="{up}style.css">
-<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False).replace("<", "\\u003c")}</script>
-{redirect}
-</head>
+<link rel="stylesheet" href="{up}style.css?v=2">
+<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
+{redirect}</head>
 <body>
-<header><div class="w"><a class="logo" href="./">NXCockpit</a>
-<nav><a href="{GH}">GitHub</a>
-<select id="lang" aria-label="{e(t["lang"])}">{opts}</select></nav></div></header>
+<header><div class="w"><a class="logo" href="./">NXCOCKPIT</a><nav><a href="{REPO}">GitHub</a><select id="lang" aria-label="Language">{options}</select></nav></div></header>
 <main class="w">
-<h1>{t["h1"]}</h1>
-<p class="lead">{t["lead"]}</p>
-<div class="btns"><a class="btn" href="#cardputer">{t["b_fw"]}</a><a class="btn alt" href="#switch">{t["b_sw"]}</a></div>
-<figure class="shots">{"".join(f'<img src="{up}shots/{"ru" if l == "ru" else "en"}-{n}.png" width="480" height="270" alt="NXCockpit Cardputer: {n}">' for n in ("overview", "cpu", "cheats"))}<figcaption class="mut">{t["shots"]}</figcaption></figure>
-<section><h2>{t["h_what"]}</h2><div class="grid">{"".join(f'<div class="card"><h3>{a}</h3><p>{b}</p></div>' for a, b in t["what"])}</div></section>
-<section><h2>{t["h_need"]}</h2><ul>{items(t["need"])}</ul><p class="mut">{t["tested"]}</p></section>
-<section id="switch"><h2>{t["h_s1"]}</h2><ol>{items(t["s1"])}</ol>
-<div class="btns"><a class="btn" href="{up}download/nxcockpit-switch.zip" download>{t["b_zip"]}</a></div>
-<p>{t["tree_note"]}</p>
-<pre><code>SD:/
-└─ atmosphere/
-   └─ contents/
-      └─ 0100000000005357/
-         ├─ exefs.nsp
-         └─ toolbox.json</code></pre>
-<p class="mut">{t["s1_auto"]}</p></section>
-<section id="cardputer"><h2>{t["h_s2"]}</h2><ol>{items(t["s2"])}</ol>{fw}</section>
-<section><h2>{t["h_s3"]}</h2><ol>{items(t["s3"])}</ol><p class="mut"><a href="{GH}/tree/main/cardputer#keys">{t["keys_link"]}</a></p></section>
-<section><h2>{t["h_safe"]}</h2><p class="note warn">{t["safe"]}</p></section>
-<section><h2>{t["h_faq"]}</h2>{"".join(f"<details><summary>{q}</summary><p>{a}</p></details>" for q, a in faq)}</section>
-<section><h2>{t["thanks"][0]}</h2><p>{t["thanks"][1]}</p><p><a href="https://phonemaster.ge/" rel="noopener">{t["thanks"][2]} →</a></p></section>
+<div class="hero">
+<div><h1>{t["h1"]}</h1><p class="lead">{t["lead"]}</p><div class="btns"><a class="btn" href="#setup">{t["install"]}</a><a class="btn alt" href="#web">{t["offline"]}</a></div></div>
+<div><div class="dev" id="demo"><div class="scr"><img src="{s}over.png" data-base="{s}" width="960" height="540" alt="NXCockpit, Cardputer ADV"></div><div class="tag"><span>CARDPUTER ADV</span><span>NXCOCKPIT</span></div>{keyboard()}</div><p class="hint">{t["keys"]}</p></div>
+</div>
+<section><h2>{t["graphs"]}</h2><div class="three">{mini(s + "load-graph.png", t["g_load"])}{mini(s + "temp-graph.png", t["g_temp"])}{mini(s + "power-graph.png", t["g_power"])}</div><p class="note">{t["g_note"]}</p></section>
+<section id="web"><div class="web"><div><h2>{t["web"]}</h2><p class="lead">{t["web_text"]}</p><p><a class="btn" href="{up}offline/nxcockpit.html" download="nxcockpit.html">{t["web_get"]}</a></p><p class="lead">{t["web_how"]}</p></div>
+<div class="win"><i></i><i></i><i></i><img src="{web}" width="1100" height="690" loading="lazy" alt="{t["offline"]}"></div></div></section>
+<section id="setup"><h2>{t["setup"]}</h2>{setup}</section>
 </main>
-<footer><div class="w"><p><a href="{GH}">{t["src"]}</a> · GPL-2.0</p><p>{t["foot"]}</p></div></footer>
-<script>document.getElementById('lang').onchange=function(){{var c=this.value;try{{localStorage.setItem('lang',c)}}catch(e){{}}location.href='{up}'+(c==='en'?'':c+'/')||'./'}}</script>
-{script}
+<footer><div class="w"><p>{t["thanks"]} <a href="https://phonemaster.ge/" rel="noopener">phonemaster.ge</a></p><p><a href="{REPO}">GitHub</a> · GPL-2.0 · {t["legal"]}</p></div></footer>
+<script>document.getElementById('lang').onchange=function(){{var c=this.value;try{{localStorage.setItem('lang',c)}}catch(e){{}}location.href='{up}'+(c==='en'?'':c+'/')||'./'}};
+function openHash(){{var a=location.hash.slice(1),m=a&&document.getElementById(a);if(m&&m.nextElementSibling&&m.nextElementSibling.tagName==='DETAILS')m.nextElementSibling.open=true}}addEventListener('hashchange',openHash);openHash()</script>
+{JS % json.dumps(PAGES)}
+<script type="module" src="{up}vendor/esp-web-tools/install-button.js"></script>
 </body>
 </html>
 """
 
-def main():
-    keys = set(LANGS["en"])
-    for c, t in LANGS.items():
-        assert set(t) == keys, (c, set(t) ^ keys)
-    OUT.mkdir(exist_ok=True)
-    for c, t in LANGS.items():
-        d = OUT / path(c); d.mkdir(exist_ok=True)
-        (d / "index.html").write_text(page(c, t), encoding="utf-8")
-    shutil.copy(ROOT / "site/style.css", OUT / "style.css")
-    (OUT / "download").mkdir(exist_ok=True)
-    with zipfile.ZipFile(OUT / "download/nxcockpit-switch.zip", "w", zipfile.ZIP_DEFLATED) as z:
-        for src, name in ((ROOT / "switch/release/exefs.nsp", "exefs.nsp"), (ROOT / "switch/toolbox.json", "toolbox.json")):
-            i = zipfile.ZipInfo(CID + name, (2026, 1, 1, 0, 0, 0)); i.compress_type = zipfile.ZIP_DEFLATED; i.external_attr = 0o644 << 16
-            z.writestr(i, src.read_bytes())
-    shutil.copytree(ROOT / "site/shots", OUT / "shots", dirs_exist_ok=True)
-    if HAS_FW:
-        (OUT / "firmware").mkdir(exist_ok=True)
-        shutil.copy(FW, OUT / "firmware" / BIN)
-        (OUT / "firmware/manifest.json").write_text(json.dumps({"name": "NXCockpit", "version": VER, "new_install_prompt_erase": True,
-            "builds": [{"chipFamily": "ESP32-S3", "parts": [{"path": BIN, "offset": 0}]}]}, indent=1) + "\n")
-    urls = "".join(f"<url><loc>{BASE}{path(c)}</loc>" + "".join(
-        f'<xhtml:link rel="alternate" hreflang="{a}" href="{BASE}{path(a)}"/>' for a in LANGS) + "</url>\n" for c in LANGS)
-    (OUT / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n' + urls + "</urlset>\n")
-    (OUT / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {BASE}sitemap.xml\n")
-    (OUT / ".nojekyll").write_text("")
-    (OUT / "favicon.svg").write_text('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#0b62d6"/><path d="M7 21a9 9 0 0 1 18 0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M16 21l5-6" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>\n')
-    (OUT / "404.html").write_text(f'<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>404 · NXCockpit</title><link rel="stylesheet" href="/NXCockpit/style.css"><main class="w"><h1>404</h1><p><a href="/NXCockpit/">NXCockpit</a></p></main>\n')
-    print("built", len(LANGS), "languages; firmware:", VER if HAS_FW else "not yet")
 
-if __name__ == "__main__":
-    main()
+assert all(set(T[k]) == set(T["en"]) for k in LANGS), "a language is missing a text"
+os.makedirs(os.path.join(DOCS, "offline"), exist_ok=True)
+shutil.copy(os.path.join(ROOT, "web", "index.html"), os.path.join(DOCS, "offline", "nxcockpit.html"))
+with open(os.path.join(DOCS, "style.css"), "w") as f:
+    f.write(CSS)
+for lang in LANGS:
+    d = DOCS if lang == "en" else os.path.join(DOCS, lang)
+    os.makedirs(d, exist_ok=True)
+    with open(os.path.join(d, "index.html"), "w") as f:
+        f.write(page(lang))
+print("built", len(LANGS), "pages")

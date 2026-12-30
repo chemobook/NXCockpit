@@ -10,4 +10,4 @@ It can also be served over HTTPS (for example GitHub Pages). Chrome and Edge the
 
 ## Status
 
-Tested only against the `swmon` simulator on a computer, served from `localhost`. Not tested on a real console, from an HTTPS host or from disk.
+Opened from disk in Chrome against a real console (swmon 0.3.0): live readings, hardware and the cheat list work with the console's IP address. `switchmon.local` did not resolve in that Chrome. Not tested: pairing and changes from the browser, Safari, Firefox, the HTTPS copy.
