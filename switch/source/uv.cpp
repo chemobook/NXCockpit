@@ -254,6 +254,31 @@ const Param* ramParams(size_t& n) {
     n = socKind() == 1 ? sizeof kRam / sizeof *kRam : 0;
     return n ? kRam : nullptr;
 }
+// The "common" timings of the Horizon OC guide for each memory chip, by DRAM id. Like the shipped
+// values they may be loaded in one trial. -1: this chip is not in the table.
+int recommended(const Param* p) {
+    static const struct { int ids[3]; int t[8]; } kChips[] = {
+        {{3, 5, 6}, {3, 3, 2, 1, 5, 5, 4, 6}},  // NEE
+        {{8, 12}, {3, 2, 4, 1, 4, 4, 4, 6}},  // AM-MGCJ
+        {{10, 14}, {2, 2, 3, 0, 1, 2, 2, 6}},  // NME
+        {{11, 15}, {2, 2, 2, 1, 4, 4, 4, 6}},  // WT:E
+        {{17, 19, 24}, {4, 4, 5, 4, 5, 5, 6, 6}},  // AA-MGCL
+        {{20, 21, 22}, {4, 4, 4, 3, 4, 5, 6, 6}},  // AB-MGCL
+        {{25, 26, 27}, {4, 4, 2, 4, 4, 6, 3, 6}},  // WT:F
+        {{29, 30, 31}, {3, 3, 2, 1, 5, 5, 4, 6}},  // x267
+        {{32, 33, 34}, {4, 4, 5, 4, 2, 6, 5, 6}},  // WT:B
+    };
+    if (p->key[0] != 't' || !p->key[1] || p->key[2]) return -1;
+    static int dram = -1;
+    if (dram < 0) {
+        Hw h;
+        if (platHw(h)) dram = h.dramId;
+    }
+    for (const auto& c : kChips)
+        for (int id : c.ids)
+            if (id && id == dram) return c.t[p->key[1] - '1'];
+    return -1;
+}
 const Param* findParam(const std::string& key) {
     size_t n;
     const Param* p = params(n);
@@ -472,6 +497,7 @@ void json(JsonW& j, int autostart) {
                 j.endArr();
             }
             if (knownVersion(t)) j.kvi("def", p[i].def);
+            if (recommended(p + i) >= 0) j.kvi("rec", recommended(p + i));
             int o;
             if (original(orig, p[i].key, o)) j.kvi("orig", o);
             j.end();
@@ -527,7 +553,7 @@ std::string tryValues(const std::string& body, int autostart, std::string& msg) 
         if (v == cur) continue;
         // the shipped value and the one the owner started with may be taken in one go
         int o;
-        bool known = v == p->def || (original(orig, p->key, o) && v == o);
+        bool known = v == p->def || (original(orig, p->key, o) && v == o) || (v >= 0 && v == recommended(p));
         bool listed = false;
         for (size_t i = 0; i < p->listLen; i++) listed = listed || p->list[i] == v;
         bool valid = p->list ? listed : v >= p->min && v <= p->max && (v - p->min) % p->step == 0;
