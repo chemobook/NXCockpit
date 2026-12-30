@@ -349,22 +349,29 @@ void list(M5Canvas& c, int y0, int rows, const std::vector<std::pair<std::string
 
 int levels(int p) { return p == OVER ? 3 : p == PTEMP || p == PPOWER ? 2 : p == PSYS ? 2 : p >= PCPU && p <= PRAM ? 1 : 0; }
 
-// Top bar: signal, link state, page name, console mode, Cardputer battery.
+// A battery with the percentage inside, 35 px wide.
+void batteryIcon(M5Canvas& c, int x, int pct, uint32_t fill) {
+    c.drawRoundRect(x, 2, 33, 16, 3, T2);
+    c.fillRect(x + 33, 7, 2, 6, T2);
+    if (pct >= 0) c.fillRect(x + 2, 4, 29 * std::min(pct, 100) / 100, 12, fill);
+    text(c, fS, x + 17, 3, pct < 0 ? "—" : std::to_string(std::min(pct, 100)) + "%", T1, textdatum_t::top_center);
+}
+
+// Top bar: signal, link state, Cardputer battery, page name, console battery.
 void topBar(M5Canvas& c) {
+    constexpr uint32_t CELL_OK = 0x14602A, CELL_LOW = 0x8B2C2C, CELL_PLUG = 0x7A5A00;
     c.fillRect(0, 0, 240, TOP, BAR);
     int bars = !P->wifiUp() ? 0 : cfg.apMode ? 4 : P->rssi() > -55 ? 4 : P->rssi() > -65 ? 3 : P->rssi() > -75 ? 2 : 1;
     for (int i = 0; i < 4; i++) c.fillRect(3 + i * 4, 13 - i * 3, 3, 3 + i * 3, i < bars ? T1 : T3);
     bool on = sh.conn == Conn::Online;
     c.fillSmoothCircle(25, 10, 3, on ? OK : BAD);
-    text(c, fB, 111, 2, std::string("‹ ") + pageName(page) + " ›", T1, textdatum_t::top_center);
-    if (on) {
-        const std::string& m = sh.live.mode;
-        text(c, fS, 208, 3, m == "docked" ? tr("Dock", "Док") : m == "handheld" ? tr("Hand", "Порт") : tr("Chrg", "Зар"), T2, textdatum_t::top_right);
+    int own = P->battery();
+    batteryIcon(c, 31, own, own < 20 ? CELL_LOW : CELL_OK);
+    if (on) {  // the console's battery; amber while it is on a charger or in the dock
+        int pct = (int)lroundf(sh.live.batPct);
+        batteryIcon(c, 204, pct, sh.live.mode != "handheld" ? CELL_PLUG : pct < 20 ? CELL_LOW : CELL_OK);
     }
-    int b = P->battery();
-    c.drawRect(213, 6, 22, 9, T2);
-    c.fillRect(235, 8, 2, 5, T2);
-    if (b >= 0) c.fillRect(215, 8, 18 * std::min(b, 100) / 100, 5, b < 20 ? BAD : OK);
+    text(c, fB, 135, 2, std::string("‹ ") + pageName(page) + " ›", T1, textdatum_t::top_center);
 }
 
 // Dots on the right edge: how many screens there are below this one.
