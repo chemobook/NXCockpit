@@ -24,6 +24,7 @@ struct Platform {
     virtual void scanStart() = 0;
     virtual bool scanResult(std::vector<WifiNet>& out) = 0;  // true when finished
     virtual int battery() = 0;                     // Cardputer, percent, <0 unknown
+    virtual bool usbHost() { return false; }       // plugged into a computer, so charging
     virtual void brightness(int level) = 0;
     virtual ~Platform() {}
 };

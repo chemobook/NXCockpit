@@ -24,6 +24,7 @@ struct Host : Platform {
     void scanStart() override {}
     bool scanResult(std::vector<WifiNet>& o) override { o = {{"HomeNet", -52, false}, {"Корабль-2G", -63, false}, {"Cafe", -78, true}}; return true; }
     int battery() override { return 78; }
+    bool usbHost() override { return getenv("SIM_USB"); }
     void brightness(int) override {}
 } host;
 

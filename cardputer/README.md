@@ -7,6 +7,8 @@ Horizon OC game profiles and Atmosphère cheats. English and Russian. Version 0.
 
 Need swmon 0.4.0; restart and power off need 0.5.0. Gamepads: player number, Bluetooth or USB, battery in steps of 25% (approximate, especially on third-party pads) and charging. System: first FPS, the game's render height (needs SaltyNX) and screen rate; below them USB 2.0 / 3.0, restart and turn off the console (both ask first); below that whether swmon starts together with the console, the charger and the network. The console cannot measure watts, dock temperature or gamepad signal.
 
+Cheats show the running game's name above its list (from a built-in list of title ids, `tools/mknames.py`; an unknown game shows its id). Temperature and power share the Sensors page. The top bar shows the Cardputer battery on the left (averaged, steps of 5; a bolt only while it is plugged into a computer, the board cannot see a wall charger) and the console battery on the right.
+
 ## Install
 
 Write `release/nxcockpit-cardputer-adv-0.3.0.bin` at address **0x0** (chip ESP32-S3):
@@ -30,7 +32,7 @@ Download mode: power switch OFF, hold **G0**, plug in the USB cable, release G0.
 |---|---|
 | `,` `/` | previous / next page |
 | `;` `.` | up / down (graphs on data pages) |
-| `1`–`9`, `0` | jump to a page (`0` = System) |
+| `1`–`9`, `0` | jump to a page: overview, CPU, GPU, RAM, system, sensors, profile, cheats, gamepads, settings |
 | `;` `.` then `Enter` | System page: choose and press a button (USB mode, restart, turn off, start with the Switch) |
 | `-` `+` then `Enter` | choose and apply a temporary clock (CPU, GPU, RAM pages) |
 | `W` / `X` | save the clock to the game profile / remove manual clocks |

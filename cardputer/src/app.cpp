@@ -2,6 +2,7 @@
 #include "config.h"
 #include "fonts.h"
 #include "link.h"
+#include "names.h"
 #include <algorithm>
 #include <cmath>
 #include <functional>
@@ -21,7 +22,7 @@ int levels(int p);
 enum SysItem { SYS_GAME, SYS_USB, SYS_REBOOT, SYS_OFF, SYS_AUTO, SYS_COUNT };
 int sysView(int item) { return item == SYS_GAME ? 0 : item < SYS_AUTO ? 1 : 2; }
 
-enum Page { OVER, PCPU, PGPU, PRAM, PTEMP, PPOWER, PPROFILE, PCHEATS, PPADS, PSYS, PSET, PAGES };
+enum Page { OVER, PCPU, PGPU, PRAM, PSYS, PSENS, PPROFILE, PCHEATS, PPADS, PSET, PAGES };  // keys 1-9, 0 follow this order
 enum Screen { MAIN, LANG, MODE, SCAN, TEXT, APINFO, PAIRING, CONFIRM, HELP, ABOUT };
 enum Setting { S_LANG, S_MODE, S_NET, S_APPASS, S_IP, S_PAIR, S_BRIGHT, S_SNAP, S_ABOUT, S_COUNT };
 
@@ -55,8 +56,7 @@ const char* pageName(int p) {
         case PCPU: return tr("CPU", "ЦП");
         case PGPU: return tr("GPU", "ГП");
         case PRAM: return tr("RAM", "ОЗУ");
-        case PTEMP: return tr("Temp", "Темп");
-        case PPOWER: return tr("Power", "Питание");
+        case PSENS: return tr("Sensors", "Датчики");
         case PPROFILE: return tr("Profile", "Профиль");
         case PCHEATS: return tr("Cheats", "Читы");
         case PPADS: return tr("Gamepads", "Геймпады");
@@ -85,6 +85,32 @@ int targetMhz(int unit) {
     return 0;
 }
 int governor(int unit) { return unit < 2 ? sh.live.gov[unit] : 0; }
+
+// swmon only knows the title id; names come from the built-in list, else the id is shown.
+std::string gameName(const std::string& tid) {
+    uint64_t id = strtoull(tid.c_str(), nullptr, 16);
+    for (const GameName& g : kGames)
+        if (g.tid == id) {
+            std::string n = g.name;
+            if (n.rfind("The Legend of ", 0) == 0) n.erase(0, 14);  // keep the part that tells the games apart
+            return n;
+        }
+    return tid;
+}
+
+// The Cardputer's battery: its ADC jumps by several percent, so the reading is averaged and shown
+// in steps of 5 that only move when the average has clearly left the step.
+float ownAvg = -1;
+int ownShown = -1;
+uint32_t ownAt = 0;
+void readOwnBattery() {
+    if (ownShown >= 0 && P->ms() - ownAt < 1000) return;
+    ownAt = P->ms();
+    int raw = P->battery();
+    if (raw < 0) return;
+    ownAvg = ownAvg < 0 ? raw : ownAvg + (raw - ownAvg) * 0.05f;
+    if (ownShown < 0 || fabsf(ownAvg - ownShown) >= 4) ownShown = std::min(100, ((int)lroundf(ownAvg) + 2) / 5 * 5);
+}
 
 // ---------------------------------------------------------------- actions
 void goPage(int p) {
@@ -366,14 +392,19 @@ void facts(M5Canvas& c, int y0, const std::vector<std::pair<std::string, std::st
     }
 }
 
-int levels(int p) { return p == OVER ? 3 : p == PSYS ? 2 : p == PTEMP || p == PPOWER || (p >= PCPU && p <= PRAM) ? 1 : 0; }
+int levels(int p) { return p == OVER ? 3 : p == PSYS || p == PSENS ? 2 : p >= PCPU && p <= PRAM ? 1 : 0; }
 
 // A battery with its charge inside as a plain number (35 px with the knob).
-void batteryIcon(M5Canvas& c, int x, int pct, uint32_t fill) {
+void batteryIcon(M5Canvas& c, int x, int pct, uint32_t fill, bool charging) {
     c.drawRoundRect(x, 1, 33, 18, 3, T2);
     c.fillRect(x + 33, 7, 2, 6, T2);
     if (pct >= 0) c.fillRect(x + 2, 3, 29 * std::min(pct, 100) / 100, 14, fill);
-    text(c, fS, x + 17, 3, pct < 0 ? "—" : std::to_string(std::min(pct, 100)), T1, textdatum_t::top_center);
+    if (charging) {  // a lightning bolt left of the number
+        constexpr uint32_t BOLT = 0xFFD23F;  // a uint32_t is read as RGB888
+        c.fillTriangle(x + 7, 3, x + 3, 11, x + 6, 11, BOLT);
+        c.fillTriangle(x + 5, 16, x + 9, 8, x + 6, 8, BOLT);
+    }
+    text(c, fS, x + (charging ? 20 : 17), 3, pct < 0 ? "—" : std::to_string(std::min(pct, 100)), T1, textdatum_t::top_center);
 }
 
 // Top bar: signal, link state, Cardputer battery, page name, console battery.
@@ -384,11 +415,11 @@ void topBar(M5Canvas& c) {
     for (int i = 0; i < 4; i++) c.fillRect(3 + i * 4, 13 - i * 3, 3, 3 + i * 3, i < bars ? T1 : T3);
     bool on = sh.conn == Conn::Online;
     c.fillSmoothCircle(25, 10, 3, on ? OK : BAD);
-    int own = P->battery();
-    batteryIcon(c, 31, own, own < 20 ? CELL_LOW : CELL_OK);
-    if (on) {  // the console's battery; amber while it is on a charger or in the dock
+    batteryIcon(c, 31, ownShown, ownShown >= 0 && ownShown < 20 ? CELL_LOW : CELL_OK, P->usbHost());
+    if (on) {  // the console's battery; amber with a bolt while it is on a charger or in the dock
         int pct = (int)lroundf(sh.live.batPct);
-        batteryIcon(c, 204, pct, sh.live.mode != "handheld" ? CELL_PLUG : pct < 20 ? CELL_LOW : CELL_OK);
+        bool plugged = sh.live.mode != "handheld";
+        batteryIcon(c, 204, pct, plugged ? CELL_PLUG : pct < 20 ? CELL_LOW : CELL_OK, plugged);
     }
     // the arrows stay only when there is room for them between the two batteries
     std::string title = std::string("‹ ") + pageName(page) + " ›";
@@ -476,27 +507,22 @@ void pages(M5Canvas& c) {
         case PCPU: unitPage(c, 0); return;
         case PGPU: unitPage(c, 1); return;
         case PRAM: unitPage(c, 2); return;
-        case PTEMP:
+        case PSENS:
             if (level == 0) {
                 facts(c, 22, {{"SoC", deg(v.tSoc)}, {tr("Board", "Плата"), deg(v.tPcb)}, {tr("Skin", "Корпус"), deg(v.tSkin)},
                               {tr("Battery", "Батарея"), deg(v.tBat)}, {tr("Fan", "Вентилятор"), num(v.fan, "%")}});
-            } else {
-                graph(c, 22, 55, H_TEMP, 20, 90, TEMP, "SoC", deg(v.tSoc));
-                graph(c, 79, 55, H_FAN, 0, 100, FAN, tr("Fan", "Вентилятор"), num(v.fan, "%"));
-            }
-            return;
-        case PPOWER:
-            if (level == 0) {
+            } else if (level == 1) {
                 facts(c, 22, {{onBattery() ? tr("Console draw", "Расход консоли") : tr("Into battery", "В батарею"), flow(v.powerW)},
                               {tr("Average", "Среднее"), flow(v.powerAvgW)}, {tr("Battery", "Батарея"), num((int)lroundf(v.batPct), "%")},
                               {tr("Voltage", "Напряжение"), num(v.batMv, tr(" mV", " мВ"))}});
                 text(c, fS, 120, 119, onBattery() ? tr("all the console takes", "всё, что берёт консоль") : tr("charging: draw not measured", "на зарядке расход не виден"), T3, textdatum_t::top_center);
             } else {
-                graph(c, 22, 110, H_POWER, 0, 20, PWR, onBattery() ? tr("Draw, 0–20 W", "Расход, 0–20 Вт") : tr("Battery flow", "Ток батареи"), flow(v.powerW));
+                graph(c, 22, 55, H_TEMP, 20, 90, TEMP, tr("SoC temperature", "Температура SoC"), deg(v.tSoc));
+                graph(c, 79, 55, H_POWER, 0, 20, PWR, onBattery() ? tr("Draw, 0–20 W", "Расход, 0–20 Вт") : tr("Battery flow", "Ток батареи"), flow(v.powerW));
             }
             return;
         case PPROFILE: {
-            text(c, fS, 8, 23, v.tid.empty() ? tr("global", "общий") : tr("this game", "эта игра"), T3);
+            text(c, fS, 8, 23, v.tid.empty() ? std::string(tr("global", "общий")) : cut(c, fS, gameName(v.tid), 92), T3);
             text(c, fS, 135, 23, tr("CPU", "ЦП"), CPU, textdatum_t::top_right);
             text(c, fS, 184, 23, tr("GPU", "ГП"), GPU, textdatum_t::top_right);
             text(c, fS, 232, 23, tr("RAM", "ОЗУ"), RAM, textdatum_t::top_right);
@@ -513,6 +539,11 @@ void pages(M5Canvas& c) {
             return;
         }
         case PCHEATS: {
+            if (!v.tid.empty()) {
+                std::string game = gameName(v.tid);
+                Font& f = width(c, fB, game) <= 228 ? fB : fS;
+                text(c, f, 6, 21, cut(c, f, game, 228), T1);
+            }
             if (v.tid.empty()) wrap(c, fM, 6, 58, 228, tr("Start a game on the Switch", "Запусти игру на Switch"), T2, true);
             else if (!sh.cheatsOk) wrap(c, fM, 6, 58, 228, tr("Reading cheats…", "Читаю читы…"), T2, true);
             else if (sh.cheats.empty())
@@ -521,7 +552,7 @@ void pages(M5Canvas& c) {
                 std::vector<std::pair<std::string, std::string>> items;
                 for (auto& ch : sh.cheats) items.push_back({ch.name, ch.master ? "master" : ch.on ? tr("ON", "ВКЛ") : "—"});
                 cursor = std::min(cursor, (int)items.size() - 1);
-                list(c, 21, 6, items);
+                list(c, 39, 5, items);
             }
             return;
         }
@@ -635,6 +666,7 @@ void appButton() {
 }
 
 void appTick() {
+    readOwnBattery();
     P->brightness(cfg.brightness);
     linkNetwork(P->wifiUp(), P->localIp());
     sh = linkGet();
@@ -754,7 +786,7 @@ void appKey(Key k) {
     if (ch == 'h') { screen = HELP; cursorHelp = 0; return; }
     if (ch == 's') { goPage(PSET); return; }
     if (ch >= '1' && ch <= '9') { goPage(ch - '1'); return; }
-    if (ch == '0') { goPage(PSYS); return; }
+    if (ch == '0') { goPage(PSET); return; }
     if (k.left) { goPage(page - 1); return; }
     if (k.right) { goPage(page + 1); return; }
     if (esc || (k.back && page != PCPU && page != PGPU && page != PRAM)) {
