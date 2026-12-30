@@ -220,3 +220,21 @@ for _c, _v in {
         "Cardputer 屏幕（来自模拟器；界面为英语或俄语）", "全部按键", "固件 {v}：屏幕显示已在真实的 Cardputer ADV 上确认。与 Switch 的连接目前只在模拟器上测试过。升级会清除设置和配对。"),
 }.items():
     LANGS[_c]["s3"], LANGS[_c]["shots"], LANGS[_c]["keys_link"], LANGS[_c]["fw_status"] = _v
+
+# Test status of the current firmware, and what to do if the console is not found
+for _c, _v in {
+ "en": ("If it is not found, type the console's IP address in <b>S</b> › Switch address.",
+        "Firmware {v}. Checked on a real Switch OLED and Cardputer ADV: home Wi-Fi, typing the address, pairing, live readings, manual clocks and switching the governor off. Not checked yet: automatic search, saving to a profile, cheats, the Cardputer's own network. Installed the Switch program earlier? Replace it with the current ZIP. Updating the Cardputer resets settings and pairing."),
+ "ru": ("Если приставка не нашлась, впишите её IP-адрес: <b>S</b> › Адрес Switch.",
+        "Прошивка {v}. На настоящих Switch OLED и Cardputer ADV проверено: домашний Wi-Fi, ввод адреса, сопряжение, живые данные, ручные частоты и выключение говернора. Ещё не проверено: автоматический поиск, запись в профиль, читы, собственная сеть Cardputer. Ставили программу на Switch раньше? Замените её из нового ZIP. При обновлении Cardputer настройки и сопряжение сбрасываются."),
+ "es": ("Si no la encuentra, escribe la IP de la consola en <b>S</b> › Switch address.",
+        "Firmware {v}. Probado en una Switch OLED y un Cardputer ADV reales: Wi-Fi de casa, dirección a mano, emparejamiento, datos en vivo, frecuencias manuales y desactivación del governor. Sin probar aún: búsqueda automática, guardar en un perfil, trucos, la red propia del Cardputer. ¿Instalaste antes el programa de la Switch? Sustitúyelo con el ZIP actual. Actualizar el Cardputer borra ajustes y emparejamiento."),
+ "de": ("Wird sie nicht gefunden, unter <b>S</b> › Switch address die IP der Konsole eingeben.",
+        "Firmware {v}. Auf echter Switch OLED und echtem Cardputer ADV geprüft: Heim-WLAN, Adresseingabe, Kopplung, Live-Werte, manuelle Taktraten, Governor ausschalten. Noch nicht geprüft: automatische Suche, Speichern in ein Profil, Cheats, eigenes Netz des Cardputer. Switch-Programm schon installiert? Durch das aktuelle ZIP ersetzen. Ein Cardputer-Update setzt Einstellungen und Kopplung zurück."),
+ "fr": ("Si elle n'est pas trouvée, saisissez l'IP de la console dans <b>S</b> › Switch address.",
+        "Firmware {v}. Vérifié sur une vraie Switch OLED et un vrai Cardputer ADV : Wi-Fi domestique, saisie de l'adresse, appairage, mesures en direct, fréquences manuelles, arrêt du governor. Pas encore vérifié : recherche automatique, enregistrement dans un profil, codes de triche, réseau propre du Cardputer. Programme Switch déjà installé ? Remplacez-le avec le ZIP actuel. La mise à jour du Cardputer efface réglages et appairage."),
+ "zh": ("如果找不到主机，请在 <b>S</b> › Switch address 中输入它的 IP 地址。",
+        "固件 {v}。已在真实的 Switch OLED 和 Cardputer ADV 上测试：家用 Wi-Fi、手动输入地址、配对、实时数据、手动频率、关闭调速器。尚未测试：自动搜索、写入配置、金手指、Cardputer 自建网络。以前装过 Switch 端程序？请用当前 ZIP 替换。升级 Cardputer 会清除设置和配对。"),
+}.items():
+    LANGS[_c]["s3"] = LANGS[_c]["s3"][:3] + [_v[0]] + LANGS[_c]["s3"][3:]
+    LANGS[_c]["fw_status"] = _v[1]
