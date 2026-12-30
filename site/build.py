@@ -316,7 +316,11 @@ def page(lang):
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#07080c">
 <meta name="color-scheme" content="dark">
+<link rel="icon" href="{up}favicon.ico" sizes="48x48">
 <link rel="icon" href="{up}favicon.svg" type="image/svg+xml">
+<link rel="icon" href="{up}icons/icon-120.png" sizes="120x120" type="image/png">
+<link rel="apple-touch-icon" href="{up}apple-touch-icon.png">
+<link rel="manifest" href="{up}site.webmanifest">
 <link rel="stylesheet" href="{up}style.css?v=5">
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
 {redirect}</head>
@@ -367,6 +371,12 @@ with zipfile.ZipFile(os.path.join(DOCS, "download", "nxcockpit-switch.zip"), "w"
             with open(os.path.join(ROOT, src), "rb") as f:
                 data = f.read()
         z.writestr(info, data)
+with open(os.path.join(DOCS, "site.webmanifest"), "w") as f:  # PNG files come from site/icons.js
+    json.dump({"name": "NXCockpit", "short_name": "NXCockpit", "start_url": "./", "display": "browser",
+               "background_color": "#07080c", "theme_color": "#07080c",
+               "icons": [{"src": f"icons/icon-{n}.png", "sizes": f"{n}x{n}", "type": "image/png"} for n in (48, 96, 192, 512)]
+                        + [{"src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}]}, f, indent=1)
+    f.write("\n")
 with open(os.path.join(DOCS, "style.css"), "w") as f:
     f.write(CSS)
 for lang in LANGS:
