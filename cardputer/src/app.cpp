@@ -403,7 +403,8 @@ void gauge(M5Canvas& c, int y, const std::string& label, float part, const std::
         c.drawFastVLine(X + i, y, H, col);
     }
     constexpr uint32_t MARK = 0x3CFF5A;  // uint32_t: read as RGB888
-    if (mark >= 0) c.fillRect(X + (int)lroundf(mark * W) - 1, y, 3, H, MARK);
+    if (mark >= 0)  // two notches, above and below the writing
+        for (int my : {y, y + H - 4}) c.fillRect(X + (int)lroundf(mark * W) - 2, my, 5, 4, MARK);
     for (int dx : {X, X + W - 1}) { c.drawPixel(dx, y, BG); c.drawPixel(dx, y + H - 1, BG); }  // soft corners
     int base = y + 16;
     onBar(c, fM, X + 6, base, label, ink, textdatum_t::baseline_left);
