@@ -18,13 +18,12 @@ T["en"] = dict(
     title="NXCockpit: your Switch dashboard on a Cardputer",
     desc="Free open-source remote for a modded Nintendo Switch: clocks, temperatures, FPS and graphs on an M5Stack Cardputer ADV or in a browser.",
     h1="Your Switch,<br>at a glance", lead="Clocks, temperatures and graphs on a Cardputer. Over your own Wi-Fi.",
-    install="Install", offline="Offline dashboard", keys="Press the arrow keys on the drawing",
+    offline="Offline dashboard", keys="Press the arrow keys on the drawing",
     graphs="Graphs", g_load="CPU and GPU load", g_temp="Memory and temperature", g_power="Temperature and battery flow",
     g_note="A graph covers 1, 2 or 5 minutes; P pauses it. The sharp step is the moment the game was closed.",
     web="No Cardputer? Use a browser", web_text="One file. Opens from disk, needs no internet, only your Wi-Fi.",
     web_get="Download the page", web_how="Open the file and type the console's IP address (on the Switch: System Settings › Internet).",
     setup="Setup", need="What you need", need_list=["A Switch already running Atmosphère and Horizon OC", "M5Stack Cardputer ADV and a USB-C cable that carries data, not only power", "Both on one Wi-Fi network"],
-    sw="Switch: add the program", sw_steps=["Download the ZIP and unpack it straight onto the Switch's SD card (top level, not into a folder of its own). Put the card back and start the console.", "That is all: swmon starts by itself together with the console."], sw_get="ZIP for the SD card",
     cp="Cardputer: flash the firmware", cp_steps=["Open this page in Chrome or Edge on a computer.", "Switch the Cardputer off. Hold its <b>G0</b> button, plug the cable into the computer, then let go.", "Press <b>Flash</b> below and pick the Cardputer in the window that opens."],
     cp_btn="Flash", cp_bin="Download .bin", cp_bad="This browser cannot flash. Use Chrome or Edge on a computer, or download the .bin.", cp_pro="For experts, from the command line:",
     con="Connect", con_steps=["On the Cardputer choose the language, then your home Wi-Fi (2.4 GHz).", "Console not found? Press <b>S</b>, choose <b>Switch IP</b> and type the console's address (on the Switch: System Settings › Internet).", "To change clocks, link the two once: press <b>S</b> › <b>Control</b>, then on the Switch hold <b>ZL+ZR</b> and press <b>−</b>."], allkeys="All keys",
@@ -33,18 +32,18 @@ T["en"] = dict(
     uv_h='Simple mode, undervolt and memory', uv_p='Simple mode shows everything as bars, no megahertz to remember. Expert mode (key <b>V</b>) has the numbers and undervolt (key <b>U</b>).', uv_a='Simple overview', uv_b='Undervolt', uv_c='Trial running', uv_note='A new voltage works for one start only. If all is well you keep it; after a freeze or restart the old one is back. Explanations and the same sliders are on the browser page.', uv_tested='Undervolt, checked on the same console: a trial and keeping it, return to the old values after a restart and through hekate Safe Mode, one level of CPU undervolt with a few minutes of play. Not checked: recovery from a real freeze, undervolt from the browser on a console, other voltage settings lowered, long play. The browser page or the remote can also get the console past its lock screen after a restart.',
     mem_p='There is also memory tuning (key <b>M</b>): clock ceiling, timings and voltages, with the same one-start trial.', mem_a='Memory', mem_note='Wrong memory settings can damage files: make a backup of the SD card and the console first.', mem_tested='Memory tuning, checked on the same console: a trial of one memory voltage, return to the old value and cancel. Not checked: changing the memory clock or timings, keeping memory values, recovery from a freeze.',
     rm="Something wrong? How to remove", rm_text="Console does not start? Put the SD card into a computer and delete the folder <code>atmosphere/contents/0100000000005357</code>. That also removes the program; delete <code>config/swmon</code> too if you like.",
+    hero_sw='Download for Switch', hero_cp='Cardputer', sw='Install on the Switch', sw_get='Download for Switch (ZIP)', sw_steps=['Download the ZIP on a computer and open it.', "Insert the console's SD card into the computer.", 'From the ZIP, copy the folder <code>0100000000005357</code> into <code>atmosphere/contents</code> on the card. Copy only this folder, do not replace the whole <code>atmosphere</code> folder.', 'Put the card back and turn the console on. Done: NXCockpit starts by itself.'], sw_tree='Where it goes on the card', sw_noreader='No card reader? Connect the console by cable and in hekate open Tools › USB Tools › SD Card.',
     thanks="The whole project became possible thanks to", legal="Not affiliated with Nintendo or M5Stack.")
 T["ru"] = dict(
     title="NXCockpit: приборы Switch на Cardputer",
     desc="Бесплатный открытый пульт для прошитой Nintendo Switch: частоты, температуры, FPS и графики на M5Stack Cardputer ADV или в браузере.",
     h1="Вся Switch<br>на ладони", lead="Частоты, температуры и графики на Cardputer. По вашему Wi-Fi.",
-    install="Установить", offline="Пульт без интернета", keys="Нажимайте стрелки на рисунке",
+    offline="Пульт без интернета", keys="Нажимайте стрелки на рисунке",
     graphs="Графики", g_load="Загрузка ЦП и ГП", g_temp="Память и температура", g_power="Температура и ток батареи",
     g_note="График показывает 1, 2 или 5 минут, клавиша P ставит паузу. Резкая ступенька — момент, когда закрыли игру.",
     web="Нет Cardputer? Хватит браузера", web_text="Один файл. Открывается с диска, интернет не нужен, только ваш Wi-Fi.",
     web_get="Скачать страницу", web_how="Откройте файл и впишите IP-адрес приставки (на Switch: Системные настройки › Интернет).",
     setup="Установка", need="Что нужно", need_list=["Switch, где уже стоят Atmosphère и Horizon OC", "M5Stack Cardputer ADV и кабель USB-C, который передаёт данные, а не только заряжает", "Оба устройства в одной сети Wi-Fi"],
-    sw="Switch: добавить программу", sw_steps=["Скачайте ZIP и распакуйте его прямо на SD-карту приставки (в самый верх карты, не в отдельную папку). Верните карту и включите приставку.", "Всё: swmon запускается сам вместе с приставкой."], sw_get="ZIP для SD-карты",
     cp="Cardputer: прошить", cp_steps=["Откройте эту страницу на компьютере в Chrome или Edge.", "Выключите Cardputer. Зажмите на нём кнопку <b>G0</b>, подключите кабель к компьютеру и отпустите кнопку.", "Нажмите ниже <b>Прошить</b> и выберите Cardputer в открывшемся окне."],
     cp_btn="Прошить", cp_bin="Скачать .bin", cp_bad="Этот браузер не прошивает. Откройте Chrome или Edge на компьютере или скачайте .bin.", cp_pro="Для опытных, из командной строки:",
     con="Подключить", con_steps=["На Cardputer выберите язык, затем домашний Wi-Fi (2,4 ГГц).", "Приставка не нашлась? Нажмите <b>S</b>, выберите <b>Адрес консоли</b> и впишите адрес приставки (на Switch: Системные настройки › Интернет).", "Чтобы менять частоты, один раз свяжите устройства: <b>S</b> › <b>Управление</b>, затем на Switch зажмите <b>ZL+ZR</b> и нажмите <b>−</b>."], allkeys="Все клавиши",
@@ -53,18 +52,18 @@ T["ru"] = dict(
     uv_h='Простой режим, андервольт и память', uv_p='В простом режиме всё показано полосками, мегагерцы помнить не нужно. В экспертном (клавиша <b>V</b>) есть цифры и андервольт (клавиша <b>U</b>).', uv_a='Простой обзор', uv_b='Андервольт', uv_c='Идёт проба', uv_note='Новое напряжение действует один запуск. Всё хорошо — оставляете; после зависания или перезагрузки возвращается старое. Пояснения и такие же ползунки есть на странице в браузере.', uv_tested='Андервольт проверен на той же приставке: проба и сохранение, возврат старых значений после перезагрузки и через Safe Mode в hekate, одна ступень UV процессора и несколько минут игры. Не проверены: восстановление после настоящего зависания, андервольт из браузера на приставке, понижение других настроек, долгая игра. После перезагрузки приставка может сама проходить экран блокировки.',
     mem_p='Там же есть настройка памяти (клавиша <b>M</b>): потолок частоты, тайминги и напряжения, с той же пробой на один запуск.', mem_a='Память', mem_note='Неверные настройки памяти могут испортить файлы: сначала сделайте копию карты и памяти приставки.', mem_tested='Настройка памяти проверена на той же приставке: проба одного напряжения памяти, возврат старого значения и отмена. Не проверены: смена частоты и таймингов, сохранение настроек памяти, восстановление после зависания.',
     rm="Что-то не так? Как удалить", rm_text="Приставка не включается? Вставьте SD-карту в компьютер и удалите папку <code>atmosphere/contents/0100000000005357</code>. Этим же удаляется и сама программа; при желании сотрите и <code>config/swmon</code>.",
+    hero_sw='Скачать для приставки', hero_cp='Cardputer', sw='Установить на приставку', sw_get='Скачать для приставки (ZIP)', sw_steps=['Скачайте ZIP на компьютер и откройте его.', 'Вставьте SD-карту приставки в компьютер.', 'Из ZIP скопируйте папку <code>0100000000005357</code> на карту, в <code>atmosphere/contents</code>. Только эту папку: всю папку <code>atmosphere</code> не заменяйте.', 'Верните карту и включите приставку. Готово: NXCockpit запускается сам.'], sw_tree='Куда это должно попасть на карте', sw_noreader='Нет картридера? Подключите приставку кабелем и в hekate откройте Tools › USB Tools › SD Card.',
     thanks="Весь проект состоялся благодаря", legal="Не связано с Nintendo и M5Stack.")
 T["es"] = dict(
     title="NXCockpit: tu Switch en una Cardputer",
     desc="Mando libre para una Nintendo Switch modificada: frecuencias, temperaturas, FPS y gráficas en M5Stack Cardputer ADV o en el navegador.",
     h1="Tu Switch,<br>de un vistazo", lead="Frecuencias, temperaturas y gráficas en una Cardputer. Por tu Wi-Fi.",
-    install="Instalar", offline="Panel sin internet", keys="Pulsa las flechas del dibujo",
+    offline="Panel sin internet", keys="Pulsa las flechas del dibujo",
     graphs="Gráficas", g_load="Carga de CPU y GPU", g_temp="Memoria y temperatura", g_power="Temperatura y corriente",
     g_note="Cada gráfico abarca 1, 2 o 5 minutos; P lo pausa. El salto brusco es el momento en que se cerró el juego.",
     web="¿Sin Cardputer? Usa el navegador", web_text="Un solo archivo. Se abre desde el disco, sin internet, solo tu Wi-Fi.",
     web_get="Descargar la página", web_how="Abre el archivo y escribe la IP de la consola (en la Switch: Configuración de la consola › Internet).",
     setup="Instalación", need="Qué necesitas", need_list=["Una Switch con Atmosphère y Horizon OC", "M5Stack Cardputer ADV y un cable USB-C que transmita datos, no solo carga", "Ambos en la misma Wi-Fi"],
-    sw="Switch: añadir el programa", sw_steps=["Descarga el ZIP y descomprímelo directamente en la tarjeta SD de la consola (en la raíz, no en una carpeta aparte). Vuelve a poner la tarjeta y enciende la consola.", "Ya está: swmon arranca solo junto con la consola."], sw_get="ZIP para la SD",
     cp="Cardputer: grabar el firmware", cp_steps=["Abre esta página en Chrome o Edge en un ordenador.", "Apaga la Cardputer. Mantén su botón <b>G0</b>, conecta el cable al ordenador y suelta.", "Pulsa abajo <b>Grabar</b> y elige la Cardputer en la ventana que se abre."],
     cp_btn="Grabar", cp_bin="Descargar .bin", cp_bad="Este navegador no puede grabar. Usa Chrome o Edge en un ordenador, o descarga el .bin.", cp_pro="Para expertos, desde la línea de comandos:",
     con="Conectar", con_steps=["En la Cardputer elige el idioma y tu Wi-Fi de casa (2,4 GHz).", "¿No encuentra la consola? Pulsa <b>S</b>, elige <b>Switch IP</b> y escribe su dirección (en la Switch: Configuración de la consola › Internet).", "Para cambiar frecuencias, vincula los dos una vez: <b>S</b> › <b>Control</b> y en la Switch mantén <b>ZL+ZR</b> y pulsa <b>−</b>."], allkeys="Todas las teclas",
@@ -73,18 +72,18 @@ T["es"] = dict(
     uv_h='Modo simple, undervolt y memoria', uv_p='El modo simple lo muestra todo con barras, sin megahercios. El modo experto (tecla <b>V</b>) tiene las cifras y el undervolt (tecla <b>U</b>).', uv_a='Vista simple', uv_b='Undervolt', uv_c='Prueba en curso', uv_note='Un voltaje nuevo vale para un solo arranque. Si va bien, lo guardas; tras un cuelgue o un reinicio vuelve el anterior. La página del navegador tiene los mismos controles y explicaciones.', uv_tested='Undervolt probado en la misma consola: prueba y guardado, vuelta a los valores anteriores al reiniciar y con Safe Mode de hekate, un nivel de undervolt de CPU con unos minutos de juego. Sin probar: un cuelgue real, undervolt desde el navegador en una consola, bajar otros voltajes, partidas largas. Tras reiniciar, la consola puede pasar sola la pantalla de bloqueo.',
     mem_p='También se ajusta la memoria (tecla <b>M</b>): frecuencia máxima, tiempos y voltajes, con la misma prueba de un solo arranque.', mem_a='Memoria', mem_note='Unos ajustes de memoria erróneos pueden dañar archivos: haz antes una copia de la tarjeta y de la consola.', mem_tested='Memoria probada en la misma consola: prueba de un voltaje de memoria, vuelta al valor anterior y cancelación. Sin probar: cambiar la frecuencia o los tiempos, guardar ajustes de memoria, recuperación tras un cuelgue.',
     rm="¿Algo va mal? Cómo desinstalar", rm_text="¿La consola no arranca? Pon la tarjeta SD en un ordenador y borra la carpeta <code>atmosphere/contents/0100000000005357</code>. Así también se desinstala el programa; si quieres, borra además <code>config/swmon</code>.",
+    hero_sw='Descargar para Switch', hero_cp='Cardputer', sw='Instalar en la Switch', sw_get='Descargar para Switch (ZIP)', sw_steps=['Descarga el ZIP en un ordenador y ábrelo.', 'Pon la tarjeta SD de la consola en el ordenador.', 'Del ZIP, copia la carpeta <code>0100000000005357</code> a <code>atmosphere/contents</code> en la tarjeta. Solo esa carpeta: no sustituyas toda la carpeta <code>atmosphere</code>.', 'Vuelve a poner la tarjeta y enciende la consola. Listo: NXCockpit arranca solo.'], sw_tree='Dónde va en la tarjeta', sw_noreader='¿Sin lector de tarjetas? Conecta la consola por cable y en hekate abre Tools › USB Tools › SD Card.',
     thanks="Todo el proyecto fue posible gracias a", legal="Sin relación con Nintendo ni M5Stack.")
 T["de"] = dict(
     title="NXCockpit: deine Switch auf dem Cardputer",
     desc="Freie Fernbedienung für eine modifizierte Nintendo Switch: Takte, Temperaturen, FPS und Diagramme auf M5Stack Cardputer ADV oder im Browser.",
     h1="Deine Switch<br>im Blick", lead="Takte, Temperaturen und Diagramme auf dem Cardputer. Über dein WLAN.",
-    install="Installieren", offline="Offline-Anzeige", keys="Drück die Pfeiltasten in der Zeichnung",
+    offline="Offline-Anzeige", keys="Drück die Pfeiltasten in der Zeichnung",
     graphs="Diagramme", g_load="CPU- und GPU-Last", g_temp="Speicher und Temperatur", g_power="Temperatur und Akkustrom",
     g_note="Ein Graph zeigt 1, 2 oder 5 Minuten; P hält ihn an. Die scharfe Stufe ist der Moment, in dem das Spiel beendet wurde.",
     web="Kein Cardputer? Browser reicht", web_text="Eine Datei. Öffnet von der Festplatte, ohne Internet, nur dein WLAN.",
     web_get="Seite herunterladen", web_how="Datei öffnen und die IP-Adresse der Konsole eingeben (an der Switch: Systemeinstellungen › Internet).",
     setup="Einrichtung", need="Du brauchst", need_list=["Eine Switch mit Atmosphère und Horizon OC", "M5Stack Cardputer ADV und ein USB-C-Kabel, das Daten überträgt, nicht nur lädt", "Beide im selben WLAN"],
-    sw="Switch: Programm hinzufügen", sw_steps=["ZIP herunterladen und direkt auf die SD-Karte der Konsole entpacken (oberste Ebene, nicht in einen eigenen Ordner). Karte wieder einsetzen und Konsole starten.", "Fertig: swmon startet von selbst zusammen mit der Konsole."], sw_get="ZIP für die SD-Karte",
     cp="Cardputer: Firmware flashen", cp_steps=["Diese Seite in Chrome oder Edge am Computer öffnen.", "Cardputer ausschalten. Taste <b>G0</b> gedrückt halten, Kabel an den Computer anschließen, dann loslassen.", "Unten auf <b>Flashen</b> drücken und im Fenster den Cardputer wählen."],
     cp_btn="Flashen", cp_bin=".bin laden", cp_bad="Dieser Browser kann nicht flashen. Nimm Chrome oder Edge am Computer oder lade die .bin.", cp_pro="Für Fortgeschrittene, über die Kommandozeile:",
     con="Verbinden", con_steps=["Am Cardputer die Sprache wählen, dann dein WLAN zu Hause (2,4 GHz).", "Konsole nicht gefunden? <b>S</b> drücken, <b>Switch IP</b> wählen und die Adresse eingeben (an der Switch: Systemeinstellungen › Internet).", "Um Takte zu ändern, beide einmal koppeln: <b>S</b> › <b>Control</b>, dann an der Switch <b>ZL+ZR</b> halten und <b>−</b> drücken."], allkeys="Alle Tasten",
@@ -93,18 +92,18 @@ T["de"] = dict(
     uv_h='Einfacher Modus, Undervolting und Speicher', uv_p='Der einfache Modus zeigt alles als Balken, ohne Megahertz. Der Expertenmodus (Taste <b>V</b>) hat die Zahlen und Undervolting (Taste <b>U</b>).', uv_a='Einfache Übersicht', uv_b='Undervolting', uv_c='Test läuft', uv_note='Eine neue Spannung gilt für einen Start. Läuft alles gut, behältst du sie; nach Hänger oder Neustart gilt wieder die alte. Die Browserseite hat dieselben Regler mit Erklärungen.', uv_tested='Undervolting auf derselben Konsole geprüft: Test und Behalten, Rückkehr zu den alten Werten nach Neustart und über den hekate Safe Mode, eine Stufe CPU-Undervolting mit einigen Minuten Spiel. Nicht geprüft: ein echter Absturz, Undervolting vom Browser an einer Konsole, andere Spannungen senken, langes Spielen. Nach einem Neustart kann die Konsole den Sperrbildschirm selbst überspringen.',
     mem_p='Auch der Speicher lässt sich einstellen (Taste <b>M</b>): höchster Takt, Timings und Spannungen, mit demselben Test für einen Start.', mem_a='Speicher', mem_note='Falsche Speichereinstellungen können Dateien beschädigen: vorher SD-Karte und Konsole sichern.', mem_tested='Speichereinstellungen auf derselben Konsole geprüft: Test einer Speicherspannung, Rückkehr zum alten Wert und Abbruch. Nicht geprüft: Takt oder Timings ändern, Speicherwerte behalten, Wiederherstellung nach einem Absturz.',
     rm="Probleme? Entfernen", rm_text="Die Konsole startet nicht? SD-Karte in den Computer stecken und den Ordner <code>atmosphere/contents/0100000000005357</code> löschen. Damit ist auch das Programm entfernt; auf Wunsch zusätzlich <code>config/swmon</code> löschen.",
+    hero_sw='Für die Switch laden', hero_cp='Cardputer', sw='Auf der Switch installieren', sw_get='Für die Switch laden (ZIP)', sw_steps=['ZIP am Computer herunterladen und öffnen.', 'SD-Karte der Konsole in den Computer stecken.', 'Aus dem ZIP den Ordner <code>0100000000005357</code> auf die Karte nach <code>atmosphere/contents</code> kopieren. Nur diesen Ordner: nicht den ganzen Ordner <code>atmosphere</code> ersetzen.', 'Karte wieder einsetzen und Konsole einschalten. Fertig: NXCockpit startet von selbst.'], sw_tree='Wohin es auf der Karte gehört', sw_noreader='Kein Kartenleser? Konsole per Kabel anschließen und in hekate Tools › USB Tools › SD Card öffnen.',
     thanks="Das ganze Projekt wurde möglich dank", legal="Keine Verbindung zu Nintendo oder M5Stack.")
 T["fr"] = dict(
     title="NXCockpit : votre Switch sur un Cardputer",
     desc="Télécommande libre pour une Nintendo Switch modifiée : fréquences, températures, FPS et graphiques sur M5Stack Cardputer ADV ou dans le navigateur.",
     h1="Votre Switch<br>d'un coup d'œil", lead="Fréquences, températures et graphiques sur un Cardputer. Par votre Wi-Fi.",
-    install="Installer", offline="Tableau hors ligne", keys="Appuyez sur les flèches du dessin",
+    offline="Tableau hors ligne", keys="Appuyez sur les flèches du dessin",
     graphs="Graphiques", g_load="Charge CPU et GPU", g_temp="Mémoire et température", g_power="Température et courant",
     g_note="Un graphique couvre 1, 2 ou 5 minutes ; P le met en pause. La marche nette est le moment où le jeu a été fermé.",
     web="Pas de Cardputer ? Le navigateur suffit", web_text="Un seul fichier. S'ouvre depuis le disque, sans internet, juste votre Wi-Fi.",
     web_get="Télécharger la page", web_how="Ouvrez le fichier et saisissez l'adresse IP de la console (sur la Switch : Paramètres de la console › Internet).",
     setup="Installation", need="Il vous faut", need_list=["Une Switch avec Atmosphère et Horizon OC", "M5Stack Cardputer ADV et un câble USB-C qui transmet les données, pas seulement la charge", "Les deux sur le même Wi-Fi"],
-    sw="Switch : ajouter le programme", sw_steps=["Téléchargez le ZIP et décompressez-le directement sur la carte SD de la console (à la racine, pas dans un dossier à part). Remettez la carte et allumez la console.", "C'est tout : swmon démarre tout seul avec la console."], sw_get="ZIP pour la carte SD",
     cp="Cardputer : flasher", cp_steps=["Ouvrez cette page dans Chrome ou Edge sur ordinateur.", "Éteignez le Cardputer. Maintenez son bouton <b>G0</b>, branchez le câble à l'ordinateur, puis relâchez.", "Appuyez ci-dessous sur <b>Flasher</b> et choisissez le Cardputer dans la fenêtre."],
     cp_btn="Flasher", cp_bin="Télécharger .bin", cp_bad="Ce navigateur ne peut pas flasher. Utilisez Chrome ou Edge sur ordinateur, ou téléchargez le .bin.", cp_pro="Pour les experts, en ligne de commande :",
     con="Connecter", con_steps=["Sur le Cardputer, choisissez la langue puis le Wi-Fi de la maison (2,4 GHz).", "Console introuvable ? Appuyez sur <b>S</b>, choisissez <b>Switch IP</b> et saisissez son adresse (sur la Switch : Paramètres de la console › Internet).", "Pour modifier les fréquences, associez les deux une fois : <b>S</b> › <b>Control</b>, puis sur la Switch maintenez <b>ZL+ZR</b> et appuyez sur <b>−</b>."], allkeys="Toutes les touches",
@@ -113,18 +112,18 @@ T["fr"] = dict(
     uv_h='Mode simple, undervolt et mémoire', uv_p="Le mode simple montre tout en barres, sans mégahertz. Le mode expert (touche <b>V</b>) a les chiffres et l'undervolt (touche <b>U</b>).", uv_a='Vue simple', uv_b='Undervolt', uv_c='Essai en cours', uv_note="Une nouvelle tension ne vaut que pour un démarrage. Si tout va bien, vous la gardez ; après un gel ou un redémarrage, l'ancienne revient. La page du navigateur a les mêmes curseurs et des explications.", uv_tested="Undervolt testé sur la même console : essai puis conservation, retour aux anciennes valeurs après redémarrage et via le Safe Mode de hekate, un cran d'undervolt CPU avec quelques minutes de jeu. Non testé : un vrai gel, l'undervolt depuis le navigateur sur une console, la baisse d'autres tensions, de longues parties. Après un redémarrage, la console peut passer seule l'écran de verrouillage.",
     mem_p='On règle aussi la mémoire (touche <b>M</b>) : fréquence maximale, timings et tensions, avec le même essai sur un seul démarrage.', mem_a='Mémoire', mem_note="De mauvais réglages mémoire peuvent abîmer des fichiers : sauvegardez d'abord la carte et la console.", mem_tested="Mémoire testée sur la même console : essai d'une tension mémoire, retour à l'ancienne valeur et annulation. Non testé : changer la fréquence ou les timings, conserver des réglages mémoire, récupération après un gel.",
     rm="Un problème ? Désinstallation", rm_text="La console ne démarre pas ? Mettez la carte SD dans un ordinateur et supprimez le dossier <code>atmosphere/contents/0100000000005357</code>. Cela désinstalle aussi le programme ; supprimez également <code>config/swmon</code> si vous le souhaitez.",
+    hero_sw='Télécharger pour Switch', hero_cp='Cardputer', sw='Installer sur la Switch', sw_get='Télécharger pour Switch (ZIP)', sw_steps=['Téléchargez le ZIP sur un ordinateur et ouvrez-le.', "Insérez la carte SD de la console dans l'ordinateur.", 'Depuis le ZIP, copiez le dossier <code>0100000000005357</code> dans <code>atmosphere/contents</code> sur la carte. Ce dossier seulement : ne remplacez pas tout le dossier <code>atmosphere</code>.', "Remettez la carte et allumez la console. C'est fait : NXCockpit démarre tout seul."], sw_tree='Où le placer sur la carte', sw_noreader='Pas de lecteur de cartes ? Branchez la console par câble et, dans hekate, ouvrez Tools › USB Tools › SD Card.',
     thanks="Tout le projet a vu le jour grâce à", legal="Sans lien avec Nintendo ni M5Stack.")
 T["zh"] = dict(
     title="NXCockpit：Cardputer 上的 Switch 仪表盘",
     desc="开源免费的 Nintendo Switch（已改机）遥控器：在 M5Stack Cardputer ADV 或浏览器上查看频率、温度、FPS 和曲线。",
     h1="Switch 状态<br>一眼看清", lead="频率、温度和曲线，显示在 Cardputer 上。走你自己的 Wi-Fi。",
-    install="安装", offline="离线面板", keys="点击图上的方向键",
+    offline="离线面板", keys="点击图上的方向键",
     graphs="曲线图", g_load="CPU 与 GPU 负载", g_temp="内存与温度", g_power="温度与电池电流",
     g_note="曲线图显示 1、2 或 5 分钟，按 P 暂停。陡降处是游戏关闭的时刻。",
     web="没有 Cardputer？用浏览器", web_text="单个文件。从本地打开，无需互联网，只需你的 Wi-Fi。",
     web_get="下载页面", web_how="打开文件，输入主机的 IP 地址（在 Switch 上：设置 › 互联网）。",
     setup="安装步骤", need="需要什么", need_list=["已运行 Atmosphère 和 Horizon OC 的 Switch", "M5Stack Cardputer ADV 和能传数据（不只是充电）的 USB-C 线", "两者在同一 Wi-Fi"],
-    sw="Switch：添加程序", sw_steps=["下载 ZIP，直接解压到主机的 SD 卡最外层（不要放进单独的文件夹）。插回卡并开机。", "完成：swmon 会随主机自动启动。"], sw_get="SD 卡 ZIP",
     cp="Cardputer：刷写固件", cp_steps=["在电脑的 Chrome 或 Edge 中打开本页。", "将 Cardputer 关机。按住它的 <b>G0</b> 键，把线插到电脑上，然后松开。", "点击下方的<b>刷写</b>按钮，在弹出的窗口中选择 Cardputer。"],
     cp_btn="刷写", cp_bin="下载 .bin", cp_bad="此浏览器无法刷写。请用电脑上的 Chrome 或 Edge，或下载 .bin。", cp_pro="高级用户可用命令行：",
     con="连接", con_steps=["在 Cardputer 上选择语言，再选家里的 Wi-Fi（2.4 GHz）。", "找不到主机？按 <b>S</b>，选择 <b>Switch IP</b>，输入主机地址（在 Switch 上：设置 › 互联网）。", "要修改频率，需先配对一次：<b>S</b> › <b>Control</b>，然后在 Switch 上按住 <b>ZL+ZR</b> 再按 <b>−</b>。"], allkeys="全部按键",
@@ -133,6 +132,7 @@ T["zh"] = dict(
     uv_h='简单模式、降压与内存', uv_p='简单模式用进度条显示一切，无需记住频率。专家模式（按 <b>V</b>）显示数值并提供降压（按 <b>U</b>）。', uv_a='简单总览', uv_b='降压', uv_c='试运行中', uv_note='新电压只在一次启动中生效。一切正常就保留；死机或重启后恢复原值。浏览器页面有同样的滑块和说明。', uv_tested='降压已在同一台主机上测试：试运行与保留、重启后及通过 hekate Safe Mode 恢复原值、CPU 降压一级并游戏几分钟。未测试：真实死机后的恢复、在主机上用浏览器降压、降低其他电压、长时间游戏。重启后主机可自动跳过锁屏。',
     mem_p='专家模式下还可调节内存（按 <b>M</b>）：最高频率、时序和电压，同样只试运行一次启动。', mem_a='内存', mem_note='错误的内存设置可能损坏文件：请先备份存储卡和主机。', mem_tested='内存设置已在同一台主机上测试：试运行一项内存电压、恢复原值、取消。未测试：更改频率或时序、保留内存设置、死机后的恢复。',
     rm="出问题了？如何删除", rm_text="主机无法开机？把 SD 卡插到电脑上，删除文件夹 <code>atmosphere/contents/0100000000005357</code>。这样程序也就卸载了；如需要，可一并删除 <code>config/swmon</code>。",
+    hero_sw='下载 Switch 版', hero_cp='Cardputer', sw='安装到 Switch', sw_get='下载 Switch 版 (ZIP)', sw_steps=['在电脑上下载 ZIP 并打开。', '把主机的 SD 卡插入电脑。', '把 ZIP 里的 <code>0100000000005357</code> 文件夹复制到卡上的 <code>atmosphere/contents</code> 中。只复制这个文件夹，不要替换整个 <code>atmosphere</code> 文件夹。', '把卡装回主机并开机。完成：NXCockpit 会自动启动。'], sw_tree='它在卡上的位置', sw_noreader='没有读卡器？用数据线连接主机，在 hekate 中打开 Tools › USB Tools › SD Card。',
     thanks="整个项目得以实现，要感谢", legal="与 Nintendo、M5Stack 无关。")
 
 # Titles and keywords for search engines
@@ -179,7 +179,12 @@ details>div{padding:0 20px 18px;color:#c3cad6}details ol,details ul{margin:0 0 1
 code{background:#1b202c;border-radius:5px;padding:1px 6px;font-size:.88em;overflow-wrap:anywhere}
 .warn{border-left:3px solid #f0c13a;padding-left:12px}
 footer{border-top:1px solid var(--line);padding:30px 0 46px;color:var(--mut);font-size:14px}
-@media(max-width:820px){.hero,.web{grid-template-columns:1fr;gap:34px}.three{grid-template-columns:1fr;max-width:420px;margin:0 auto}.hero{padding-bottom:52px}section{padding:48px 0}}
+.sw{display:grid;grid-template-columns:1.4fr 1fr;gap:40px;align-items:start}.sw>*{min-width:0}
+.sw ol{padding-left:22px;font-size:18px}.sw li{margin-bottom:12px}
+.big-btn{font-size:18px;padding:16px 30px}.small{color:var(--mut);font-size:15px}
+.tree{margin:0;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px}.tree figcaption{color:var(--mut);font-size:14px}
+.tree pre{margin:12px 0 0;font:15px/1.9 ui-monospace,Menlo,Consolas,monospace;overflow-x:auto}.tree b{color:var(--acc)}
+@media(max-width:820px){.hero,.web,.sw{grid-template-columns:1fr;gap:34px}.three{grid-template-columns:1fr;max-width:420px;margin:0 auto}.hero{padding-bottom:52px}section{padding:48px 0}}
 """
 
 # Screens reachable with the arrow keys on the drawn Cardputer: rows are pages (left/right), columns go down.
@@ -285,13 +290,12 @@ def page(lang):
           "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "sameAs": REPO}
     setup = (
         fold(t["need"], "<ul>" + "".join(f"<li>{x}</li>" for x in t["need_list"]) + "</ul>")
-        + f'<div id="switch"></div>' + fold("1 · " + t["sw"], ol(t["sw_steps"]) + f'<p><a class="btn" href="{up}download/nxcockpit-switch.zip" download>{t["sw_get"]}</a></p>')
-        + f'<div id="cardputer"></div>' + fold("2 · " + t["cp"], ol(t["cp_steps"])
+        + f'<div id="cardputer"></div>' + fold("1 · " + t["cp"], ol(t["cp_steps"])
             + f'<div class="btns"><esp-web-install-button manifest="{up}firmware/manifest.json"><button class="btn" slot="activate">{t["cp_btn"]}</button>'
               f'<span slot="unsupported" class="warn">{t["cp_bad"]}</span><span slot="not-allowed" class="warn">{t["cp_bad"]}</span></esp-web-install-button>'
               f'<a class="btn alt" href="{up}firmware/nxcockpit-cardputer.bin" download>{t["cp_bin"]} · v{VERSION}</a></div>'
               f'<p>{t["cp_pro"]} <code>esptool.py --chip esp32s3 write_flash 0x0 nxcockpit-cardputer.bin</code></p>')
-        + fold("3 · " + t["con"], ol(t["con_steps"]) + f'<p><a href="{REPO}/tree/main/cardputer#keys">{t["allkeys"]}</a></p>')
+        + fold("2 · " + t["con"], ol(t["con_steps"]) + f'<p><a href="{REPO}/tree/main/cardputer#keys">{t["allkeys"]}</a></p>')
         + fold(t["safe"], f'<p class="warn">{t["risk"]}</p><p>{t["tested"]}</p><p>{t["uv_tested"]}</p><p>{t["mem_tested"]}</p>')
         + fold(t["rm"], f'<p>{t["rm_text"]}</p>'))
     return f"""<!doctype html>
@@ -313,16 +317,21 @@ def page(lang):
 <meta name="theme-color" content="#07080c">
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="{up}favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="{up}style.css?v=4">
+<link rel="stylesheet" href="{up}style.css?v=5">
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
 {redirect}</head>
 <body>
 <header><div class="w"><a class="logo" href="./">NXCOCKPIT</a><nav><a href="{REPO}">GitHub</a><select id="lang" aria-label="Language">{options}</select></nav></div></header>
 <main class="w">
 <div class="hero">
-<div><h1>{t["h1"]}</h1><p class="lead">{t["lead"]}</p><div class="btns"><a class="btn" href="#setup">{t["install"]}</a><a class="btn alt" href="#web">{t["offline"]}</a></div></div>
+<div><h1>{t["h1"]}</h1><p class="lead">{t["lead"]}</p><div class="btns"><a class="btn" href="#switch">{t["hero_sw"]}</a><a class="btn alt" href="#cardputer">{t["hero_cp"]}</a><a class="btn alt" href="#web">{t["offline"]}</a></div></div>
 <div id="demo" data-base="{s}">{device(s + "over.svg")}<div class="lcd big"><img src="{s}over.svg" width="960" height="540" alt="NXCockpit, Cardputer ADV"></div><p class="hint">{t["keys"]}</p></div>
 </div>
+<section id="switch"><h2>{t["sw"]}</h2><div class="sw"><div><p><a class="btn big-btn" href="{up}download/nxcockpit-switch.zip" download>{t["sw_get"]}</a></p>{ol(t["sw_steps"])}<p class="small">{t["sw_noreader"]}</p></div>
+<figure class="tree"><figcaption>{t["sw_tree"]}</figcaption><pre>SD
+└─ atmosphere
+   └─ contents
+      └─ <b>0100000000005357</b></pre></figure></div></section>
 <section><h2>{t["graphs"]}</h2><div class="three">{mini(s + "load-graph.svg", t["g_load"])}{mini(s + "mem-graph.svg", t["g_temp"])}{mini(s + "sens-graph.svg", t["g_power"])}</div><p class="note">{t["g_note"]}</p></section>
 <section><h2>{t["uv_h"]}</h2><p class="lead">{t["uv_p"]} {t["mem_p"]}</p><div class="three">{mini(s + "simple.svg", t["uv_a"])}{mini(s + "uv.svg", t["uv_b"])}{mini(s + "mem.svg", t["mem_a"])}</div><p class="note">{t["uv_note"]} {t["mem_note"]}</p></section>
 <section id="web"><div class="web"><div><h2>{t["web"]}</h2><p class="lead">{t["web_text"]}</p><p><a class="btn" href="{up}offline/nxcockpit.html" download="nxcockpit.html">{t["web_get"]}</a></p><p class="lead">{t["web_how"]}</p></div>

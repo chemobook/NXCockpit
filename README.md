@@ -4,6 +4,8 @@ Monitoring and overclock control for a modded Nintendo Switch from another devic
 
 **Website, downloads and guide: https://chemobook.github.io/NXCockpit/** (English, Русский, Español, Deutsch, Français, 中文)
 
+**On the Switch: [download the ZIP](https://chemobook.github.io/NXCockpit/download/nxcockpit-switch.zip) and follow [these four steps](#install-on-the-switch).**
+
 ## Parts
 
 NXCockpit is a program on the console plus clients that talk to it over a small [protocol](PROTOCOL.md).
@@ -55,14 +57,16 @@ Since 0.7.0 (Mariko only): RAM clock ceiling, timings t1–t8, VDD2 and VDDQ, DV
 
 > **Warning.** Overclocking can cause crashes, overheating and data loss. Use it at your own risk and back up your SD card and NAND.
 
-## Install
+## Install on the Switch
 
-1. Download [`switch/release/exefs.nsp`](switch/release/exefs.nsp) or build it yourself (see below).
-2. Put these files on the SD card:
-   - `/atmosphere/contents/0100000000005357/exefs.nsp`
-   - `/atmosphere/contents/0100000000005357/toolbox.json` (from [`switch/`](switch/))
-3. Start **swmon** from the ovlSysmodules overlay. An easier way is the ZIP from the [website](https://chemobook.github.io/NXCockpit/): with it swmon starts by itself at boot.
-4. Open `http://switchmon.local:8765/api/v1/info` (or use the console's IP address).
+**[⬇ Download for Switch (ZIP)](https://chemobook.github.io/NXCockpit/download/nxcockpit-switch.zip)**
+
+1. Download the ZIP on a computer and open it.
+2. Insert the console's SD card into the computer (no card reader: in hekate open **Tools › USB Tools › SD Card**).
+3. From the ZIP, copy the folder `0100000000005357` into `atmosphere/contents` on the card. Copy only this folder, do not replace the whole `atmosphere` folder.
+4. Put the card back and turn the console on. swmon starts by itself.
+
+Then flash the Cardputer and connect it: [website guide](https://chemobook.github.io/NXCockpit/#cardputer).
 
 To remove it, delete `/atmosphere/contents/0100000000005357/` and, if you like, `/config/swmon/`. The log is `/config/swmon/log.txt`.
 
