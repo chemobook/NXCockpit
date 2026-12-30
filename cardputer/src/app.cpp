@@ -24,7 +24,7 @@ int sysView(int item) { return item == SYS_GAME ? 0 : item < SYS_AUTO ? 1 : 2; }
 
 enum Page { OVER, PCPU, PGPU, PRAM, PSYS, PSENS, PPROFILE, PCHEATS, PPADS, PSET, PAGES };  // keys 1-9, 0 follow this order
 enum Screen { MAIN, LANG, MODE, SCAN, TEXT, APINFO, PAIRING, CONFIRM, HELP, ABOUT };
-enum Setting { S_LANG, S_MODE, S_NET, S_APPASS, S_IP, S_PAIR, S_BRIGHT, S_SNAP, S_ABOUT, S_COUNT };
+enum Setting { S_LANG, S_VIEW, S_MODE, S_NET, S_APPASS, S_IP, S_PAIR, S_BRIGHT, S_SNAP, S_ABOUT, S_COUNT };
 
 Platform* P;
 Settings cfg;
@@ -42,10 +42,11 @@ std::vector<WifiNet> nets;
 bool scanning = false;
 
 constexpr int HIST = 300;
-enum Series { H_CPU, H_GPU, H_RAM, H_TEMP, H_FAN, H_POWER, H_TCPU, H_TGPU, H_COUNT };
+enum Series { H_CPU, H_GPU, H_RAM, H_TEMP, H_FAN, H_POWER, H_TCPU, H_TGPU, H_MCPU, H_MGPU, H_MRAM, H_COUNT };
 float hist[H_COUNT][HIST];
 int histLen = 0;
 uint32_t histSeq = 0;
+float tMax[3] = {-999, -999, -999};  // SoC, CPU, GPU: the highest seen since start or since R
 
 const char* tr(const char* en, const char* ru) { return cfg.ru ? ru : en; }
 void say(const std::string& s, uint32_t color = OK, int ms = 3000) { toast = s; toastColor = color; toastUntil = P->ms() + ms; }
@@ -222,6 +223,7 @@ void stepTarget(int unit, int dir) {
 void openSetting(int i) {
     switch (i) {
         case S_LANG: cfg.ru = !cfg.ru; store(); break;
+        case S_VIEW: cfg.expert = !cfg.expert; store(); break;
         case S_MODE: screen = MODE; cursor = cfg.apMode; break;
         case S_NET: cfg.apMode ? (void)(screen = APINFO) : startScan(); break;
         case S_APPASS:
@@ -381,6 +383,39 @@ void button(M5Canvas& c, int y, int h, const std::string& label, uint32_t color,
     text(c, fB, 118, y + h / 2 + 6, label, sel ? BG : T1, textdatum_t::baseline_center);
 }
 
+// A bar filled up to `part` (0..1), its colour running from green through amber to red along its length.
+void bar(M5Canvas& c, int x, int y, int w, int h, float part) {
+    c.fillRoundRect(x, y, w, h, 3, GRID);
+    int n = part < 0 ? 0 : (int)lroundf(std::min(part, 1.0f) * w);
+    for (int i = 0; i < n; i++) {
+        float t = (float)i / (w - 1), k = t < 0.5f ? t * 2 : t * 2 - 1;
+        uint32_t a = t < 0.5f ? OK : 0xE5B80B, b = t < 0.5f ? 0xE5B80B : 0xE5383B;
+        auto mix = [&](int shift) { return (uint32_t)lroundf(((a >> shift) & 255) * (1 - k) + ((b >> shift) & 255) * k) << shift; };
+        uint32_t col = mix(16) | mix(8) | mix(0);
+        c.drawFastVLine(x + i, y, h, col);
+    }
+}
+// One line of the plain view: name, bar, value, and the temperature of that part if it has one.
+void gauge(M5Canvas& c, int y, const std::string& label, float part, const std::string& value, float temp = -999, bool die = false) {
+    text(c, fM, 4, y + 16, label, T2, textdatum_t::baseline_left);
+    bar(c, 100, y + 4, 52, 13, part);
+    text(c, fB, 198, y + 16, value, T1, textdatum_t::baseline_right);
+    if (temp > -100) text(c, fB, 231, y + 16, deg(temp), heat(temp, die), textdatum_t::baseline_right);
+}
+float share(float v) { return v < 0 ? -1 : v / 100; }
+float warmth(float t) { return t <= -100 ? -1 : (t - 25) / 65; }  // 25° empty, 90° full
+std::string pct(float v) { return v < 0 ? "—" : std::to_string((int)lroundf(v)) + "%"; }
+
+// The clocks a unit can be set to here, for the scale of its bar and graph.
+void clockRange(int unit, int& lo, int& hi) {
+    lo = hi = 0;
+    for (int f : sh.freqs[unit]) {
+        if (f > limitMhz(unit)) continue;
+        if (!lo || f < lo) lo = f;
+        hi = std::max(hi, f);
+    }
+}
+
 // Dots on the right edge: where you are among several screens.
 void dots(M5Canvas& c, int n, int at) {
     for (int i = 0; i < n; i++) c.fillSmoothCircle(237, 77 - n * 5 + i * 10, 2, i == at ? T1 : T3);
@@ -416,7 +451,7 @@ void facts(M5Canvas& c, int y0, const std::vector<std::pair<std::string, std::st
     }
 }
 
-int levels(int p) { return p == OVER ? 3 : p == PSYS || p == PSENS ? 2 : p >= PCPU && p <= PRAM ? 1 : 0; }
+int levels(int p) { return p == OVER ? 3 : p == PSYS || p == PSENS || (p >= PCPU && p <= PRAM) ? 2 : 0; }
 
 // A battery with its charge inside as a plain number (38 px with the knob, room for a bolt and "100").
 void batteryIcon(M5Canvas& c, int x, int pct, uint32_t fill, bool charging) {
@@ -469,29 +504,46 @@ std::string flow(float w) {
 void unitPage(M5Canvas& c, int unit) {
     const Unit& u = unit == 0 ? sh.live.cpu : unit == 1 ? sh.live.gpu : sh.live.ram;
     uint32_t color = kUnitColor[unit];
-    if (level == 1) {
+    float t = unit == 0 ? sh.live.tCpu : unit == 1 ? sh.live.tGpu : sh.live.tSoc;
+    bool die = unit < 2 && t > -100;
+    if (t <= -100) t = sh.live.tSoc;
+    int lo, hi;
+    clockRange(unit, lo, hi);
+    if (level == 1) {  // has the clock reached the target and does it stay there
+        int goal = targetMhz(unit);
+        float top = std::max({hi, goal, u.mhz, 1});
+        graph(c, 22, 112, H_MCPU + unit, 0, top, color, std::string(tr("Clock, MHz", "Частота, МГц")) + (goal ? tr(", target ", ", цель ") + std::to_string(goal) : ""), num(u.mhz));
+        if (goal)
+            for (int x = 8; x < 228; x += 8) c.drawFastHLine(x, 41 + 89 - (int)(goal / top * 89), 4, PWR);
+        return;
+    }
+    if (level == 2) {
         graph(c, 22, 55, unit, 0, 100, color, tr("Load", "Загрузка"), num((int)lroundf(u.load), "%"));
-        float die = unit == 0 ? sh.live.tCpu : unit == 1 ? sh.live.tGpu : -999;
-        if (die > -100)
-            graph(c, 79, 55, unit == 0 ? H_TCPU : H_TGPU, 20, 100, TEMP, unit == 0 ? tr("CPU temperature", "Температура ЦП") : tr("GPU temperature", "Температура ГП"), deg(die));
-        else
-            graph(c, 79, 55, H_TEMP, 20, 90, TEMP, tr("SoC temperature", "Температура SoC"), deg(sh.live.tSoc));
+        float peak = tMax[die ? unit + 1 : 0];
+        std::string name = !die ? "SoC" : unit == 0 ? tr("CPU", "ЦП") : tr("GPU", "ГП");
+        graph(c, 79, 55, !die ? H_TEMP : unit == 0 ? H_TCPU : H_TGPU, 20, die ? 100 : 90, TEMP,
+              name + tr(" temp., max ", " темп., макс ") + deg(peak), deg(t));
         return;
     }
     int goal = targetMhz(unit), gov = governor(unit);
+    if (!cfg.expert) {
+        float part = hi > lo ? (float)(u.mhz - lo) / (hi - lo) : -1;
+        gauge(c, 22, tr("Load", "Загрузка"), share(u.load), pct(u.load));
+        gauge(c, 44, u.overrideMhz ? tr("Manual", "Вручную") : tr("Speed", "Скорость"), part, num(u.mhz));
+        text(c, fS, 231, 49, tr("MHz", "МГц"), T3, textdatum_t::top_right);
+        gauge(c, 66, tr("Heat", "Нагрев"), warmth(t), deg(t));
+    } else {
     c.fillRoundRect(3, 22, 126, 64, 4, PANEL);
     c.fillRect(3, 26, 3, 56, color);
     text(c, fS, 11, 24, tr("now, MHz", "сейчас, МГц"), T2);
     text(c, fXL, 11, 84, num(u.mhz), T1, textdatum_t::bottom_left);
-    float t = unit == 0 ? sh.live.tCpu : unit == 1 ? sh.live.tGpu : sh.live.tSoc;
-    bool die = unit < 2 && t > -100;
-    if (t <= -100) t = sh.live.tSoc;
     text(c, fB, 125, 23, deg(t), heat(t, die), textdatum_t::top_right);
     c.fillRoundRect(132, 22, 101, 64, 4, PANEL);
     text(c, fS, 139, 24, u.overrideMhz ? tr("manual", "вручную") : tr("target", "цель"), u.overrideMhz ? PWR : T2);
     text(c, fT, 139, 39, goal ? std::to_string(goal) : "—", T1);
     std::string extra = unit == 2 ? (sh.live.ramUsed < 0 ? "" : dec(sh.live.ramUsed / 1024.0f, "G")) : num(u.mv, "mV");
     text(c, fS, 139, 67, num((int)lroundf(u.load), "%") + " · " + extra, T2);
+    }
     int base = goal ? goal : u.mhz;
     c.fillRoundRect(3, 89, 230, 44, 4, pending[unit] ? SEL : PANEL);
     text(c, fT, 120, 90, "−   " + std::to_string(pending[unit] ? pending[unit] : base) + "   +", pending[unit] ? T1 : T3, textdatum_t::top_center);
@@ -518,13 +570,23 @@ void pages(M5Canvas& c) {
     scrollDots(c);
     switch (page) {
         case OVER:
-            if (level == 0) {
+            if (level == 0 && !cfg.expert) {
+                gauge(c, 22, tr("CPU", "Процессор"), share(v.cpu.load), pct(v.cpu.load), v.tCpu, true);
+                gauge(c, 44, tr("Graphics", "Графика"), share(v.gpu.load), pct(v.gpu.load), v.tGpu, true);
+                gauge(c, 66, tr("Memory", "Память"), share(v.ram.load), pct(v.ram.load));
+                gauge(c, 88, tr("Chip heat", "Нагрев"), warmth(v.tSoc), deg(v.tSoc));
+                gauge(c, 110, tr("Fan", "Вентилятор"), share(v.fan), pct(v.fan));
+            } else if (level == 0) {
                 const Unit* units[3] = {&v.cpu, &v.gpu, &v.ram};
                 const char* plain[3] = {tr("CPU MHz", "ЦП МГц"), tr("GPU MHz", "ГП МГц"), tr("RAM MHz", "ОЗУ МГц")};
-                const char* hand[3] = {tr("CPU manual", "ЦП вручную"), tr("GPU manual", "ГП вручную"), tr("RAM manual", "ОЗУ вручную")};
+                const char* hand[3] = {tr("CPU set", "ЦП ручн."), tr("GPU set", "ГП ручн."), tr("RAM set", "ОЗУ ручн.")};
                 for (int i = 0; i < 3; i++) {
                     bool manual = units[i]->overrideMhz;
                     tileAt(c, i, kUnitColor[i], manual ? hand[i] : plain[i], num(units[i]->mhz), T1, manual ? PWR : T2);
+                }
+                for (int i = 0; i < 2; i++) {  // CPU and GPU temperature in the corner of their cards
+                    float t = i ? v.tGpu : v.tCpu;
+                    if (t > -100) text(c, fS, 3 + i * 116 + 111, TOP + 5, deg(t), heat(t, true), textdatum_t::top_right);
                 }
                 tileAt(c, 3, TEMP, "SoC", deg(v.tSoc), heat(v.tSoc));
             } else if (level == 1) {
@@ -544,8 +606,16 @@ void pages(M5Canvas& c) {
         case PGPU: unitPage(c, 1); return;
         case PRAM: unitPage(c, 2); return;
         case PSENS:
-            if (level == 0) {
-                facts(c, 22, {{"SoC", deg(v.tSoc)}, {tr("CPU / GPU", "ЦП / ГП"), deg(v.tCpu) + " / " + deg(v.tGpu)}, {tr("Board", "Плата"), deg(v.tPcb)}, {tr("Skin", "Корпус"), deg(v.tSkin)},
+            if (level == 0 && !cfg.expert) {
+                gauge(c, 22, tr("CPU", "Процессор"), warmth(v.tCpu), deg(v.tCpu));
+                gauge(c, 44, tr("Graphics", "Графика"), warmth(v.tGpu), deg(v.tGpu));
+                gauge(c, 66, tr("Chip", "Чип"), warmth(v.tSoc), deg(v.tSoc));
+                gauge(c, 88, tr("Case", "Корпус"), warmth(v.tSkin), deg(v.tSkin));
+                text(c, fS, 118, 117, tr("Max: CPU ", "Максимум: ЦП ") + deg(tMax[1]) + tr("  GPU ", "  ГП ") + deg(tMax[2]) + "   R", T2, textdatum_t::top_center);
+            } else if (level == 0) {
+                auto peak = [](float now, float max) { return deg(now) + tr("   max ", "   макс ") + deg(max); };
+                facts(c, 22, {{"SoC", peak(v.tSoc, tMax[0])}, {tr("CPU", "ЦП"), peak(v.tCpu, tMax[1])}, {tr("GPU", "ГП"), peak(v.tGpu, tMax[2])},
+                              {tr("Board / skin", "Плата / корпус"), deg(v.tPcb) + " / " + deg(v.tSkin)},
                               {tr("Battery", "Батарея"), deg(v.tBat)}, {tr("Fan", "Вентилятор"), num(v.fan, "%")}});
             } else if (level == 1) {
                 facts(c, 22, {{onBattery() ? tr("Console draw", "Расход консоли") : tr("Into battery", "В батарею"), flow(v.powerW)},
@@ -635,6 +705,7 @@ void pages(M5Canvas& c) {
         case PSET: {
             std::vector<std::pair<std::string, std::string>> items = {
                 {tr("Language", "Язык"), tr("English", "Русский")},
+                {tr("Mode (V)", "Режим (V)"), cfg.expert ? tr("expert", "экспертный") : tr("simple", "простой")},
                 {tr("Connect via", "Связь"), cfg.apMode ? tr("direct", "напрямую") : tr("router", "роутер")},
                 {tr("Network", "Сеть"), cfg.apMode ? P->apName() : cfg.ssid},
                 {tr("Own Wi-Fi key", "Свой пароль"), cfg.apPass},
@@ -718,10 +789,13 @@ void appTick() {
                 histLen--;
             }
             const Live& v = sh.live;
-            float row[H_COUNT] = {v.cpu.load, v.gpu.load, v.ram.load, v.tSoc, (float)v.fan, v.hasPower ? fabsf(v.powerW) : -999, v.tCpu, v.tGpu};
+            float row[H_COUNT] = {v.cpu.load, v.gpu.load, v.ram.load, v.tSoc, (float)v.fan, v.hasPower ? fabsf(v.powerW) : -999, v.tCpu, v.tGpu,
+                                  (float)v.cpu.mhz, (float)v.gpu.mhz, (float)v.ram.mhz};
             for (int i = 0; i < H_COUNT; i++) hist[i][histLen] = (i < H_TEMP && row[i] < 0) ? -999 : row[i];
             histLen++;
         }
+        const float temps[3] = {sh.live.tSoc, sh.live.tCpu, sh.live.tGpu};
+        for (int i = 0; i < 3; i++) tMax[i] = std::max(tMax[i], temps[i]);
         // Thermal guard: drop manual clocks at 80 °C (game profiles are not touched).
         const Live& v = sh.live;
         if (v.tSoc >= 80 && sh.paired && (v.cpu.overrideMhz || v.gpu.overrideMhz || v.ram.overrideMhz) && P->ms() - guardAt > 10000) {
@@ -829,6 +903,8 @@ void appKey(Key k) {
         if (level) level = cursor = 0; else goPage(OVER);
         return;
     }
+    if (ch == 'v') { cfg.expert = !cfg.expert; store(); say(cfg.expert ? tr("Expert mode", "Экспертный режим") : tr("Simple mode", "Простой режим")); return; }
+    if (ch == 'r' && (page == PSENS || (page >= PCPU && page <= PRAM))) { tMax[0] = tMax[1] = tMax[2] = -999; say(tr("Maximum reset", "Максимум сброшен")); return; }
     if (ch == 'p') { paused = !paused; say(paused ? tr("Graphs paused", "Графики на паузе") : tr("Graphs running", "Графики идут")); return; }
     if (ch == '[' && window > 0) window--;
     if (ch == ']' && window < 2) window++;
@@ -984,7 +1060,7 @@ void appDraw(M5Canvas& c) {
             const char* rows[][2] = {{", /", tr("pages", "карточки")}, {"; .", tr("up / down", "вверх / вниз")},
                 {"1-9 0", tr("jump to page", "сразу к карточке")}, {"- +", tr("clock, then Enter", "частота, затем Enter")},
                 {"W / G", tr("to profile / governor", "в профиль / говернор")}, {"X", tr("remove manual", "снять ручные")}, {"[ ] P", tr("graph time / pause", "графики: время/пауза")},
-                {"S  `", tr("settings / back", "настройки / назад")}, {"Enter", tr("press a button", "нажать кнопку")}, {"G0", tr("brightness", "яркость")}};
+                {"S  `", tr("settings / back", "настройки / назад")}, {"V / R", tr("mode / reset max", "режим / сброс макс.")}, {"G0", tr("brightness", "яркость")}};
             dots(c, 2, cursorHelp);
             for (int i = 0; i < 5; i++) {
                 text(c, fB, 6, 22 + i * 19, rows[i + cursorHelp * 5][0], T1);

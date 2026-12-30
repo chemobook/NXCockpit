@@ -6,6 +6,7 @@
 
 struct Settings {
     bool ru = false, apMode = false, setupDone = false;
+    bool expert = false;  // screen mode: false = simple (bars and percent), true = expert (MHz and details); key V
     std::string ssid, pass, apPass, manualIp, lastIp, token;
     int brightness = 2;  // 0..3
 };

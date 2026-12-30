@@ -31,7 +31,7 @@ struct Cardputer : Platform {
         prefs.putBool("ru", s.ru); prefs.putBool("apmode", s.apMode); prefs.putBool("done", s.setupDone);
         prefs.putString("ssid", s.ssid.c_str()); prefs.putString("pass", s.pass.c_str()); prefs.putString("appass", s.apPass.c_str());
         prefs.putString("ip", s.manualIp.c_str()); prefs.putString("lastip", s.lastIp.c_str()); prefs.putString("token", s.token.c_str());
-        prefs.putInt("bright", s.brightness);
+        prefs.putInt("bright", s.brightness); prefs.putBool("expert", s.expert);
     }
     void applyWifi(const Settings& s) override {
         if (apOn) { web.stop(); dns.stop(); WiFi.softAPdisconnect(true); apOn = false; }
@@ -92,7 +92,7 @@ Settings load() {
     s.ru = prefs.getBool("ru", false); s.apMode = prefs.getBool("apmode", false); s.setupDone = prefs.getBool("done", false);
     s.ssid = prefs.getString("ssid", "").c_str(); s.pass = prefs.getString("pass", "").c_str(); s.apPass = prefs.getString("appass", "").c_str();
     s.manualIp = prefs.getString("ip", "").c_str(); s.lastIp = prefs.getString("lastip", "").c_str(); s.token = prefs.getString("token", "").c_str();
-    s.brightness = prefs.getInt("bright", 2);
+    s.brightness = prefs.getInt("bright", 2); s.expert = prefs.getBool("expert", false);
     if (s.apPass.size() < 8) {
         WiFi.mode(WIFI_STA);  // radio on: esp_random() is then truly random
         s.apPass = "nx-" + std::to_string(10000000 + esp_random() % 90000000);

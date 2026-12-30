@@ -3,6 +3,15 @@
 Pocket remote for [swmon](../switch/): live clocks, load, temperatures, fan and power, manual clocks,
 Horizon OC game profiles and Atmosphère cheats. English and Russian. Version 0.3.5.
 
+## Simple and expert mode
+
+`V` (or Settings › Mode) switches between them; the choice is remembered. A new install starts in simple mode.
+
+- **Simple**: bars running from green to red. Overview: CPU, graphics and memory load in percent with the CPU and GPU temperature, chip temperature, fan. CPU, GPU and RAM pages: load, speed (where the clock stands between the lowest and highest allowed here) and heat. Sensors: temperatures as bars, the highest CPU and GPU ones below.
+- **Expert**: clocks in MHz, voltages, targets; the overview cards carry the CPU and GPU temperature; Sensors shows now and maximum.
+
+In both modes `↓` on the CPU, GPU and RAM pages opens the clock graph (dashed line = target), then load and temperature. `R` on those pages and on Sensors starts the maximum again.
+
 ## Gamepads and System pages
 
 Need swmon 0.4.0; restart and power off need 0.5.0. Gamepads: player number, Bluetooth or USB, battery in steps of 25% (approximate, especially on third-party pads) and charging. System: first FPS, the game's render height (needs SaltyNX) and screen rate; below them USB 2.0 / 3.0, restart and turn off the console (both ask first); below that whether swmon starts together with the console, the charger and the network. The console cannot measure watts, dock temperature or gamepad signal.
@@ -37,6 +46,8 @@ Download mode: power switch OFF, hold **G0**, plug in the USB cable, release G0.
 | `-` `+` then `Enter` | choose and apply a temporary clock (CPU, GPU, RAM pages) |
 | `W` / `X` | save the clock to the game profile / remove manual clocks |
 | `G` | Horizon OC governor on/off until reboot (CPU, GPU pages; swmon 0.3.0) |
+| `V` | simple / expert mode |
+| `R` | reset the highest temperatures (sensors, CPU, GPU, RAM pages) |
 | `[` `]` `P` | graph time span / pause |
 | `S`, `` ` `` | settings, back |
 | `H` | help |
