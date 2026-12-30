@@ -180,6 +180,12 @@ bool platHw(Hw& o) {
     if (!readCtx() || !g_full) return false;
     for (int i = 0; i < 3; i++) { o.speedo[i] = g_ctx.speedos[i]; o.iddq[i] = g_ctx.iddq[i]; }
     o.dramId = g_ctx.dramID;
+    // Horizon OC 2.6.1 reports 0 here, so the id is read from the system itself
+    if (R_SUCCEEDED(splInitialize())) {
+        u64 v = 0;
+        if (R_SUCCEEDED(splGetConfig(SplConfigItem_DramId, &v))) o.dramId = (int)v;
+        splExit();
+    }
     o.dram8gb = g_ctx.isDram8GB;
     o.waferX = g_ctx.waferX; o.waferY = g_ctx.waferY;
     o.valid = true;
