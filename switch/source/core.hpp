@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-#define SWMON_VERSION "0.4.1"
+#define SWMON_VERSION "0.4.2"
 #define SWMON_API 1
 #define SWMON_HTTP_PORT 8765
 #define SWMON_BEACON_PORT 8766
@@ -99,6 +99,8 @@ void platExit();
 uint64_t platNowMs();            // wall clock, ms since epoch
 uint64_t platMonoMs();           // monotonic
 uint32_t platIpv4();             // network byte order, 0 if no network
+void platNetReset();             // restart the socket service (all sockets must be closed)
+void platSleepMs(int ms);
 void platInfo(Info& out);
 bool platHw(Hw& out);
 bool platState(State& out);

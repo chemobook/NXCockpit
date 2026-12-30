@@ -22,21 +22,7 @@ void __libnx_initheap(void) {
     fake_heap_end = nx_inner_heap + nx_inner_heap_size;
 }
 
-void __appInit(void) {
-    Result rc = smInitialize();
-    if (R_FAILED(rc)) diagAbortWithResult(MAKERESULT(Module_Libnx, LibnxError_InitFail_SM));
-
-    // Tell libnx which firmware it runs on (needed for correct IPC on new firmware).
-    if (R_SUCCEEDED(setsysInitialize())) {
-        SetSysFirmwareVersion fw;
-        if (R_SUCCEEDED(setsysGetFirmwareVersion(&fw))) hosversionSet(MAKEHOSVERSION(fw.major, fw.minor, fw.micro) | BIT(31));
-        setsysExit();
-    }
-
-    rc = fsInitialize();
-    if (R_FAILED(rc)) diagAbortWithResult(MAKERESULT(Module_Libnx, LibnxError_InitFail_FS));
-    fsdevMountSdmc();
-
+static void netInit(void) {
     // Socket buffers. The BSD service carves every socket's buffers out of one pool of
     // (tx + rx + udp) * sb_efficiency bytes; 0.1.1 had room for ~2 TCP sockets only, so new
     // connections failed. Now: small buffers, room for ~10 sockets (listen + 4 live + HTTP + UDP).
@@ -52,6 +38,24 @@ void __appInit(void) {
     socketInitialize(&cfg);  // if Wi-Fi is off, sockets still work later when it comes up
 }
 
+void __appInit(void) {
+    Result rc = smInitialize();
+    if (R_FAILED(rc)) diagAbortWithResult(MAKERESULT(Module_Libnx, LibnxError_InitFail_SM));
+
+    // Tell libnx which firmware it runs on (needed for correct IPC on new firmware).
+    if (R_SUCCEEDED(setsysInitialize())) {
+        SetSysFirmwareVersion fw;
+        if (R_SUCCEEDED(setsysGetFirmwareVersion(&fw))) hosversionSet(MAKEHOSVERSION(fw.major, fw.minor, fw.micro) | BIT(31));
+        setsysExit();
+    }
+
+    rc = fsInitialize();
+    if (R_FAILED(rc)) diagAbortWithResult(MAKERESULT(Module_Libnx, LibnxError_InitFail_FS));
+    fsdevMountSdmc();
+
+    netInit();
+}
+
 void __appExit(void) {
     socketExit();
     fsdevUnmountAll();
@@ -61,6 +65,11 @@ void __appExit(void) {
 }
 
 static volatile bool g_running = true;
+
+void platNetReset() {
+    socketExit();
+    netInit();
+}
 
 int main(int argc, char** argv) {
     (void)argc; (void)argv;

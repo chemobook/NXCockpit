@@ -541,6 +541,16 @@ void sendBeacon() {
     sendto(g_beacon, j.s.data(), j.s.size(), 0, (sockaddr*)&a, sizeof a);
 }
 
+// After sleep or a network change the console's listening socket can die without any error: the port
+// just answers "connection refused". So the sockets are reopened instead of trusted.
+void closeNet(bool everything) {
+    if (g_listen >= 0) { close(g_listen); g_listen = -1; }
+    if (g_beacon >= 0) { close(g_beacon); g_beacon = -1; }
+    if (!everything) return;
+    for (auto& c : g_conns) closeConn(c);
+    g_mdns.close();
+}
+
 }  // namespace
 
 void serverRun(volatile bool* running) {
@@ -549,13 +559,39 @@ void serverRun(volatile bool* running) {
     g_hwOk = platHw(g_hw);
     g_pair.load();
 
-    uint64_t nextBeacon = 0, nextListenTry = 0;
+    uint64_t nextBeacon = 0, nextListenTry = 0, nextIpCheck = 0, lastAccept = platMonoMs();
+    uint64_t prevMono = platMonoMs(), prevWall = platNowMs();
+    uint32_t netIp = platIpv4();
+    int listenFails = 0;
+    bool logListen = true;
     while (*g_running) {
-        uint64_t now = platMonoMs();
+        uint64_t now = platMonoMs(), wall = platNowMs();
+        const char* why = nullptr;
+        if (now - prevMono > 10000 || (wall && prevWall && wall > prevWall + 10000)) why = "woke up";
+        prevMono = now; prevWall = wall;
+        if (now >= nextIpCheck) {
+            nextIpCheck = now + 2000;
+            uint32_t ip = platIpv4();
+            if (ip != netIp) { netIp = ip; why = "address changed"; }
+        }
+        if (why) {
+            platLog("network: %s, reopening sockets", why);
+            closeNet(true);
+            nextListenTry = now; nextBeacon = now; lastAccept = now; logListen = true;
+        } else if (g_listen >= 0 && now - lastAccept > 30000) {
+            closeNet(false);  // nobody has connected for a while: fresh listener, live clients stay
+            nextListenTry = now; lastAccept = now;
+        }
         if (g_listen < 0 && now >= nextListenTry) {
             g_listen = openListen();
-            if (g_listen < 0) { nextListenTry = now + 5000; platLog("listen failed, errno %d (retry in 5 s)", errno); }  // network not ready yet
-            else platLog("listening on %d", SWMON_HTTP_PORT);
+            if (g_listen < 0) {  // network not ready yet
+                nextListenTry = now + 5000; logListen = true;
+                platLog("listen failed, errno %d (retry in 5 s)", errno);
+                if (netIp && ++listenFails >= 4) { platLog("network: restarting the socket service"); closeNet(true); platNetReset(); listenFails = 0; }
+            } else {
+                if (logListen) platLog("listening on %d", SWMON_HTTP_PORT);
+                logListen = false; listenFails = 0;
+            }
         }
         if (!g_mdns.ready() && now >= nextListenTry) g_mdns.open();
         if (now >= nextBeacon) { sendBeacon(); nextBeacon = now + 2000; }
@@ -585,6 +621,14 @@ void serverRun(volatile bool* running) {
         }
         int timeout = g_pair.watching() ? 50 : anyLive ? 100 : 250;
         int r = poll(fds, n, timeout);
+        if (r < 0 && errno != EINTR) {
+            platLog("poll failed, errno %d", errno);
+            closeNet(true);
+            platNetReset();
+            nextListenTry = platMonoMs() + 1000; logListen = true;
+            platSleepMs(1000);
+            continue;
+        }
 
         if (g_pair.watching() || true) g_pair.tick(platMonoMs(), g_pair.watching() && platPairComboPressed());
         // close idle HTTP connections (browsers open spare sockets that never send anything)
@@ -601,6 +645,7 @@ void serverRun(volatile bool* running) {
                     if (e == EBADF || e == ENOTSOCK || e == EINVAL) { close(g_listen); g_listen = -1; nextListenTry = platMonoMs() + 1000; }
                     continue;
                 }
+                lastAccept = platMonoMs();
                 Conn* slot = nullptr;
                 for (auto& c : g_conns) if (c.fd < 0) { slot = &c; break; }
                 if (!slot) {  // full: drop the oldest plain HTTP connection, never a live one

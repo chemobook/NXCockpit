@@ -53,6 +53,9 @@ static float wave(float base, float amp, float period) {
     return base + amp * sinf(2 * 3.14159f * t / period) + (rand() % 100 - 50) / 50.0f;
 }
 static int g_gov[2] = {-1, -1};
+#include <unistd.h>
+void platNetReset() {}
+void platSleepMs(int ms) { usleep(ms * 1000); }
 static bool g_usb30 = false, g_autostart = false;
 bool platAutostart(bool on) { g_autostart = on; return true; }
 bool platUsb30(bool on) { g_usb30 = on; return true; }

@@ -131,6 +131,8 @@ uint64_t platNowMs() {
     return 0;
 }
 
+void platSleepMs(int ms) { svcSleepThread((s64)ms * 1000000LL); }
+
 uint32_t platIpv4() {
     u32 ip = 0;
     if (g_nifm && R_SUCCEEDED(nifmGetCurrentIpAddress(&ip))) return ip;  // network byte order
