@@ -287,6 +287,21 @@ std::string cut(M5Canvas& c, Font& f, std::string s, int w) {
     return s + "…";
 }
 
+// A name that does not fit runs sideways: it waits a second, scrolls to its end, waits, starts over.
+void marquee(M5Canvas& c, int slot, Font& f, int x, int y, int w, int h, int base, const std::string& s, uint32_t color) {
+    static std::string shown[2];  // 0 = page heading, 1 = selected list row
+    static uint32_t since[2] = {0, 0};
+    int over = width(c, f, s) - w;
+    if (over <= 0) { text(c, f, x, base, s, color, textdatum_t::baseline_left); return; }
+    if (s != shown[slot]) { shown[slot] = s; since[slot] = P->ms(); }
+    constexpr uint32_t WAIT = 1000, STEP = 30;  // ms at each end, ms per pixel
+    uint32_t t = (P->ms() - since[slot]) % (2 * WAIT + over * STEP);
+    int off = t < WAIT ? 0 : std::min<int>(over, (t - WAIT) / STEP);
+    c.setClipRect(x, y, w, h);
+    text(c, f, x - off, base, s, color, textdatum_t::baseline_left);
+    c.clearClipRect();
+}
+
 int wrap(M5Canvas& c, Font& f, int x, int y, int w, const std::string& s, uint32_t color, bool center = false) {
     std::string line, word;
     auto flush = [&] {
@@ -372,7 +387,8 @@ void list(M5Canvas& c, int y0, int rows, const std::vector<std::pair<std::string
         Font& rf = width(c, fM, items[i].first) + width(c, fM, items[i].second) <= 208 ? fM : fS;
         std::string right = cut(c, rf, items[i].second, 120);
         int rw = width(c, rf, right);
-        text(c, fM, 10, y + 15, cut(c, fM, items[i].first, 212 - rw), i == cursor ? T1 : T2, textdatum_t::baseline_left);
+        if (i == cursor) marquee(c, 1, fM, 10, y, 212 - rw, 19, y + 15, items[i].first, T1);
+        else text(c, fM, 10, y + 15, cut(c, fM, items[i].first, 212 - rw), T2, textdatum_t::baseline_left);
         text(c, rf, 229, y + 15, right, T1, textdatum_t::baseline_right);
     }
     // the same dots as on the data pages: one per screenful (at most 6), the lit one follows the scroll
@@ -523,7 +539,7 @@ void pages(M5Canvas& c) {
             return;
         case PPROFILE: {
             // whose profile: the game's name on its own line, the columns under it
-            text(c, fS, 8, 21, v.tid.empty() ? std::string(tr("global", "общий")) : cut(c, fS, gameName(v.tid), 224), T1);
+            marquee(c, 0, fS, 8, 20, 224, 17, 33, v.tid.empty() ? std::string(tr("global", "общий")) : gameName(v.tid), T1);
             text(c, fS, 135, 38, tr("CPU", "ЦП"), CPU, textdatum_t::top_right);
             text(c, fS, 184, 38, tr("GPU", "ГП"), GPU, textdatum_t::top_right);
             text(c, fS, 232, 38, tr("RAM", "ОЗУ"), RAM, textdatum_t::top_right);
@@ -542,7 +558,7 @@ void pages(M5Canvas& c) {
             if (!v.tid.empty()) {
                 std::string game = gameName(v.tid);
                 Font& f = width(c, fB, game) <= 228 ? fB : fS;
-                text(c, f, 6, 21, cut(c, f, game, 228), T1);
+                marquee(c, 0, f, 6, 19, 228, 19, 34, game, T1);
             }
             if (v.tid.empty()) wrap(c, fM, 6, 58, 228, tr("Start a game on the Switch", "Запусти игру на Switch"), T2, true);
             else if (!sh.cheatsOk) wrap(c, fM, 6, 58, 228, tr("Reading cheats…", "Читаю читы…"), T2, true);
