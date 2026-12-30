@@ -92,6 +92,7 @@ void goPage(int p) {
 
 void ask(const std::string& text, std::function<void()> yes) {
     confirmText = text;
+    toastUntil = 0;  // an older notice must not cover the question
     confirmDone = yes;
     confirmBack = screen;
     screen = CONFIRM;
@@ -837,7 +838,7 @@ void appDraw(M5Canvas& c) {
             const char* rows[][2] = {{", /", tr("pages", "карточки")}, {"; .", tr("up / down", "вверх / вниз")},
                 {"1-9 0", tr("jump to page", "сразу к карточке")}, {"- =", tr("choose clock", "выбрать частоту")}, {"Enter", tr("apply", "применить")},
                 {"W / G", tr("to profile / governor", "в профиль / говернор")}, {"X", tr("remove manual", "снять ручные")}, {"[ ] P", tr("graph time / pause", "графики: время/пауза")},
-                {"S  `", tr("settings / back", "настройки / назад")}, {"U / G0", tr("USB 3.0 / brightness", "USB 3.0 / яркость")}};
+                {"S  `", tr("settings / back", "настройки / назад")}, {"U G0", tr("USB 3.0 / light", "USB 3.0 / яркость")}};
             for (int i = 0; i < 5; i++) {
                 text(c, fB, 6, 22 + i * 19, rows[i + cursorHelp * 5][0], T1);
                 text(c, fM, 56, 22 + i * 19, rows[i + cursorHelp * 5][1], T2);
