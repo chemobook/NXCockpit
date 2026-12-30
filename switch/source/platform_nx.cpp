@@ -344,12 +344,21 @@ static void readExtras(State& s) {
             }
             if (a.battery_level <= 4) p.battery = (int)a.battery_level;
             p.charging = a.is_charging;
+            // Ask for the player's link first; the per-pad call reported "rail" for a Pro-style pad on FW 23.5.0.
+            u8 npad = 0;
             HidsysUniquePadId ids[4];
             s32 n = 0;
-            HidNpadInterfaceType itf;
-            if (hidsys && R_SUCCEEDED(hidsysGetUniquePadsFromNpad(id, ids, 4, &n)) && n > 0 &&
-                R_SUCCEEDED(hidsysGetUniquePadInterface(ids[0], &itf)) && itf >= 1 && itf <= 3)
-                p.conn = (int)itf;
+            HidNpadInterfaceType itf = (HidNpadInterfaceType)0;
+            if (hidsys && hosversionAtLeast(10, 0, 0) && R_FAILED(hidsysGetNpadInterfaceType(id, &npad))) npad = 0;
+            if (hidsys && (R_FAILED(hidsysGetUniquePadsFromNpad(id, ids, 4, &n)) || n <= 0 || R_FAILED(hidsysGetUniquePadInterface(ids[0], &itf))))
+                itf = (HidNpadInterfaceType)0;
+            int link = npad >= 1 && npad <= 3 ? (int)npad : (int)itf;
+            if (link >= 1 && link <= 3) p.conn = link;
+            static int seen[9];
+            if (seen[i] != 1 + npad * 100 + (int)itf * 10 + n) {
+                seen[i] = 1 + npad * 100 + (int)itf * 10 + n;
+                platLog("pad %d: style 0x%x, link %d, pad link %d, pads %d", i, style, (int)npad, (int)itf, (int)n);
+            }
             c.pads.push_back(p);
         }
         if (!psm) psm = R_SUCCEEDED(psmInitialize());

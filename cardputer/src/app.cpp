@@ -503,7 +503,7 @@ void pages(M5Canvas& c) {
             } else {
                 row(c, 23, tr("Autostart [A]", "Автозапуск [A]"), v.autostart < 0 ? "—" : v.autostart ? tr("ON", "ВКЛ") : tr("off", "выкл"), v.autostart == 1 ? OK : T3);
                 row(c, 61, "swmon", sh.swmon.empty() ? "—" : sh.swmon, CPU);
-                wrap(c, fS, 6, 104, 228, tr("Takes effect at the next boot", "Действует со следующего включения"), T3, true);
+                wrap(c, fS, 6, 104, 228, tr("From the next boot", "Со следующего включения"), T3, true);
             }
             return;
         }
