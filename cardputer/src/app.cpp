@@ -42,7 +42,7 @@ std::vector<WifiNet> nets;
 bool scanning = false;
 
 constexpr int HIST = 300;
-enum Series { H_CPU, H_GPU, H_RAM, H_TEMP, H_FAN, H_POWER, H_COUNT };
+enum Series { H_CPU, H_GPU, H_RAM, H_TEMP, H_FAN, H_POWER, H_TCPU, H_TGPU, H_COUNT };
 float hist[H_COUNT][HIST];
 int histLen = 0;
 uint32_t histSeq = 0;
@@ -81,7 +81,11 @@ int targetMhz(int unit) {
     for (int m = 0; m < 4; m++)
         if (sh.profileOk && sh.live.mode == kModes[m]) {
             bool charging = m == 1 || m == 2;
-            return sh.profile[m][unit] ? sh.profile[m][unit] : charging ? sh.profile[0][unit] : 0;
+            for (auto* p : {sh.profile, sh.global}) {
+                if (p[m][unit]) return p[m][unit];
+                if (charging && p[0][unit]) return p[0][unit];
+            }
+            return 0;
         }
     return 0;
 }
@@ -467,7 +471,11 @@ void unitPage(M5Canvas& c, int unit) {
     uint32_t color = kUnitColor[unit];
     if (level == 1) {
         graph(c, 22, 55, unit, 0, 100, color, tr("Load", "Загрузка"), num((int)lroundf(u.load), "%"));
-        graph(c, 79, 55, H_TEMP, 20, 90, TEMP, tr("SoC temperature", "Температура SoC"), deg(sh.live.tSoc));
+        float die = unit == 0 ? sh.live.tCpu : unit == 1 ? sh.live.tGpu : -999;
+        if (die > -100)
+            graph(c, 79, 55, unit == 0 ? H_TCPU : H_TGPU, 20, 100, TEMP, unit == 0 ? tr("CPU temperature", "Температура ЦП") : tr("GPU temperature", "Температура ГП"), deg(die));
+        else
+            graph(c, 79, 55, H_TEMP, 20, 90, TEMP, tr("SoC temperature", "Температура SoC"), deg(sh.live.tSoc));
         return;
     }
     int goal = targetMhz(unit), gov = governor(unit);
@@ -710,7 +718,7 @@ void appTick() {
                 histLen--;
             }
             const Live& v = sh.live;
-            float row[H_COUNT] = {v.cpu.load, v.gpu.load, v.ram.load, v.tSoc, (float)v.fan, v.hasPower ? fabsf(v.powerW) : -999};
+            float row[H_COUNT] = {v.cpu.load, v.gpu.load, v.ram.load, v.tSoc, (float)v.fan, v.hasPower ? fabsf(v.powerW) : -999, v.tCpu, v.tGpu};
             for (int i = 0; i < H_COUNT; i++) hist[i][histLen] = (i < H_TEMP && row[i] < 0) ? -999 : row[i];
             histLen++;
         }
@@ -854,7 +862,13 @@ void appKey(Key k) {
     }
     if (k.down) { if (level < levels(page)) level++; return; }
     if (k.up) { if (level) level--; return; }
-    if (ch == 'x' && (page == PPROFILE || page == OVER)) { if (canChange()) linkOverrideClear(); return; }
+    if (ch == 'x' && (page == PPROFILE || page == OVER)) {
+        if (canChange()) {
+            linkOverrideClear();
+            if (governor(0) >= 0) { linkGovernorReset(); govByHand[0] = govByHand[1] = false; }  // back to the profiles
+        }
+        return;
+    }
 
     if (page >= PCPU && page <= PRAM && !level && sh.conn == Conn::Online) {
         int u = page - PCPU;
@@ -880,7 +894,8 @@ void appKey(Key k) {
             if (mhz && canChange()) {
                 std::string what = std::string(pageName(page)) + " " + std::to_string(mhz) + (cfg.ru ? " МГц" : " MHz");
                 std::string where = std::string(modeName(sh.live.mode)) + ", " + (sh.live.tid.empty() ? tr("global profile", "общий профиль") : tr("this game", "эта игра"));
-                ask(what + tr(" → profile: ", " → в профиль: ") + where + "?", [u, mhz] { linkSaveProfile(u, mhz); pending[u] = 0; });
+                std::string tid = sh.live.tid, mode = sh.live.mode;  // the console may be docked or change games before Enter
+                ask(what + tr(" → profile: ", " → в профиль: ") + where + "?", [u, mhz, tid, mode] { linkSaveProfile(u, mhz, tid, mode); pending[u] = 0; });
             }
         }
     }

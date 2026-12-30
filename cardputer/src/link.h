@@ -40,6 +40,7 @@ struct Shared {
     uint32_t seq = 0;  // grows with every live sample
     std::vector<int> freqs[3];
     int profile[4][3] = {};  // [handheld, charging_usb, charging_official, docked][cpu,gpu,ram]
+    int global[4][3] = {};   // the global profile, what a game without its own clock runs on
     bool profileOk = false;
     std::vector<Cheat> cheats;
     bool cheatsOk = false, hasCheatBuild = true;
@@ -64,7 +65,7 @@ void linkGovernorKeep(int unit, bool on);      // the same as linkGovernor, with
 void linkAutostart(bool on);                 // swmon starts with the console, from the next boot
 void linkUsb30(bool on);                     // saved on the SD card, applies after reboot
 void linkPower(bool reboot);                // false = turn the console off
-void linkSaveProfile(int module, int mhz);       // current game (or global), current mode
+void linkSaveProfile(int module, int mhz, const std::string& tid, const std::string& mode);  // tid "" = global
 void linkSnapshot();
 void linkWatchCheats(bool on);
 void linkSetCheat(int id, bool on);

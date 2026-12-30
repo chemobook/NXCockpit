@@ -199,10 +199,16 @@ bool loadFreqs() {
 void loadProfile(const std::string& tid) {
     JsonDocument d;
     bool ok = http("GET", "/api/v1/profiles?tid=" + (tid.empty() ? "global" : tid), "", d) == 200;
+    JsonDocument g;
+    bool gok = ok && !tid.empty() && http("GET", "/api/v1/profiles?tid=global", "", g) == 200;
+    JsonDocument& from = tid.empty() ? d : g;
     std::lock_guard<std::mutex> l(mx);
     S.profileOk = ok;
     for (int m = 0; m < 4 && ok; m++)
-        for (int k = 0; k < 3; k++) S.profile[m][k] = d["profiles"][kModes[m]][kKeys[k]] | 0;
+        for (int k = 0; k < 3; k++) {
+            S.profile[m][k] = d["profiles"][kModes[m]][kKeys[k]] | 0;
+            if (tid.empty() || gok) S.global[m][k] = from["profiles"][kModes[m]][kKeys[k]] | 0;
+        }
 }
 
 void loadCheats() {
@@ -555,9 +561,7 @@ void linkPower(bool reboot) {
 void linkUsb30(bool on) {
     post([on] { change("POST", "/api/v1/usb30", on ? "{\"enabled\":true}" : "{\"enabled\":false}", "ok:usb30"); });
 }
-void linkSaveProfile(int m, int mhz) {
-    std::string tid, mode;
-    { std::lock_guard<std::mutex> l(mx); tid = S.live.tid; mode = S.live.mode; }
+void linkSaveProfile(int m, int mhz, const std::string& tid, const std::string& mode) {
     post([=] {
         if (change("PUT", "/api/v1/profiles?tid=" + (tid.empty() ? std::string("global") : tid),
                    "{\"mode\":\"" + mode + "\"," + one(m, mhz) + "}", "ok:saved"))
