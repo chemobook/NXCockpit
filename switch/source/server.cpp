@@ -567,6 +567,11 @@ void serverRun(volatile bool* running) {
     while (*g_running) {
         // Sockets or SD writes left open during sleep or shutdown can hang the console.
         Power power = platPowerPoll();
+        if (power == Power::Off) {
+            platLog("power: shutting down or rebooting, swmon exits");
+            closeNet(true);
+            platShutdown();  // does not return
+        }
         if (power == Power::Down) {
             if (!asleep) { platLog("power: going to sleep or off"); closeNet(true); platPowerRelease(); asleep = true; }
             platPowerAck();

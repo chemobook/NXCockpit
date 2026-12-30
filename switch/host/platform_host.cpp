@@ -66,6 +66,8 @@ Power platPowerPoll() {
 }
 void platPowerRelease() {}
 void platPowerAck() { g_power = 0; }
+#include <cstdlib>
+void platShutdown() { exit(0); }
 void platSleepMs(int ms) { usleep(ms * 1000); }
 static bool g_usb30 = false, g_autostart = false;
 bool platAutostart(bool on) { g_autostart = on; return true; }

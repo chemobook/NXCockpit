@@ -412,6 +412,7 @@ Power platPowerPoll() {
         if (R_FAILED(pscPmModuleGetRequest(&g_psc, &g_pscState, &flags))) return Power::None;
         g_pscReady = true;
     }
+    if (g_pscState == PscPmState_ReadyShutdown) return Power::Off;
     return g_pscState == PscPmState_Awake || g_pscState == PscPmState_ReadyAwaken || g_pscState == PscPmState_ReadyAwakenCritical
                ? Power::Up : Power::Down;
 }
@@ -434,6 +435,21 @@ void platPowerRelease() {
     platPairWatch(false);
     if (g_extrasHid) { hidExit(); g_extrasHid = false; }
     g_extrasAt = 0;
+    if (g_hoc) { hocclkIpcExit(); g_hoc = false; g_full = false; }  // reconnects on the next read
+}
+
+// Nothing of ours may be left open while the console powers off: a hang here needs a held power button.
+void platShutdown() {
+    platPowerRelease();
+    stopLoadThreads();
+    socketExit();
+    if (g_time) timeExit();
+    if (g_nifm) nifmExit();
+    fsdevUnmountAll();
+    fsExit();
+    platPowerAck();
+    powerExit();
+    svcExitProcess();
 }
 
 bool platState(State& s) {
