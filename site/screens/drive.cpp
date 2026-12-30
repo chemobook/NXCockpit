@@ -8,7 +8,7 @@
 static Shared S; static uint32_t T = 1000;
 const char* const kModes[4] = {"handheld", "charging_usb", "charging_official", "docked"};
 void linkStart() {} void linkNetwork(bool, const std::string&) {} void linkTarget(const std::string&, const std::string&) {} void linkToken(const std::string&) {}
-Shared linkGet() { return S; } std::string linkTakeNotice() { return ""; } void linkPair(const std::string&) {} void linkUnpair() {} void linkOverride(int, int) {} void linkOverrideClear() {}
+Shared linkGet() { return S; } std::string linkTakeNotice() { return ""; } void linkPair(const std::string&) {} void linkUnpair() {} void linkOverride(int, int) {} void linkOverrideClear(const char*) {} void linkGovernorKeep(int, bool) {}
 void linkGovernor(int, bool) {} void linkGovernorReset() {} void linkSaveProfile(int, int) {} void linkSnapshot() {} void linkWatchCheats(bool) {} void linkSetCheat(int, bool) {}
 void linkAutostart(bool) {} void linkUsb30(bool) {} void linkPower(bool) {}
 struct Host : Platform {
@@ -26,7 +26,7 @@ int main(int argc, char** argv) {  // drive <state file>
         else if (k == "key") { std::string a; is >> a; keys.push_back(a); }
         else if (k == "cpu") is >> v.cpu.mhz >> v.cpu.targetMhz >> v.cpu.overrideMhz >> v.cpu.mv >> v.cpu.load >> v.gov[0];
         else if (k == "gpu") is >> v.gpu.mhz >> v.gpu.targetMhz >> v.gpu.overrideMhz >> v.gpu.mv >> v.gpu.load >> v.gov[1];
-        else if (k == "misc") is >> v.ram.mhz >> v.ram.load >> v.tSoc >> v.fan >> v.fps >> v.batPct >> v.powerW;
+        else if (k == "misc") is >> v.ram.mhz >> v.ram.load >> v.tSoc >> v.fan >> v.fps >> v.batPct >> v.powerW, v.tCpu = v.tSoc + 2, v.tGpu = v.tSoc + 1;
         else if (k == "profile") { S.profileOk = true; for (auto& m : S.profile) for (int& x : m) is >> x; }
         else if (k == "cheat") { Cheat c{(int)S.cheats.size(), "", false, false}; int on; is >> on; c.on = on; std::getline(is >> std::ws, c.name); S.cheats.push_back(c); S.cheatsOk = true; }
         else if (k == "hist") { std::vector<float> r(6); for (float& x : r) is >> x; hist.push_back(r); }
