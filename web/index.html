@@ -78,6 +78,7 @@ details summary{cursor:pointer;font-weight:700}details>*+*{margin-top:8px}
   <div id="details" hidden>
     <p class="note small" id="devnote" hidden></p>
     <div class="dev" id="devlist"></div>
+    <div class="row"><button id="devsave" data-t="devsave"></button></div>
   </div>
   <div id="setup">
     <form class="row" id="connect"><input type="text" id="addr" autocomplete="off" spellcheck="false"><button class="p" id="go" data-t="connect"></button></form>
@@ -217,10 +218,10 @@ uvsigns:"What went wrong",uvsi:[["Does not boot, black screen after the Atmosphe
 p_cpu_uv_low:["CPU UV, low clocks","Steps 0–8. Start with 1 and add one at a time."],p_cpu_uv_high:["CPU UV, high clocks","Steps 0–13. At 0, clocks above 1963 MHz stay locked."],p_cpu_vmin_low:["CPU minimum, low","Usual range 590–620 mV. Below 590 is not advised."],p_cpu_vmin_high:["CPU minimum, high","720–750 mV in the guide; fast RAM may need 850–870."],p_gpu_table:["GPU table","0 none, 1 SLT, 2 HiOPT, 3 HiOPT-15, 4 High UV. Higher means less voltage."],p_gpu_offset:["GPU offset","mV added to the table. Minus lowers. Go by 5 and test every step."],p_gpu_vmin:["GPU minimum","Faster RAM needs more. Artefacts: raise it."],p_cpu_uv:["CPU UV","Start with 1 and add one at a time."],p_cpu_vmin:["CPU minimum","Lower only in small steps and test."],
 uvlow590:"Below what the guide advises.",
 e_trial_running:"A trial is already running: keep or cancel it first.",e_need_autostart:"Turn on swmon autostart first.",e_no_kip:"No supported Horizon OC kip on the SD card.",e_kip_mismatch:"The kip and the Horizon OC settings differ: Save KIP Settings in Horizon OC and restart.",e_kip_not_loaded:"The console was started without the kip.",e_step_too_big:"Too big a step for one trial.",e_no_trial:"There is no trial.",
-more:"Details",less:"Hide",
+more:"Details",less:"Hide",devsave:"Save",
 devpair:"Serial numbers and addresses are shown to a paired page only: pair on the Console tab.",devold:"Serial numbers need swmon 0.8.0 or newer on the console.",devfail:"Could not read the details.",devwait:"Reading…",
-devg:{console:"Console",chip:"Chip and memory",battery:"Battery and screen",sd:"Memory card",emmc:"Built-in storage",pad:"Controller"},
-devk:{serial:"Serial number",serial_system:"Serial seen by the system",model:"Model",nickname:"Console name",region:"Region",tv:"TV",wifi_mac:"Wi-Fi MAC",bt_mac:"Bluetooth MAC",device_id:"Device ID",wifi_name:"Wi-Fi network",system:"Running from",cal0blank:"Serial hidden (cal0blank)",uptime_s:"On for",health_pct:"Battery health",lot:"Battery lot",screen_id:"Screen code",total_b:"Size",free_b:"Free",maker:"Maker",name:"Model",made:"Made",cid:"CID",wear_a:"Wear, fast area",wear_b:"Wear, main area",speedo:"Speedo CPU / GPU / SoC",iddq:"IDDQ CPU / GPU / SoC",ramsize:"RAM",dramid:"RAM chip id",wafer:"Wafer X / Y"},
+devg:{console:"Console",chip:"Chip and memory",battery:"Battery and screen",sd:"Memory card",emmc:"Built-in storage",pad:"Controller",factory:"Factory data",software:"Software",now:"Right now"},
+devk:{serial:"Serial number",serial_system:"Serial seen by the system",model:"Model",nickname:"Console name",region:"Region",tv:"TV",wifi_mac:"Wi-Fi MAC",bt_mac:"Bluetooth MAC",device_id:"Device ID",wifi_name:"Wi-Fi network",system:"Running from",cal0blank:"Serial hidden (cal0blank)",uptime_s:"On for",health_pct:"Battery health",lot:"Battery lot",screen_id:"Screen code",total_b:"Size",free_b:"Free",maker:"Maker",name:"Model",made:"Made",cid:"CID",wear_a:"Wear, fast area",wear_b:"Wear, main area",speedo:"Speedo CPU / GPU / SoC",iddq:"IDDQ CPU / GPU / SoC",ramsize:"RAM",dramid:"RAM chip id",wafer:"Wafer X / Y",screen:"Screen",config_id:"Configuration ID",cal_version:"CAL0 version",cal_updates:"CAL0 updates",product_code:"Product code",region_code:"Region code",color_code:"Colour code",body_color:"Body colour code",bezel_color:"Bezel colour code",battery_ver:"Battery version",usbc_ver:"USB-C power circuit",touch_vendor:"Touch controller",imu_type:"Motion sensor",imu_mount:"Sensor mount",stick_l:"Left stick type",stick_r:"Right stick type",hekate:"hekate",emummc_path:"emuMMC folder",modules:"Start with the console",fatal_count:"Fatal error reports",fatal_last:"Latest fatal report",crash_count:"Crash reports",crash_last:"Latest crash report",temps:"SoC / board / battery",battery_now:"Battery",charger:"Charger",fan:"Fan",clocks:"CPU / GPU / RAM, MHz"},
 yes:"yes",no:"no",gb:"GB",hmin:"{0} h {1} min",wear:"{0}% of rated life used",worn:"over its rated life",
 console:"Your console",connect:"Connect",change:"Another address",addr:"Console IP, for example 192.168.1.50",
 samenet:"The console must run the swmon program and be on the same Wi-Fi as this computer.",
@@ -266,10 +267,10 @@ uvsigns:"Что означает сбой",uvsi:[["Не загружается, 
 p_cpu_uv_low:["Уровень UV ЦП, низкие частоты","Ступени 0–8. Начинайте с 1 и добавляйте по одной."],p_cpu_uv_high:["Уровень UV ЦП, высокие частоты","Ступени 0–13. При 0 частоты выше 1963 МГц не открываются."],p_cpu_vmin_low:["Минимум ЦП, низ","Обычно 590–620 мВ. Ниже 590 не советуют."],p_cpu_vmin_high:["Минимум ЦП, верх","По гайду 720–750 мВ, с быстрой памятью бывает нужно 850–870."],p_gpu_table:["Таблица ГП","0 нет, 1 SLT, 2 HiOPT, 3 HiOPT-15, 4 High UV. Чем больше номер, тем меньше вольт."],p_gpu_offset:["Сдвиг ГП","Милливольты поверх таблицы. Минус снижает. Шаг 5, проверяйте каждый."],p_gpu_vmin:["Минимум ГП","Чем быстрее память, тем больше нужно. Артефакты: поднять."],p_cpu_uv:["Уровень UV ЦП","Начинайте с 1 и добавляйте по одной."],p_cpu_vmin:["Минимум ЦП","Снижайте маленькими шагами и проверяйте."],
 uvlow590:"Ниже, чем советует гайд.",
 e_trial_running:"Проба уже идёт: сначала оставьте или отмените её.",e_need_autostart:"Сначала включите автозапуск swmon.",e_no_kip:"На карте нет подходящего kip от Horizon OC.",e_kip_mismatch:"kip и настройки Horizon OC расходятся: нажмите Save KIP Settings в Horizon OC и перезагрузите приставку.",e_kip_not_loaded:"Приставка запущена без kip.",e_step_too_big:"Слишком большой шаг для одной пробы.",e_no_trial:"Пробы нет.",
-more:"Подробнее",less:"Свернуть",
+more:"Подробнее",less:"Свернуть",devsave:"Сохранить",
 devpair:"Серийные номера и адреса видит только сопряжённая страница: сопрягите её на вкладке «Приставка».",devold:"Для серийных номеров на приставке нужна программа swmon 0.8.0 или новее.",devfail:"Не получилось прочитать подробности.",devwait:"Читаю…",
-devg:{console:"Приставка",chip:"Чип и память",battery:"Батарея и экран",sd:"Карта памяти",emmc:"Встроенная память",pad:"Геймпад"},
-devk:{serial:"Серийный номер",serial_system:"Номер, который видит система",model:"Модель",nickname:"Имя приставки",region:"Регион",tv:"Телевизор",wifi_mac:"MAC Wi-Fi",bt_mac:"MAC Bluetooth",device_id:"Device ID",wifi_name:"Сеть Wi-Fi",system:"Откуда запущена",cal0blank:"Номер скрыт (cal0blank)",uptime_s:"Работает",health_pct:"Состояние батареи",lot:"Партия батареи",screen_id:"Код экрана",total_b:"Объём",free_b:"Свободно",maker:"Производитель",name:"Модель",made:"Выпуск",cid:"CID",wear_a:"Износ, быстрая область",wear_b:"Износ, основная область",speedo:"Speedo CPU / GPU / SoC",iddq:"IDDQ CPU / GPU / SoC",ramsize:"ОЗУ",dramid:"ID чипа ОЗУ",wafer:"Пластина X / Y"},
+devg:{console:"Приставка",chip:"Чип и память",battery:"Батарея и экран",sd:"Карта памяти",emmc:"Встроенная память",pad:"Геймпад",factory:"Заводские данные",software:"Прошивка и программы",now:"Сейчас"},
+devk:{serial:"Серийный номер",serial_system:"Номер, который видит система",model:"Модель",nickname:"Имя приставки",region:"Регион",tv:"Телевизор",wifi_mac:"MAC Wi-Fi",bt_mac:"MAC Bluetooth",device_id:"Device ID",wifi_name:"Сеть Wi-Fi",system:"Откуда запущена",cal0blank:"Номер скрыт (cal0blank)",uptime_s:"Работает",health_pct:"Состояние батареи",lot:"Партия батареи",screen_id:"Код экрана",total_b:"Объём",free_b:"Свободно",maker:"Производитель",name:"Модель",made:"Выпуск",cid:"CID",wear_a:"Износ, быстрая область",wear_b:"Износ, основная область",speedo:"Speedo CPU / GPU / SoC",iddq:"IDDQ CPU / GPU / SoC",ramsize:"ОЗУ",dramid:"ID чипа ОЗУ",wafer:"Пластина X / Y",screen:"Экран",config_id:"Configuration ID",cal_version:"Версия CAL0",cal_updates:"Обновлений CAL0",product_code:"Код изделия",region_code:"Код региона",color_code:"Код цвета",body_color:"Код цвета корпуса",bezel_color:"Код цвета рамки",battery_ver:"Версия батареи",usbc_ver:"Схема питания USB-C",touch_vendor:"Контроллер тача",imu_type:"Датчик движения",imu_mount:"Крепление датчика",stick_l:"Тип левого стика",stick_r:"Тип правого стика",hekate:"hekate",emummc_path:"Папка emuMMC",modules:"Запускаются с приставкой",fatal_count:"Отчёты о фатальных ошибках",fatal_last:"Последний фатальный",crash_count:"Отчёты о вылетах",crash_last:"Последний вылет",temps:"SoC / плата / батарея",battery_now:"Батарея",charger:"Зарядка",fan:"Вентилятор",clocks:"ЦП / ГП / ОЗУ, МГц"},
 yes:"да",no:"нет",gb:"ГБ",hmin:"{0} ч {1} мин",wear:"израсходовано {0}% ресурса",worn:"ресурс исчерпан",
 console:"Ваша приставка",connect:"Подключить",change:"Другой адрес",addr:"IP приставки, например 192.168.1.50",
 samenet:"На приставке должна работать программа swmon, и она должна быть в той же сети Wi-Fi, что и этот компьютер.",
@@ -368,6 +369,19 @@ function devValue(k,v){
 function chipRows(){if(!hw)return{};const s=hw.speedo||{},q=hw.iddq||{},d=hw.dram||{},w=hw.wafer||{},r={};
  const three=o=>o.cpu==null?null:o.cpu+" / "+o.gpu+" / "+o.soc;
  if(three(s))r.speedo=three(s);if(three(q))r.iddq=three(q);if(d.gb!=null)r.ramsize=d.gb+" "+t.gb;if(d.id!=null)r.dramid=String(d.id);if(w.x!=null)r.wafer=w.x+" / "+w.y;return r}
+function nowRows(){const s=state;if(!s)return{};
+ return{temps:[s.temp.soc_c,s.temp.pcb_c,s.temp.battery_c].map(deg).join(" / "),battery_now:pct(s.power.battery_pct)+(s.power.battery_mv==null?"":" · "+s.power.battery_mv+" "+t.mv),
+  charger:s.charger||t.na,fan:pct(s.fan_pct),clocks:[s.cpu,s.gpu,s.ram].map(m=>m.mhz).join(" / ")}}
+// The same tables as plain text, for a service technician.
+function saveDetails(){
+ const lines=["NXCockpit · "+new Date().toLocaleString(lang),$("who").textContent];
+ const add=(title,tb)=>{lines.push("",title);for(const tr of tb.rows)lines.push(tr.cells[0].textContent+": "+tr.cells[1].textContent)};
+ for(const box of $("devlist").children)add(box.firstChild.textContent,box.lastChild);
+ const now=devBlock(t.devg.now,nowRows());if(state)add(t.devg.now,now.lastChild);
+ const a=el("a"),serial=((token&&dev)||[]).map(x=>x.id==="console"&&x.rows.serial).find(Boolean)||"switch";
+ a.href=URL.createObjectURL(new Blob([lines.join("\r\n")+"\r\n"],{type:"text/plain;charset=utf-8"}));
+ a.download="nxcockpit-"+serial.replace(/[^A-Za-z0-9-]/g,"")+"-"+new Date().toISOString().slice(0,10)+".txt";
+ document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}
 function devBlock(title,rows){const box=el("div"),tb=el("table","tbl small");
  for(const k in rows){const tr=el("tr");tr.append(el("td",null,t.devk[k]||k),el("td",null,devValue(k,rows[k])));tb.append(tr)}
  box.append(el("div","k",title),tb);return box}
@@ -602,6 +616,7 @@ $("namecancel").onclick=()=>$("nameform").hidden=true;
 $("nameform").onsubmit=e=>{e.preventDefault();const tid=$("name").dataset.tid,v=$("name").value.trim();store.set("nxc.name."+tid,v&&v!==NAMES[tid]?v:null);$("nameform").hidden=true;renderGame()};
 $("search").oninput=()=>{$("cheats").scrollTop=0;renderCheats()};
 $("onlyon").onchange=()=>{$("cheats").scrollTop=0;renderCheats()};
+$("devsave").onclick=saveDetails;
 $("more").onclick=()=>{devOpen=!devOpen;if(devOpen)loadDetails();else renderDetails()};
 $("lang").onclick=()=>setLang(lang=="ru"?"en":"ru");
 addEventListener("resize",()=>cards.forEach(draw));

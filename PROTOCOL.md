@@ -59,7 +59,7 @@ Serial numbers, addresses and card identity. Read when asked for, not part of `s
   {"id":"pad","player":0,"type":"pro","rows":{"serial":"XCW00000000001","bt_mac":"00:00:5E:00:53:03"}}
 ]}
 ```
-- Sections: `console`, `battery`, `sd`, `emmc`, `pad` (one per controller). All values are strings; a value the system does not give is left out.
+- Sections: `console`, `battery`, `factory` (calibration data: named fields only, never keys or certificates), `software` (hekate, emuMMC folder, programs started with the console, error reports), `sd`, `emmc`, `pad` (one per controller). All values are strings; a value the system does not give is left out.
 - With `cal0blank` the system reports `XAW00000000000` (`serial_system`). `serial` is then taken from Atmosphere's own copy of the calibration data in `/atmosphere/automatic_backups/`, and only from a copy whose Wi-Fi address is this console's.
 
 ### GET /api/v1/state

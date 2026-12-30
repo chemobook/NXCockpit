@@ -72,3 +72,27 @@ static inline std::string serialFromBackupName(const std::string& f) {
     if (rest != ".bin" && !(rest.size() == 13 && rest[0] == '_' && rest.compare(9, 4, ".bin") == 0)) return "";
     return f.substr(0, at);
 }
+
+// LCD vendor word of the calibration data -> panel name, as hekate reads it.
+static inline const char* panelName(uint32_t v) {
+    switch ((v & 0xff) << 8 | (v & 0xff0000) >> 16) {
+        case 0x0910: return "JDI LAM062M109A";
+        case 0x2610: return "JDI LPM062M326A";
+        case 0x0F20: return "InnoLux P062CCA-AZX";
+        case 0x0F30: return "AUO A062TAN0X";
+        case 0x1020: return "InnoLux 2J055IA-27A";
+        case 0x1030: return "AUO A055TAN0X";
+        case 0x1040: return "Sharp LQ055T1SW10";
+        case 0x2050: return "Samsung AMS699VC01";
+        default: return nullptr;
+    }
+}
+
+// The version stamp of a hekate payload (8 bytes at 0x118: "..CTC.." magic, then "655x").
+static inline std::string hekateVersion(const uint8_t* b) {
+    bool magic = false;
+    for (int i = 0; i < 2; i++) magic = magic || (b[i] == 'C' && b[i + 1] == 'T' && b[i + 2] == 'C');
+    if (!magic) return "";
+    for (int i = 4; i < 7; i++) if (b[i] < '0' || b[i] > '9') return "";
+    return std::string() + (char)b[4] + '.' + (char)b[5] + '.' + (char)b[6];
+}

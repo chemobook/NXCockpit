@@ -6,6 +6,7 @@
 #include <switch.h>
 #include <cstring>
 #include <dirent.h>
+#include <sys/stat.h>
 
 namespace {
 
@@ -26,31 +27,129 @@ std::string text(const char* p, size_t max) {
 }
 std::string num(long long v) { return std::to_string(v); }
 
-// With cal0blank the system reports XAW00000000000. Atmosphere keeps its own copy of the calibration
-// data on the SD card, named by the real serial. A copy is used only if it is this console's: its
-// Wi-Fi address has to match (a card can travel between consoles).
-std::string serialFromBackup(const uint8_t* mac) {
+// Factory calibration data. Atmosphere keeps its own copy on the SD card (the real serial is in it
+// even when cal0blank hides it from the system). A copy is used only if it is this console's: its
+// Wi-Fi address has to match, a card can travel between consoles. Only the fields named here are
+// read: the file also holds keys and certificates, and none of those leave the card.
+struct Factory {
+    std::string serial;
+    DevSection sec;
+};
+
+std::string readAt(FILE* f, long off, size_t n) {
+    std::string b(n, '\0');
+    if (fseek(f, off, SEEK_SET) || fread(&b[0], 1, n, f) != n) return "";
+    return b;
+}
+
+Factory readFactory(const uint8_t* mac) {
     static const char* kDir = "/atmosphere/automatic_backups";
+    Factory out;
+    out.sec.id = "factory";
     DIR* d = opendir(kDir);
-    if (!d) return "";
-    std::string found;
+    if (!d) return out;
     while (dirent* e = readdir(d)) {
         std::string sn = serialFromBackupName(e->d_name);
         if (sn.empty()) continue;
         FILE* f = fopen((std::string(kDir) + "/" + e->d_name).c_str(), "rb");
         if (!f) continue;
-        char magic[4] = {};
-        uint8_t m[6] = {};
-        bool ok = fread(magic, 1, 4, f) == 4 && memcmp(magic, "CAL0", 4) == 0 && fseek(f, 0x210, SEEK_SET) == 0 &&
-                  fread(m, 1, 6, f) == 6 && mac && memcmp(m, mac, 6) == 0;
+        std::string m = readAt(f, 0x210, 6);
+        if (readAt(f, 0, 4) != "CAL0" || !mac || m.empty() || memcmp(m.data(), mac, 6)) { fclose(f); continue; }
+        out.serial = sn;
+        auto word = [&](long off) {
+            std::string b = readAt(f, off, 4);
+            uint32_t v = 0;
+            if (!b.empty()) memcpy(&v, b.data(), 4);
+            return v;
+        };
+        auto str = [&](long off, size_t n) { std::string b = readAt(f, off, n); return text(b.c_str(), b.size()); };
+        auto byte = [&](long off) { std::string b = readAt(f, off, 1); return b.empty() ? std::string() : "0x" + hex((const uint8_t*)b.data(), 1); };
+        auto word16 = [&](long off) { return num(word(off) & 0xffff); };
+        auto hex32 = [&](long off) { char t[12]; uint32_t v = word(off); if (!v || v == 0xffffffffu) return std::string(); snprintf(t, sizeof t, "0x%X", v); return std::string(t); };
+        out.sec.add("config_id", str(0x40, 0x1e));
+        out.sec.add("cal_version", num(word(0x04)));
+        out.sec.add("cal_updates", word16(0x0e));
+        out.sec.add("product_code", hex32(0x3740));
+        out.sec.add("region_code", hex32(0x3510));
+        out.sec.add("color_code", hex32(0x4330));
+        out.sec.add("body_color", hex32(0x4240));
+        out.sec.add("bezel_color", hex32(0x4230));
+        out.sec.add("battery_ver", byte(0x4310));
+        out.sec.add("usbc_ver", byte(0x4210));
+        out.sec.add("touch_vendor", byte(0x4320));
+        out.sec.add("imu_type", byte(0x42f0));
+        out.sec.add("imu_mount", byte(0x4340));
+        out.sec.add("stick_l", byte(0x4270));
+        out.sec.add("stick_r", byte(0x42b0));
         fclose(f);
-        if (ok) { found = sn; break; }
+        break;
     }
     closedir(d);
-    return found;
+    return out;
 }
 
-DevSection console(bool docked) {
+// What is installed, as far as the SD card tells.
+DevSection software() {
+    DevSection s;
+    s.id = "software";
+    if (FILE* f = fopen("/bootloader/update.bin", "rb")) {
+        std::string b = readAt(f, 0x118, 8);
+        if (!b.empty()) s.add("hekate", hekateVersion((const uint8_t*)b.data()));
+        fclose(f);
+    }
+    if (FILE* f = fopen("/emummc/emummc.ini", "r")) {
+        char line[200];
+        while (fgets(line, sizeof line, f)) {
+            std::string l = line;
+            while (!l.empty() && (l.back() == '\n' || l.back() == '\r')) l.pop_back();
+            if (l.compare(0, 5, "path=") == 0) s.add("emummc_path", l.substr(5));
+        }
+        fclose(f);
+    }
+    // Background programs that start with the console: folder names, or the name the folder gives itself.
+    std::string mods;
+    int count = 0;
+    if (DIR* d = opendir("/atmosphere/contents")) {
+        while (dirent* e = readdir(d)) {
+            std::string dir = std::string("/atmosphere/contents/") + e->d_name;
+            struct stat st;
+            if (stat((dir + "/flags/boot2.flag").c_str(), &st)) continue;
+            std::string name = e->d_name;
+            if (FILE* f = fopen((dir + "/toolbox.json").c_str(), "r")) {
+                char b[512] = {};
+                size_t n = fread(b, 1, sizeof b - 1, f);
+                fclose(f);
+                std::string j(b, n);
+                size_t a = j.find("\"name\""), q = a == std::string::npos ? a : j.find('"', j.find(':', a) + 1);
+                size_t z = q == std::string::npos ? q : j.find('"', q + 1);
+                if (z != std::string::npos) name = j.substr(q + 1, z - q - 1) + " (" + name + ")";
+            }
+            if (count++ < 24) mods += (mods.empty() ? "" : ", ") + name;
+        }
+        closedir(d);
+    }
+    s.add("modules", mods);
+    // Crash and fatal error reports: how many, and the newest ones by name (it starts with the time).
+    static const char* kReports[][2] = {{"fatal_count", "/atmosphere/fatal_reports"}, {"crash_count", "/atmosphere/crash_reports"}};
+    for (auto& r : kReports) {
+        DIR* d = opendir(r[1]);
+        if (!d) continue;
+        int n = 0;
+        std::string newest;
+        while (dirent* e = readdir(d)) {
+            std::string name = e->d_name;
+            if (name.size() < 4 || name.compare(name.size() - 4, 4, ".log")) continue;
+            n++;
+            if (name > newest) newest = name;
+        }
+        closedir(d);
+        s.add(r[0], num(n));
+        if (!newest.empty()) s.add(strcmp(r[0], "fatal_count") ? "crash_last" : "fatal_last", newest.substr(0, newest.size() - 4));
+    }
+    return s;
+}
+
+DevSection console(bool docked, DevSection& factory) {
     DevSection s;
     s.id = "console";
     uint8_t mac[6] = {};
@@ -65,13 +164,14 @@ DevSection console(bool docked) {
         if (R_SUCCEEDED(setcalGetDeviceId(&id))) { char t[20]; snprintf(t, sizeof t, "%016llX", (unsigned long long)id); devId = t; }
         setcalExit();
     }
+    Factory cal = readFactory(hasMac ? mac : nullptr);
+    factory = cal.sec;
     if (R_SUCCEEDED(setsysInitialize())) {
         SetSysSerialNumber sn = {};
         std::string serial;
         if (R_SUCCEEDED(setsysGetSerialNumber(&sn))) serial = text(sn.number, sizeof sn.number);
         if (serial.empty() || serial.compare(0, 9, "XAW000000") == 0) {
-            std::string real = serialFromBackup(hasMac ? mac : nullptr);
-            s.add("serial", real);
+            s.add("serial", cal.serial);
             s.add("serial_system", serial);
         } else {
             s.add("serial", serial);
@@ -139,7 +239,12 @@ DevSection battery() {
         SetBatteryLot lot = {};
         if (R_SUCCEEDED(setcalGetBatteryLot(&lot))) s.add("lot", text(lot.lot, sizeof lot.lot));
         u32 lcd = 0;
-        if (R_SUCCEEDED(setcalGetLcdVendorId(&lcd)) && lcd) { char t[12]; snprintf(t, sizeof t, "0x%X", lcd); s.add("screen_id", t); }
+        if (R_SUCCEEDED(setcalGetLcdVendorId(&lcd)) && lcd) {
+            char t[12];
+            snprintf(t, sizeof t, "0x%X", lcd);
+            if (const char* n = panelName(lcd)) s.add("screen", n);
+            s.add("screen_id", t);
+        }
         setcalExit();
     }
     return s;
@@ -163,8 +268,11 @@ void addCid(DevSection& s, const uint8_t* cid, bool mmc) {
 
 std::vector<DevSection> platDevice(bool docked) {
     std::vector<DevSection> out;
-    out.push_back(console(docked));
+    DevSection factory;
+    out.push_back(console(docked, factory));
     out.push_back(battery());
+    out.push_back(factory);
+    out.push_back(software());
 
     DevSection sd, emmc;
     sd.id = "sd";
