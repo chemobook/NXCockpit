@@ -8,84 +8,291 @@
 <title>NXCockpit</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:#0a0c11;color:#e8ebf0;font:14px/1.45 -apple-system,"Segoe UI",sans-serif;padding-bottom:40px}
-header{display:flex;gap:12px;align-items:center;padding:14px 20px;border-bottom:1px solid #1b2030}
+:root{--line:#232a3b;--muted:#8a93a3;--accent:#d7ff3a;--warn:#f0c13a;color-scheme:dark}
+body{background:#0a0c11;color:#e8ebf0;font:14px/1.45 -apple-system,"Segoe UI",sans-serif;padding-bottom:80px}
+header{display:flex;gap:12px;align-items:center;padding:12px 20px;border-bottom:1px solid #1b2030}
 header b{letter-spacing:2px}header button{margin-left:auto}
-main{max-width:1100px;margin:0 auto;padding:18px 16px;display:grid;gap:14px}
+.dot{width:8px;height:8px;border-radius:50%;background:#3ecf6a;display:inline-block;margin-right:6px}
+.dot.off{background:var(--warn)}
+main{max-width:1100px;margin:0 auto;padding:16px;display:grid;gap:14px}
 .card{background:#121621;border:1px solid #1d2332;border-radius:14px;padding:16px;min-width:0}
-.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(290px,1fr))}
-.k{font-size:11px;letter-spacing:1.5px;color:#8a93a3;text-transform:uppercase;font-weight:700}
-.big{font-size:24px;font-weight:800}.muted{color:#8a93a3}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr))}
+.cols{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr));align-items:start}
+.col{display:grid;gap:14px;min-width:0}
+.k{font-size:11px;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;font-weight:700}
+.big{font-size:24px;font-weight:800}.muted{color:var(--muted)}.small{font-size:12.5px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.row>.grow{flex:1;min-width:0}
 button,input,select{font:inherit;border-radius:10px;border:1px solid #2a3245;background:#1d2230;color:#fff;padding:8px 12px}
-input{background:#0a0c11;flex:1;min-width:180px}
-button{font-weight:700;cursor:pointer}button.p{background:#d7ff3a;color:#111;border-color:#d7ff3a}button:disabled{opacity:.45;cursor:default}
-canvas{width:100%;height:90px;margin-top:8px;display:block}
-.note{border-left:3px solid #f0c13a;background:#1a1810;padding:10px 14px;border-radius:6px}
-.row.cheat{flex-wrap:nowrap}
+input,select{background:#0a0c11}
+input[type=text],input[type=search]{flex:1;min-width:180px}
+input[type=checkbox]{width:18px;height:18px;flex:none;accent-color:var(--accent)}
+button{font-weight:700;cursor:pointer}button:hover:not(:disabled){border-color:#56617d}
+button.p{background:var(--accent);color:#111;border-color:var(--accent)}button:disabled{opacity:.4;cursor:default}
+button.p:disabled{background:#1d2230;color:#fff;border-color:#2a3245}
+button.link{background:none;border:0;padding:0;color:var(--muted);text-decoration:underline;font-weight:400}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#game{font-size:28px;font-weight:800;line-height:1.2;margin-top:4px;overflow-wrap:anywhere}
+.chip{border:1px solid var(--line);border-radius:999px;padding:4px 11px;white-space:nowrap}
+.chip b{font-weight:800}
+canvas{width:100%;height:80px;margin-top:8px;display:block}
+.stale{opacity:.45}
+.note{border-left:3px solid var(--warn);background:#1a1810;padding:10px 14px;border-radius:6px;margin-top:10px}
+.clock{display:grid;grid-template-columns:52px 1fr minmax(150px,46%);gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.clock select{width:100%}.clock select.changed{border-color:var(--accent)}
+.clock .now{font-size:18px;font-weight:800}
+.tag{font-size:11px;font-weight:700;color:var(--warn);display:block}
+kbd{display:inline-block;min-width:42px;text-align:center;font:800 16px/1 -apple-system,"Segoe UI",sans-serif;border:1px solid #56617d;border-bottom-width:3px;border-radius:9px;padding:9px 11px;background:#1d2230}
+ol{margin:10px 0 0 20px}ol li{margin-top:8px}
+#cheats{max-height:min(60vh,520px);overflow-y:auto;margin-top:10px;border:1px solid var(--line);border-radius:10px;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#56617d transparent}
+#cheats label{display:flex;gap:10px;align-items:center;padding:9px 12px;border-bottom:1px solid #1d2332;cursor:pointer}
+#cheats label:last-child{border-bottom:0}
+#cheats label:hover{background:#171c29}
+#cheats label.off{cursor:default}
+#cheats span{min-width:0;overflow-wrap:anywhere}
+#cheats p{padding:14px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);max-width:min(560px,92vw);background:#232a3b;border:1px solid #3a445e;border-radius:12px;padding:12px 18px;box-shadow:0 8px 30px #0009;z-index:5}
+#gov .row:has(>[hidden]){margin:0}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
-<header><b>NXCOCKPIT</b><span class="muted" id="status"></span><button id="lang"></button></header>
+<header><b>NXCOCKPIT</b><span class="muted" id="status" role="status"></span><button id="lang"></button></header>
 <main>
 <section class="card">
   <div class="k" data-t="console"></div>
-  <form class="row" id="connect"><input id="addr" autocomplete="off" spellcheck="false"><button class="p" data-t="connect"></button></form>
-  <p class="muted row" data-t="samenet"></p>
-  <p class="note row" id="https" hidden data-t="https"></p>
-  <p class="row" id="msg"></p>
+  <div class="row" id="connected" hidden><span class="grow" id="who"></span><button id="change" data-t="change"></button></div>
+  <div id="setup">
+    <form class="row" id="connect"><input type="text" id="addr" autocomplete="off" spellcheck="false"><button class="p" id="go" data-t="connect"></button></form>
+    <p class="muted row small" data-t="samenet"></p>
+    <p class="muted small" data-t="where"></p>
+    <p class="note" id="https" hidden data-t="https"></p>
+  </div>
+  <p class="row" id="msg" role="status"></p>
 </section>
-<div id="live" hidden class="grid"></div>
-<div class="grid" id="panels" hidden>
-  <section class="card"><div class="k" data-t="hardware"></div><div id="hw" class="row"></div></section>
-  <section class="card"><div class="k" data-t="oc"></div>
-    <div id="unpaired"><p class="muted row" data-t="pairwhy"></p><div class="row"><button class="p" id="pair" data-t="pair"></button></div></div>
-    <div id="paired" hidden>
-      <div class="row" id="selects"></div>
-      <div class="row"><button class="p" id="apply" data-t="apply"></button><button id="reset" data-t="reset"></button><button id="snapshot" data-t="snapshot"></button><button id="forget" data-t="forget"></button></div>
-      <p class="muted row" data-t="temporary"></p>
-    </div>
+
+<div id="live" hidden class="col">
+  <section class="card">
+    <div class="k" data-t="playing"></div>
+    <div id="game"></div>
+    <div class="row small" id="gameinfo"><span class="muted" id="tid"></span><button class="link" id="rename"></button></div>
+    <form class="row" id="nameform" hidden><input type="text" id="name" maxlength="80" autocomplete="off"><button class="p" data-t="save"></button><button type="button" id="namecancel" data-t="cancel"></button></form>
+    <div class="row" id="chips"></div>
   </section>
-  <section class="card"><div class="k" data-t="cheats"></div><p class="muted row" data-t="online"></p><div id="cheats"></div></section>
+  <div class="grid" id="metrics"></div>
+  <p class="muted small" data-t="graphs"></p>
+
+  <div class="cols">
+    <div class="col">
+      <section class="card" id="paircard">
+        <div class="k" data-t="pairtitle"></div>
+        <p class="row" data-t="pairwhy"></p>
+        <ol><li data-t="step1"></li><li><span data-t="step2"></span>
+          <div class="row"><kbd>ZL</kbd>+<kbd>ZR</kbd>+<kbd>−</kbd></div>
+          <p class="muted small row" data-t="step2note"></p></li><li data-t="step3"></li></ol>
+        <div class="row"><button class="p" id="pair" data-t="pair"></button><button id="paircancel" hidden data-t="cancel"></button><b id="countdown"></b></div>
+      </section>
+      <section class="card" id="occard">
+        <div class="k" data-t="oc"></div>
+        <p class="muted small row" data-t="ochelp"></p>
+        <div id="clocks"></div>
+        <div id="gov" class="note" hidden><span id="govtext"></span><div class="row"><button id="govoff" data-t="govoff"></button></div></div>
+        <div id="ocbuttons">
+          <div class="row"><button class="p" id="apply" data-t="apply"></button><button id="reset" data-t="reset"></button></div>
+          <p class="muted small row" data-t="temporary"></p>
+        </div>
+      </section>
+    </div>
+    <div class="col">
+      <section class="card">
+        <div class="k"><span data-t="cheats"></span> <span id="cheatcount"></span></div>
+        <div id="cheattools">
+          <div class="row"><input type="search" id="search" autocomplete="off"></div>
+          <label class="row small"><input type="checkbox" id="onlyon"><span data-t="onlyon"></span></label>
+        </div>
+        <p class="note small" id="cheatpair" data-t="cheatpair"></p>
+        <div id="cheats"></div>
+        <p class="muted small row" data-t="online"></p>
+      </section>
+      <section class="card">
+        <div class="k" data-t="aboutconsole"></div>
+        <div id="pads" class="row"></div>
+        <p class="muted small row" id="hw"></p>
+        <div id="pairedtools">
+          <div class="row"><button id="snapshot" data-t="snapshot"></button><button id="forget" data-t="forget"></button></div>
+          <p class="muted small row" data-t="snaphelp"></p>
+        </div>
+      </section>
+    </div>
+  </div>
 </div>
 </main>
+<div id="toast" hidden role="status"></div>
 <script>
 "use strict";
 const T={
-en:{console:"Your console",connect:"Connect",addr:"switchmon.local or 192.168.x.x",samenet:"The console must run the swmon program and be on the same network as this computer.",
+en:{console:"Your console",connect:"Connect",change:"Another address",addr:"Console IP, for example 192.168.1.50",
+samenet:"The console must run the swmon program and be on the same Wi-Fi as this computer.",
+where:"The IP address is shown on the Switch: System Settings › Internet. Leave the field empty to try switchmon.local.",
 https:"This page is opened over HTTPS. Chrome and Edge will ask for access to your local network: allow it. Safari and Firefox may block the connection; download this page and open the file from disk instead.",
-searching:"Connecting…",notfound:"No answer. Check the address, the network and that swmon is running.",online1:"live",lost:"connection lost, retrying",
-hardware:"Hardware",oc:"Temporary clocks",pairwhy:"Without pairing the page only reads. Pairing is confirmed with buttons on the console.",pair:"Pair",hold:"Press on the console: ",expired:"Pairing expired.",
-apply:"Apply",reset:"Back to profile",snapshot:"Back up config",forget:"Unpair",temporary:"Lasts until reboot. Overclocking is at your own risk.",keep:"keep",
-confirm:"Change clocks to: ",done:"Done.",saved:"Saved to ",cheats:"Cheats",online:"Do not use cheats in online games: risk of a ban.",nocheats:"No cheats for the running game.",
-cpu:"CPU",gpu:"GPU",ram:"Memory",temp:"SoC temperature",fan:"Fan",power:"Battery power",board:"board",load:"load",fps:"FPS",na:"n/a"},
-ru:{console:"Ваша приставка",connect:"Подключить",addr:"switchmon.local или 192.168.x.x",samenet:"На приставке должна работать программа swmon, и она должна быть в одной сети с этим компьютером.",
+searching:"Connecting…",notfound:"No answer. Check the IP address, that the console is awake and that swmon is running.",badaddr:"That does not look like an address.",online1:"live",lost:"connection lost, retrying",
+playing:"Running now",home:"HOME menu",unknown:"Game without a name",nameit:"Name this game",rename:"Rename",save:"Save",cancel:"Cancel",
+handheld:"Handheld",docked:"Docked",charging_usb:"Charging (USB)",charging_official:"Charging",render:"render",battery:"battery",
+chargerlow:"Charger too weak",chargerbad:"Unsupported charger",
+graphs:"Graphs show up to the last 10 minutes.",mhz:"MHz",mb:"MB",w:"W",oncount:"on",
+oc:"Clocks: change right now",ochelp:"On the left is the real clock at this moment. On the right you can set another one. The game profiles on the console are not rewritten.",
+asprofile:"As in profile",manual:"set by hand",unavailable:"Horizon OC does not return the clock list.",
+govon:"The Horizon OC governor is on for {0}: the clock you pick is only the ceiling, the real one follows the load.",govoff:"Turn the governor off",
+apply:"Apply",reset:"Back to profile",temporary:"Lasts until reboot. Overclocking is at your own risk.",
+pairtitle:"Pairing with the console",pairwhy:"Without pairing the page only shows data. Pair once to change clocks and switch cheats.",
+step1:"Press “Pair” below. You have 60 seconds.",step2:"On the Switch controller hold ZL and ZR, then press − (minus):",
+step2note:"Joy-Con attached to the console, a pair of Joy-Con or a Pro Controller. On a DualSense: L2 + R2 + Create. The running game also receives these presses.",
+step3:"This page will notice it by itself.",pair:"Pair",waiting:"Now press the buttons on the console. {0} s left",expired:"Time is up. Press “Pair” and try again.",paired:"Paired.",unpaired:"Pairing expired, pair again.",
+cheats:"Cheats",search:"Search cheats",onlyon:"Only the ones switched on",cheatpair:"To switch cheats on, pair with the console first.",online:"Do not use cheats in online games: risk of a ban.",
+nogame:"Start a game to see its cheats.",nobuild:"No cheat file for this version of the game on the SD card.",nocheats:"No cheats for this game.",nomatch:"Nothing found.",always:"always on",
+aboutconsole:"Console",pads:"Controllers",nopads:"No controllers",handheldpad:"built-in",
+snapshot:"Back up settings",snaphelp:"Copies the Horizon OC and hekate settings to a folder on the SD card.",forget:"Unpair",forgetq:"Unpair this page from the console?",
+confirm:"Change clocks to: {0}?",done:"Done.",saved:"Saved to ",
+cpu:"CPU",gpu:"GPU",ram:"Memory",temp:"SoC temperature",fan:"Fan",draw:"Power draw",charging:"Battery flow",board:"board",body:"case",load:"load",tocharge:"into battery",fromcharge:"from battery",na:"n/a",
+e_over_limit:"Above the safety limit for this mode.",e_not_in_freq_list:"The console does not allow this clock in the current mode.",e_hoc_unavailable:"Horizon OC does not answer.",e_cht_unavailable:"Atmosphere cheats are not available.",e_not_found:"Not found. The game may have changed.",e_network:"No answer from the console."},
+ru:{console:"Ваша приставка",connect:"Подключить",change:"Другой адрес",addr:"IP приставки, например 192.168.1.50",
+samenet:"На приставке должна работать программа swmon, и она должна быть в той же сети Wi-Fi, что и этот компьютер.",
+where:"IP-адрес виден на Switch: Настройки приставки › Интернет. Если поле пустое, попробую switchmon.local.",
 https:"Страница открыта по HTTPS. Chrome и Edge спросят доступ к локальной сети: разрешите его. Safari и Firefox могут заблокировать соединение, тогда скачайте страницу и откройте файл с диска.",
-searching:"Подключаюсь…",notfound:"Нет ответа. Проверьте адрес, сеть и запущен ли swmon.",online1:"данные идут",lost:"связь потеряна, повторяю",
-hardware:"Железо",oc:"Временные частоты",pairwhy:"Без сопряжения страница только смотрит. Сопряжение подтверждается кнопками на приставке.",pair:"Сопрячь",hold:"Нажмите на приставке: ",expired:"Время сопряжения вышло.",
-apply:"Применить",reset:"Вернуть профиль",snapshot:"Копия настроек",forget:"Забыть",temporary:"Действует до перезагрузки. Разгон на ваш риск.",keep:"не менять",
-confirm:"Сменить частоты на: ",done:"Готово.",saved:"Сохранено в ",cheats:"Читы",online:"Не включайте читы в онлайн-играх: риск бана.",nocheats:"Для запущенной игры читов нет.",
-cpu:"ЦП",gpu:"ГП",ram:"ОЗУ",temp:"Температура SoC",fan:"Вентилятор",power:"Питание от батареи",board:"плата",load:"загрузка",fps:"FPS",na:"нет"}};
+searching:"Подключаюсь…",notfound:"Нет ответа. Проверьте IP-адрес, что приставка не спит и что swmon запущен.",badaddr:"Это не похоже на адрес.",online1:"данные идут",lost:"связь потеряна, повторяю",
+playing:"Сейчас запущено",home:"Главное меню",unknown:"Игра без названия",nameit:"Подписать игру",rename:"Переименовать",save:"Сохранить",cancel:"Отмена",
+handheld:"Портатив",docked:"В доке",charging_usb:"Зарядка (USB)",charging_official:"На зарядке",render:"рендер",battery:"батарея",
+chargerlow:"Блок питания слабый",chargerbad:"Блок питания не подходит",
+graphs:"На графиках до 10 последних минут.",mhz:"МГц",mb:"МБ",w:"Вт",oncount:"включено",
+oc:"Частоты: поменять прямо сейчас",ochelp:"Слева частота, на которой консоль работает в эту секунду. Справа можно задать другую. Профили игр на приставке при этом не переписываются.",
+asprofile:"Как в профиле",manual:"задано вручную",unavailable:"Horizon OC не отдаёт список частот.",
+govon:"Включён говернор Horizon OC ({0}): выбранная частота будет только потолком, настоящая меняется по нагрузке.",govoff:"Выключить говернор",
+apply:"Применить",reset:"Вернуть как в профиле",temporary:"Действует до перезагрузки приставки. Разгон на ваш риск.",
+pairtitle:"Сопряжение с приставкой",pairwhy:"Без сопряжения страница только показывает данные. Сопрягите один раз, чтобы менять частоты и включать читы.",
+step1:"Нажмите кнопку «Сопрячь» ниже. На всё даётся 60 секунд.",step2:"На геймпаде приставки зажмите ZL и ZR и, не отпуская, нажмите − (минус):",
+step2note:"Подойдут Joy-Con на самой консоли, пара Joy-Con или Pro Controller. На DualSense: L2 + R2 + Create. Запущенная игра тоже увидит эти нажатия.",
+step3:"Страница сама это заметит.",pair:"Сопрячь",waiting:"Теперь нажмите кнопки на приставке. Осталось {0} с",expired:"Время вышло. Нажмите «Сопрячь» и попробуйте ещё раз.",paired:"Сопряжено.",unpaired:"Сопряжение больше не действует, сопрягите заново.",
+cheats:"Читы",search:"Найти чит",onlyon:"Только включённые",cheatpair:"Чтобы включать читы, сначала сопрягите страницу с приставкой.",online:"Не включайте читы в онлайн-играх: риск бана.",
+nogame:"Запустите игру, и здесь появятся её читы.",nobuild:"На карте памяти нет файла читов для этой версии игры.",nocheats:"Для этой игры читов нет.",nomatch:"Ничего не найдено.",always:"всегда включён",
+aboutconsole:"Приставка",pads:"Геймпады",nopads:"Геймпадов нет",handheldpad:"на консоли",
+snapshot:"Сделать копию настроек",snaphelp:"Копирует настройки Horizon OC и hekate в папку на карте памяти приставки.",forget:"Забыть приставку",forgetq:"Убрать сопряжение этой страницы с приставкой?",
+confirm:"Сменить частоты на: {0}?",done:"Готово.",saved:"Сохранено в ",
+cpu:"ЦП",gpu:"ГП",ram:"ОЗУ",temp:"Температура SoC",fan:"Вентилятор",draw:"Расход консоли",charging:"Ток батареи",board:"плата",body:"корпус",load:"загрузка",tocharge:"в батарею",fromcharge:"из батареи",na:"нет",
+e_over_limit:"Выше безопасного предела для этого режима.",e_not_in_freq_list:"Приставка не разрешает такую частоту в нынешнем режиме.",e_hoc_unavailable:"Horizon OC не отвечает.",e_cht_unavailable:"Читы Atmosphère недоступны.",e_not_found:"Не найдено. Возможно, игра уже другая.",e_network:"Приставка не отвечает."}};
+// Names for common title ids. Anything else can be named by hand; the name stays in this browser.
+const NAMES={"0100000000010000":"Super Mario Odyssey","010000400F582000":"TT Isle of Man - Ride on the Edge 2","0100024008310000":"Street Fighter 30th Anniversary","010002B00C534000":"American Fugitive","010007B010FCC000":"Sniper Elite 4","010007D00D43A000":"Serious Sam Collection","010008501186E000":"Life is Strange: Before the Storm Remastered","01000AA013A5E000":"Breathedge","01000F5013820000":"MotoGP 21","010010B00DDA2000":"Raji: An Ancient Epic","010012101468C000":"Metroid Prime Remastered","010013C00E930000":"Hollow Knight Silksong","010013F017A3E000":"Ravenous Devils","010014C011146000":"Subnautica Below Zero","010015100B514000":"Super Mario Bros. Wonder","0100152000022000":"Mario Kart 8 Deluxe","0100183010F12000":"JUMP FORCE","010019401051C000":"Mario Strikers: Battle League","01001A0011798000":"WRC 9 FIA World Rally Championship","01001B300B9BE000":"Diablo III Eternal Collection","01001C101ED10000":"Let's Sing 2025","01001C70249B8000":"The Invincible","01001C8016B4E000":"EA SPORTS FIFA 23 Legacy Edition","01001FA00FBBC000":"MotoGP 20","0100218011E7E000":"MX vs ATV All Out","010021C000B6A000":"The Binding of Isaac","010024400C516000":"RAD","010025A015C62000":"Little Orpheus","010026F013B3A000":"King's Bounty II","010027700FD2E000":"Decay of Logos","010028600EBDA000":"Super Mario 3D World + Bowser's Fury","010028D00BA1A000":"The Sinking City","010029B0118E8000":"NFS Hot Pursuit Remastered","01002A000C478000":"Observer","01002AD013C52000":"Relicta","01002B30028F6000":"Celeste","01002E7016C46000":"Cult of the Lamb","01002ED00B01C000":"Moto Racer 4","01002EF01A316000":"Brotato","010034C013624000":"Fast & Furious: Spy Racers Rise of SH1FT3R","010038900DFE0000":"What Remains of Edith Finch","01003BD00CAAE000":"Wolfenstein: Youngblood","01003CD00E8BC000":"Offroad Racing","01003CD01299E000":"RiMS Racing","01003D100E9C6000":"The Witcher 3","0100416004C00000":"DOOM","0100429011144000":"Subnautica","010044000F7F2000":"Windbound","0100453019AA8000":"Xenoblade Chronicles X","010046000EE40000":"Call of Cthulhu","010047700D540000":"Clubhouse Games 51","010048701995E000":"Luigi's Mansion 2 HD","010048F0195E8000":"Quake II","01004A4009106000":"Decay of Logos","01004A4010FEA000":"Bayonetta 3","01004D300C5AE000":"Kirby and the Forgotten Land","010051B0131F0000":"Monster Jam Steel Titans 2","010051F0207B2000":"Tomodachi Life","0100534009FF2000":"Yonder: The Cloud Catcher Chronicles","0100535012974000":"Hades","010055D009F78000":"Fire Emblem Three Houses","010057D006492000":"OCTOPATH TRAVELER","01005CA01580E000":"Persona 5 Royal","01005FF002E2A000":"Rayman Legends","01006000040C2000":"Yoshi's Crafted World","0100606026F12000":"Final Fantasy Resonance","010061E00E8BE000":"Garfield Kart - Furious Racing","010061F010C3A000":"Hunting Simulator 2","0100623017A58000":"Alan Wake Remastered","0100626011656000":"The Outer Worlds","010062800D39C000":"SpongeBob SquarePants: Battle for Bikini Bottom - Rehydrated","0100633007D48000":"Hollow Knight","0100646009FBE000":"Dead Cells","01006560184E6000":"Mortal Kombat 1","0100670014482000":"Assassins Creed The Ezio Collection","010067300059A000":"Mario + Rabbids Kingdom Battle","01006A30124CA000":"Chocobo GP","01006B601380E000":"Kirby's Return to Dream Land Deluxe","01006BD001E06000":"Minecraft Nintendo Switch Edition","01006C100EC08000":"Minecraft Dungeons","01006C10131F6000":"Pumpkin Jack","01006C300E9F0000":"Dragon Quest XI S","01006CC01182C000":"Blair Witch","01006CF00CFA4000":"Operencia: The Stolen Sun","01006DC010326000":"BRAVELY DEFAULT II","01006F8002326000":"Animal Crossing New Horizons","01006FE013472000":"Mario Party Superstars","010072900AFF0000":"Gear.Club Unlimited 2","010072B00BDDE000":"Narcos: Rise of the Cartels","01007300020FA000":"Astral Chain","010073401175E000":"Crash Bandicoot 4: It's About Time","010073B010F6E000":"Blue Fire","010074200E910000":"Super Street: Racer","010074F013262000":"Xenoblade Chronicles 3","010075400DDB8000":"Torchlight III","010077B00E046000":"Spyro Reignited Trilogy","010078C01769A000":"Kao the Kangaroo","01007BB017812000":"Portal","01007C600EB42000":"No More Heroes 3","01007E90116CE000":"Giraffe and Annika","01007EF00011E000":"The Legend of Zelda: Breath of the Wild","010081700EDF4000":"WWE 2K Battlegrounds","010081D01720C000":"Barn Finders","0100855015500000":"Sam & Max Beyond Time and Space","010086B00BB50000":"Farm Together","010087800DCEA000":"WRC 8 FIA World Rally Championship","010088F01599C000":"Deadcraft","01008970149B0000":"Rabbids: Party of Legends","01008C0016544000":"Sea of Stars","01008CD0172D6000":"Dredge","01008D4015904000":"Ultra Age","01008D80148C8000":"King of Seas","01008DD013200000":"Ori and the Will of the Wisps","01009040091E0000":"Wolfenstein II","010092A0172E4000":"It Takes Two","010093801237C000":"Metroid Dread","010093D00CB22000":"Maneater","010094600DC86000":"Tower Of Time","010095C00F354000":"Monster Jam Steel Titans","0100965017338000":"Super Mario Party Jamboree","010097100EDD6000":"Little Nightmares II","01009790186FE000":"Smurfs Kart","010099900CAB2000":"TT Isle of Man - Ride on the Edge","01009CD00E3AA000":"Ben 10: Power Trip","01009E701356A000":"Destroy All Humans!","01009EE0111CC000":"Ancestors Legacy","0100A0C00E0DE000":"Lonely Mountains: Downhill","0100A130109B2000":"Summer in Mara","0100A2500EB92000":"Urban Trial Tricky","0100A3501946E000":"Octopath Traveler 2","0100A5C00D162000":"Cuphead","0100A88012504000":"art of rally","0100A8A013AB2000":"Hazel Sky","0100AA60136D2000":"HOT WHEELS UNLEASHED","0100ABD01785C000":"Portal 2","0100ABF015DCE000":"Circus Electrique","0100AC101BFA2000":"Fitness Boxing 3","0100AF00185F2000":"RWBY: Arrowfell","0100B04011742000":"Monster Hunter Rise","0100B1A00D8CE000":"DOOM Eternal","0100B4D00C76E000":"JUMANJI: The Video Game","0100B6400CA56000":"DAEMON X MACHINA","0100B76011DAA000":"Taxi Chaos","0100B7C00933A000":"Pikmin 4","0100B8E016F76000":"NieR Automata","0100BEE017FC0000":"Just Dance 2025","0100BF500207C000":"Bloodstained: Ritual of the Night","0100BF800DFAC000":"Dungeon Defenders: Awakened","0100C0C0040E4000":"Adam's Venture: Origins","0100C1700CD94000":"Zumba Burn It Up!","0100C17010BF2000":"King of Seas","0100C1F00A9B8000":"All-Star Fruit Racing","0100C56010FD8000":"Plants vs. Zombies: Battle for Neighborville","0100CAF00B744000":"Valkyria Chronicles","0100CB50107BA000":"Truck Driver","0100CC00102B4000":"Tony Hawk's Pro Skater 1 + 2","0100CC80140F8000":"TRIANGLE STRATEGY","0100CD301354E000":"Sam & Max Save the World","0100CD801CE5E000":"Balatro","0100D0B00FB74000":"XCOM 2 Collection","0100D140112BC000":"Ghost of a Tale","0100D210177C6000":"Oddworld: Soulstorm","0100D2D009028000":"INSIDE","0100D2F00D5C0000":"Nintendo Switch Sports","0100D4900E82C000":"Metro 2033 Redux","0100D71004694000":"Minecraft (Bedrock)","0100D7800E9E0000":"Trials of Mana","0100D9F01D474000":"Rhythm Heaven Groove","0100DA20021D0000":"Redout: Lightspeed Edition","0100DAF016D48000":"Firegirl: Hack 'n Splash Rescue DX","0100DB100BBCE000":"Afterparty","0100DC301186A000":"Life is Strange Remastered","0100DC800A602000":"GRID Autosport","0100DCA0064A6000":"Luigi's Mansion 3","0100DE501433A000":"Tetris Effect Connected","0100DFC00E472000":"Earthfall: Alien Horde","0100E3400F242000":"Lost Ember","0100E65002BB8000":"Stardew Valley","0100E66010ADE000":"Crysis Remastered","0100E6B00DEA4000":"Mutant Year Zero: Road to Eden","0100E95004038000":"Xenoblade Chronicles 2","0100E95010058000":"EQQO","0100EA100F516000":"The Turing Test","0100EBE00D5B0000":"Meow Motors","0100EC9010258000":"Streets of Rage 4","0100F0400E850000":"Metro Last Light Redux","0100F0C011A0C000":"Captain Sabertooth and the Magic Diamond","0100F2200C984000":"Mortal Kombat 11","0100F2300D4BA000":"Darksiders Genesis","0100F28011892000":"Overcooked! All You Can Eat","0100F2C0115B6000":"The Legend of Zelda: Tears of the Kingdom","0100F3F015016000":"The Magnificent Trufflepigs","0100F7E00C70E000":"Hogwarts Legacy","0100F8F014190000":"Darksiders III","0100FB90103DE000":"Journey to the Savage Planet","0100FBE0113CC000":"Tropico 6","0100FC10159EC000":"Space Marshals 3"};
 const $=id=>document.getElementById(id);
 const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}}};
 let lang=store.get("nxc.lang")||(navigator.language.startsWith("ru")?"ru":"en"),t=T[lang];
-let base=null,token=null,ws=null,retry=null,cheatTimer=null,session=0,lastTid;
-
-const METRICS=[
- ["cpu","#338ced",s=>s.cpu.load_pct,100,s=>[s.cpu.mhz+" MHz",pct(s.cpu.load_pct)]],
- ["gpu","#9887ef",s=>s.gpu.load_pct,100,s=>[s.gpu.mhz+" MHz",pct(s.gpu.load_pct)]],
- ["ram","#00a888",s=>s.ram.load_pct,100,s=>[s.ram.mhz+" MHz",num(s.ram.used_mb)+" / "+num(s.ram.total_mb)+" MB"]],
- ["temp","#e76624",s=>s.temp.soc_c,90,s=>[num(s.temp.soc_c)+" °C",t.board+" "+num(s.temp.pcb_c)+" °C"]],
- ["fan","#e24d8b",s=>s.fan_pct,100,s=>[pct(s.fan_pct),t.fps+" "+num(s.fps)]],
- ["power","#d28e05",s=>s.power.now_mw==null?null:Math.abs(s.power.now_mw)/1000,15,s=>[s.power.now_mw==null?t.na:(s.power.now_mw/1000).toFixed(1)+" W",pct(s.power.battery_pct)]]];
-const num=v=>v==null?t.na:String(v), pct=v=>v==null?t.na:Math.round(v)+"%";
-const cards=METRICS.map(m=>{const c=el("section","card"),k=el("div","k"),big=el("div","big"),sub=el("div","muted"),cv=el("canvas");c.append(k,big,sub,cv);$("live").append(c);return{m,k,big,sub,cv,data:[]}});
+let base=null,token=null,ws=null,retry=null,cheatTimer=null,toastTimer=null,session=0;
+let info=null,hw=null,state=null,freqs=null,cheats=null,cheatKey="",live=false,msgKey=null,pairing=null,govTouched=false,lastTid;
+const KINDS=["cpu","gpu","ram"];
 
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
-function say(s){$("msg").textContent=s||""}
+const num=v=>v==null?t.na:String(v), pct=v=>v==null?t.na:Math.round(v)+"%", deg=v=>v==null?t.na:Math.round(v)+" °C";
+const fill=(s,v)=>s.replace("{0}",v);
+function say(key){msgKey=key;$("msg").textContent=key?t[key]:""}
+function toast(s){clearTimeout(toastTimer);$("toast").textContent=s;$("toast").hidden=false;toastTimer=setTimeout(()=>$("toast").hidden=true,6000)}
+const explain=e=>t["e_"+e.code]||(e.status?e.message:t.e_network);
+
+// ---- metric cards
+const onBattery=s=>s.mode==="handheld";
+const watts=s=>s.power.now_mw==null?null:s.power.now_mw/1000;
+const METRICS=[
+ {name:()=>t.cpu,color:"#338ced",max:100,val:s=>s.cpu.load_pct,text:s=>[s.cpu.mhz+" "+t.mhz,t.load+" "+pct(s.cpu.load_pct)]},
+ {name:()=>t.gpu,color:"#9887ef",max:100,val:s=>s.gpu.load_pct,text:s=>[s.gpu.mhz+" "+t.mhz,t.load+" "+pct(s.gpu.load_pct)]},
+ {name:()=>t.ram,color:"#00a888",max:100,val:s=>s.ram.load_pct,text:s=>[s.ram.mhz+" "+t.mhz,t.load+" "+pct(s.ram.load_pct)+(s.ram.used_mb==null?"":" · "+s.ram.used_mb+" / "+s.ram.total_mb+" "+t.mb)]},
+ {name:()=>t.temp,color:"#e76624",max:90,val:s=>s.temp.soc_c,text:s=>[deg(s.temp.soc_c),t.board+" "+deg(s.temp.pcb_c)+" · "+t.body+" "+deg(s.temp.skin_c)]},
+ {name:()=>t.fan,color:"#e24d8b",max:100,val:s=>s.fan_pct,text:s=>[pct(s.fan_pct),""]},
+ // The console only measures the battery: on a charger this is the charging flow, not the draw.
+ {name:s=>!s||onBattery(s)?t.draw:t.charging,color:"#d28e05",max:15,val:s=>watts(s)==null?null:Math.abs(watts(s)),
+  text:s=>{const w=watts(s);return[w==null?t.na:Math.abs(w).toFixed(1)+" "+t.w,(w==null||onBattery(s)||Math.abs(w)<.05?"":(w>0?t.tocharge:t.fromcharge)+" · ")+t.battery+" "+pct(s.power.battery_pct)]}}];
+const cards=METRICS.map(m=>{const c=el("section","card"),k=el("div","k"),big=el("div","big"),sub=el("div","muted small"),cv=el("canvas");cv.setAttribute("aria-hidden","true");c.append(k,big,sub,cv);$("metrics").append(c);return{m,k,big,sub,cv,data:[]}});
+
+function draw(c){const cv=c.cv,r=window.devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight,g=cv.getContext("2d"),d=c.data;
+ cv.width=w*r;cv.height=h*r;g.scale(r,r);if(d.length<2)return;
+ const top=Math.max(c.m.max,...d),step=w/(Math.max(60,d.length)-1),x=i=>w-(d.length-1-i)*step;
+ g.strokeStyle=c.m.color;g.lineWidth=2;g.beginPath();d.forEach((v,i)=>g[i?"lineTo":"moveTo"](x(i),h-2-(v/top)*(h-4)));g.stroke()}
+function renderMetrics(){for(const c of cards){c.k.textContent=c.m.name(state);const [a,b]=state?c.m.text(state):["",""];c.big.textContent=a;c.sub.textContent=b}}
+
+// ---- what is running
+const tidNow=()=>state&&state.app?state.app.tid.toUpperCase():null;
+const gameName=tid=>store.get("nxc.name."+tid)||NAMES[tid]||null;
+function chip(label,value){const s=el("span","chip");if(label)s.append(label+" ");s.append(el("b",null,value));return s}
+function renderGame(){
+ const tid=tidNow(),name=tid&&gameName(tid),title=!state?"…":!tid?t.home:name||t.unknown;
+ $("game").textContent=title;document.title=tid&&name?name+" · NXCockpit":"NXCockpit";
+ $("gameinfo").hidden=!tid;$("tid").textContent=tid?"ID "+tid:"";$("rename").textContent=name?t.rename:t.nameit;
+ const chips=[];
+ if(state){chips.push(chip("",t[state.mode]||state.mode));
+  if(state.fps!=null)chips.push(chip("FPS",state.fps));
+  const d=state.display||{};if(tid&&d.render_height)chips.push(chip(t.render,d.render_height+"p"));
+  if(state.power.battery_pct!=null)chips.push(chip(t.battery,pct(state.power.battery_pct)));
+  if(state.charger==="low")chips.push(chip("",t.chargerlow));
+  if(state.charger==="unsupported")chips.push(chip("",t.chargerbad))}
+ $("chips").replaceChildren(...chips)}
+function renderPads(){
+ const p=state&&state.pads;$("pads").hidden=!p;if(!p)return;
+ const names={pro:"Pro Controller",joycons:"Joy-Con",joy_left:"Joy-Con L",joy_right:"Joy-Con R",handheld:"Joy-Con"};
+ const list=p.map(x=>chip(x.player?x.player+".":"",[names[x.type]||x.type,x.player?({bluetooth:"Bluetooth",usb:"USB"}[x.conn]||""):t.handheldpad,x.battery==null?"":"~"+x.battery*25+"%"+(x.charging?" ⚡":"")].filter(Boolean).join(" · ")));
+ $("pads").replaceChildren(el("span","muted",t.pads+":"),...(list.length?list:[el("span",null,t.nopads)]))}
+function renderHw(){if(!hw){$("hw").textContent="";return}const s=hw.speedo||{},d=hw.dram||{};
+ $("hw").textContent="Speedo CPU "+num(s.cpu)+" · GPU "+num(s.gpu)+" · SoC "+num(s.soc)+" · RAM "+num(d.gb)+" GB (id "+num(d.id)+")"}
+function renderWho(){if(info)$("who").textContent=[info.name,"FW "+info.fw,"AMS "+info.ams,"swmon "+info.swmon,base.replace(/:8765$/,"")].join(" · ")}
+
+// ---- clocks
+const clockRows=KINDS.map(k=>{const row=el("div","clock"),name=el("b"),mid=el("div"),now=el("span","now"),tag=el("span","tag"),sel=el("select");mid.append(now,tag);row.append(name,mid,sel);$("clocks").append(row);
+ sel.onchange=()=>renderClocks();return{k,name,now,tag,sel,list:""}});
+// The same safety limits swmon enforces, so that the menu does not offer what would be refused.
+function limit(k){if(k==="ram"||!info||!state)return Infinity;const dock=state.mode==="docked",c=k==="cpu";
+ if(info.soc==="mariko")return dock?(c?2499:1267):info.model==="lite"?(c?1963:998):(c?2091:1075);
+ return dock?(c?2091:998):(c?1785:614)}
+function renderClocks(){
+ let changed=false;
+ for(const r of clockRows){const m=state&&state[r.k],sel=r.sel;r.name.textContent=t[r.k];sel.setAttribute("aria-label",t[r.k]);
+  r.now.textContent=m?m.mhz+" "+t.mhz:"";r.tag.textContent=m&&m.override_mhz?t.manual:"";
+  const values=((freqs&&freqs[r.k+"_mhz"])||[]).filter(v=>v<=limit(r.k));
+  const over=m?m.override_mhz:0,key=lang+values.join()+"/"+over;
+  if(r.list!==key&&document.activeElement!==sel){const keep=r.over===over?sel.value:null;r.list=key;r.over=over;
+   sel.replaceChildren(new Option(t.asprofile,"0"),...values.map(v=>new Option(v+" "+t.mhz,v)));
+   sel.value=keep!=null&&[...sel.options].some(o=>o.value===keep)?keep:String(over);if(sel.selectedIndex<0)sel.value="0"}
+  sel.disabled=!token||!freqs||!live;const c=Number(sel.value)!==over;sel.classList.toggle("changed",c);changed=changed||c}
+ $("apply").disabled=!changed||!live;
+ $("reset").disabled=!live||!(govTouched||(state&&(KINDS.some(k=>state[k].override_mhz)||(state.governor&&!(state.governor.cpu&&state.governor.gpu)))));
+ $("ocbuttons").hidden=!token;
+ const g=state&&state.governor,on=g?["cpu","gpu"].filter(k=>g[k]):[];
+ $("gov").hidden=!on.length;$("govtext").textContent=fill(t.govon,on.map(k=>t[k]).join(", "));$("govoff").hidden=!token}
+
+// ---- cheats
+function renderCheats(force){
+ const q=$("search").value.trim().toLowerCase(),only=$("onlyon").checked,list=cheats&&cheats.cheats?cheats.cheats:[];
+ const key=JSON.stringify([lang,q,only,!!token,live,cheats,tidNow()]);if(key===cheatKey&&!force)return;cheatKey=key;
+ const box=$("cheats"),top=box.scrollTop,shown=list.filter(c=>(!only||c.enabled)&&c.name.toLowerCase().includes(q));
+ const on=list.filter(c=>c.enabled&&!c.master).length;
+ $("cheatcount").textContent=list.length?"· "+list.length+(on?" · "+t.oncount+" "+on:""):"";
+ $("cheattools").hidden=!list.length;$("cheatpair").hidden=!!token||!list.length;
+ const note=s=>el("p","muted",s);
+ let rows;
+ if(cheats&&cheats.error)rows=[note(cheats.error)];
+ else if(!cheats)rows=[note("…")];
+ else if(!list.length)rows=[note(!cheats.tid?t.nogame:cheats.bid===null?t.nobuild:t.nocheats)];
+ else if(!shown.length)rows=[note(t.nomatch)];
+ else rows=shown.map(c=>{const l=el("label"),i=el("input");i.type="checkbox";i.checked=c.enabled;i.disabled=c.master||!token||!live;if(i.disabled)l.className="off";
+  i.onchange=async()=>{i.disabled=true;await change("/api/v1/cheats/"+Number(c.id),{method:"PUT",body:{enabled:i.checked}});await loadCheats(true)};
+  const s=el("span",null,c.name);if(c.master)s.append(el("small","muted"," · "+t.always));l.append(i,s);return l});
+ box.replaceChildren(...rows);box.scrollTop=top}
+async function loadCheats(force){const my=session;let r;try{r=await api("/api/v1/cheats")}catch(e){if(my!==session)return;r={error:explain(e),cheats:[]}}
+ if(my!==session)return;cheats=r;renderCheats(force)}
+
+function renderPair(){
+ $("paircard").hidden=!!token;$("pairedtools").hidden=!token;$("pair").disabled=!!pairing;$("paircancel").hidden=!pairing;
+ $("countdown").textContent=pairing&&pairing.left!=null?fill(t.waiting,pairing.left):""}
+function renderStatus(){const s=$("status");s.replaceChildren();if(!info)return;s.append(el("span",live?"dot":"dot off"),live?t.online1:t.lost);$("live").classList.toggle("stale",!live)}
+function renderAll(){renderWho();renderStatus();renderMetrics();renderGame();renderPads();renderHw();renderClocks();renderCheats(true);renderPair();cards.forEach(draw)}
+
 function setLang(l){lang=l;t=T[l];store.set("nxc.lang",l);document.documentElement.lang=l;$("lang").textContent=l=="ru"?"EN":"RU";
- document.querySelectorAll("[data-t]").forEach(e=>e.textContent=t[e.dataset.t]);$("addr").placeholder=t.addr;cards.forEach(c=>c.k.textContent=t[c.m[0]])}
+ document.querySelectorAll("[data-t]").forEach(e=>e.textContent=t[e.dataset.t]);$("addr").placeholder=t.addr;$("search").placeholder=t.search;
+ $("msg").textContent=msgKey?t[msgKey]:"";$("toast").hidden=true;renderAll()}
 
 // Only a bare host with an optional port is accepted, so the token cannot be sent to a path or a lookalike URL.
 function parseAddr(v){const m=v.trim().replace(/^https?:\/\//,"").replace(/\/+$/,"").match(/^([a-z0-9.-]+)(?::(\d{1,5}))?$/i);return m?m[1].toLowerCase()+":"+(m[2]||8765):null}
@@ -95,76 +302,78 @@ async function api(path,opt={},host=base){
  const init={method:opt.method||"GET",headers:h,body:opt.body&&JSON.stringify(opt.body),signal:AbortSignal.timeout(opt.timeout||4000),cache:"no-store"};
  if(location.protocol==="https:")init.targetAddressSpace="local";
  const r=await fetch("http://"+host+path,init),j=r.status===204?{}:await r.json();
- if(!r.ok){const e=new Error(j.msg||j.error||r.status);e.status=r.status;throw e}
+ if(!r.ok){const e=new Error(j.msg||j.error||r.status);e.status=r.status;e.code=j.error;throw e}
  return j}
 
 async function connect(host){
- const my=++session;disconnect();say(t.searching);
+ const my=++session;disconnect();say("searching");$("go").disabled=true;
  base=host;token=store.get("nxc.token."+host);
- let info;
- try{info=await api("/api/v1/info",{timeout:location.protocol==="https:"?30000:9000})}
- catch{if(my===session)say(t.notfound);return false}
+ let i;
+ try{i=await api("/api/v1/info",{timeout:location.protocol==="https:"?30000:9000})}
+ catch{if(my===session){say("notfound");$("go").disabled=false}return false}
  if(my!==session)return false;
- store.set("nxc.addr",host);$("addr").value=host.replace(/:8765$/,"");say([info.name,info.model,"FW "+info.fw,"AMS "+info.ams].join(" · "));
+ info=i;$("go").disabled=false;say(null);
+ store.set("nxc.addr",host);$("addr").value=host.replace(/:8765$/,"");
  if(token&&!info.paired){token=null;store.set("nxc.token."+host,null)}
- $("live").hidden=$("panels").hidden=false;showPaired(!!token);openLive(my);
- api("/api/v1/hw").then(showHw).catch(()=>{});loadCheats();cheatTimer=setInterval(loadCheats,10000);
+ $("live").hidden=$("connected").hidden=false;$("setup").hidden=true;renderAll();openLive(my);
+ api("/api/v1/hw").then(h=>{if(my===session){hw=h;renderHw()}}).catch(()=>{});
+ loadFreqs(my);loadCheats();cheatTimer=setInterval(loadCheats,10000);
  return true}
+function loadFreqs(my){api("/api/v1/freqs").then(f=>{if(my===session){freqs=f;renderClocks()}}).catch(()=>{})}
 
 function disconnect(){clearTimeout(retry);clearInterval(cheatTimer);if(ws){ws.onclose=null;ws.close();ws=null}
- cards.forEach(c=>c.data=[]);$("live").hidden=$("panels").hidden=true;$("status").textContent="";$("cheats").replaceChildren();$("hw").replaceChildren();$("selects").replaceChildren();lastTid=undefined}
+ info=hw=state=freqs=cheats=pairing=null;live=govTouched=false;lastTid=undefined;cheatKey="";cards.forEach(c=>c.data=[]);
+ $("search").value="";$("onlyon").checked=false;$("nameform").hidden=true;
+ $("live").hidden=$("connected").hidden=true;$("setup").hidden=false;$("go").disabled=false;renderStatus();document.title="NXCockpit"}
 
 function openLive(my){
- try{ws=new WebSocket("ws://"+base+"/api/v1/live?hz=1")}catch{say(t.notfound);return}
- ws.onopen=()=>$("status").textContent=t.online1;
- ws.onmessage=e=>{try{update(JSON.parse(e.data))}catch(x){console.error(x)}};
- ws.onclose=()=>{$("status").textContent=t.lost;if(my===session)retry=setTimeout(()=>openLive(my),3000)}}
+ try{ws=new WebSocket("ws://"+base+"/api/v1/live?hz=1")}catch{say("notfound");return}
+ ws.onmessage=e=>{let s;try{s=JSON.parse(e.data)}catch(x){console.error(x);return}update(s)};
+ ws.onclose=()=>{live=false;renderStatus();renderClocks();renderCheats();if(my===session)retry=setTimeout(()=>openLive(my),3000)}}
 
 function update(s){
- for(const c of cards){const [,color,val,max,text]=c.m,[a,b]=text(s);c.big.textContent=a;c.sub.textContent=b;
-  const v=val(s);if(v!=null){c.data.push(v);if(c.data.length>600)c.data.shift()}draw(c,color,max)}
- const tid=s.app?s.app.tid:null;if(tid!==lastTid){lastTid=tid;loadCheats()}}
+ const back=!live,mode=state&&state.mode;state=s;live=true;
+ for(const c of cards){const v=c.m.val(s);if(v!=null){c.data.push(v);if(c.data.length>600)c.data.shift()}}
+ renderStatus();renderMetrics();cards.forEach(draw);renderGame();renderPads();
+ // the clock list depends on the mode (dock or handheld)
+ if((back||mode!==s.mode))loadFreqs(session);
+ renderClocks();
+ const tid=tidNow();if(tid!==lastTid){lastTid=tid;cheats=null;$("search").value="";$("nameform").hidden=true;$("cheats").scrollTop=0;renderCheats();loadCheats()}else renderCheats()}
 
-function draw(c,color,max){const cv=c.cv,w=cv.width=cv.clientWidth,h=cv.height=cv.clientHeight,g=cv.getContext("2d"),d=c.data;if(d.length<2)return;
- const top=Math.max(max,...d);g.strokeStyle=color;g.lineWidth=2;g.beginPath();
- d.forEach((v,i)=>g[i?"lineTo":"moveTo"](i*w/(d.length-1),h-2-(v/top)*(h-4)));g.stroke()}
+function unpair(){token=null;store.set("nxc.token."+base,null);renderPair();renderClocks();renderCheats()}
+async function change(path,opt,ok){try{const r=await api(path,opt);toast(ok?ok(r):t.done);return r}
+ catch(e){if(e.status===401){unpair();toast(t.unpaired)}else toast(explain(e))}}
 
-function showHw(h){const s=h.speedo||{},d=h.dram||{};
- $("hw").textContent="Speedo CPU "+num(s.cpu)+" · GPU "+num(s.gpu)+" · SoC "+num(s.soc)+" · RAM "+num(d.gb)+" GB (id "+num(d.id)+")"}
-
-async function showPaired(yes){$("paired").hidden=!yes;$("unpaired").hidden=yes;if(!yes||$("selects").children.length)return;
- const my=session;try{const f=await api("/api/v1/freqs");if(my!==session||$("selects").children.length)return;
-  for(const k of ["cpu","gpu","ram"]){const l=el("label",null,k.toUpperCase()+" "),sel=el("select");sel.dataset.k=k+"_mhz";
-   sel.append(new Option("—",""));f[k+"_mhz"].forEach(v=>sel.append(new Option(v+" MHz",v)));l.append(sel);$("selects").append(l)}}
- catch(e){say(e.message)}}
-
-async function change(path,opt,ok){try{const r=await api(path,opt);say(ok?ok(r):t.done);return r}
- catch(e){if(e.status===401){token=null;store.set("nxc.token."+base,null);showPaired(false)}say(e.message)}}
-
-async function loadCheats(){const my=session;let r;try{r=await api("/api/v1/cheats")}catch(e){if(my===session)$("cheats").textContent=e.status?e.message:"";return}
- if(my!==session)return;const box=$("cheats");box.replaceChildren();
- if(!r.cheats.length){box.append(el("p","muted",t.nocheats));return}
- for(const c of r.cheats){const l=el("label","row cheat"),i=el("input");i.type="checkbox";i.style.flex="none";i.style.minWidth=0;i.checked=c.enabled;i.disabled=c.master||!token;
-  i.onchange=async()=>{await change("/api/v1/cheats/"+Number(c.id),{method:"PUT",body:{enabled:i.checked}});loadCheats()};
-  l.append(i,el("span",null,c.name));box.append(l)}}
-
-$("connect").onsubmit=e=>{e.preventDefault();const h=parseAddr($("addr").value||"switchmon.local");h?connect(h):say(t.notfound)};
-$("pair").onclick=async()=>{const my=session,b=$("pair");b.disabled=true;
- try{const p=await api("/api/v1/pair/start",{method:"POST",body:{client:"NXCockpit web"}});say(t.hold+p.combo);
+$("connect").onsubmit=e=>{e.preventDefault();const h=parseAddr($("addr").value||"switchmon.local");h?connect(h):say("badaddr")};
+$("change").onclick=()=>{++session;disconnect();say(null);$("addr").select()};
+$("pair").onclick=async()=>{const my=session,me=pairing={left:null};renderPair();
+ try{const p=await api("/api/v1/pair/start",{method:"POST",body:{client:"NXCockpit web"}});
   const end=Date.now()+p.expires_s*1000;
-  while(my===session&&Date.now()<end){await new Promise(r=>setTimeout(r,1000));
-   const s=await api("/api/v1/pair/status?id="+encodeURIComponent(p.pair_id));
-   if(my!==session)break;
-   if(s.state==="approved"){token=s.token;store.set("nxc.token."+base,token);say(t.done);showPaired(true);loadCheats();break}
-   if(s.state==="expired"){say(t.expired);break}}
- }catch(e){say(e.message)}finally{b.disabled=false}};
-$("apply").onclick=()=>{const body={};document.querySelectorAll("#selects select").forEach(s=>{if(s.value)body[s.dataset.k]=Number(s.value)});
- const list=Object.entries(body).map(([k,v])=>k.slice(0,3).toUpperCase()+" "+v).join(", ");
- if(list&&confirm(t.confirm+list+" MHz?"))change("/api/v1/clock/override",{method:"POST",body})};
-$("reset").onclick=()=>change("/api/v1/clock/override",{method:"POST",body:{cpu_mhz:0,gpu_mhz:0,ram_mhz:0}});
+  while(my===session&&pairing===me){
+   me.left=Math.max(0,Math.round((end-Date.now())/1000));renderPair();
+   await new Promise(r=>setTimeout(r,1000));if(my!==session||pairing!==me)break;
+   let s;try{s=await api("/api/v1/pair/status?id="+encodeURIComponent(p.pair_id))}catch(e){if(Date.now()<end)continue;throw e}
+   if(my!==session||pairing!==me)break;
+   if(s.state==="approved"){token=s.token;store.set("nxc.token."+base,token);toast(t.paired);renderClocks();renderCheats();break}
+   if(s.state==="expired"||Date.now()>end){toast(t.expired);break}}
+ }catch(e){toast(explain(e))}finally{if(pairing===me){pairing=null;renderPair()}}};
+$("paircancel").onclick=()=>{pairing=null;renderPair()};
+$("apply").onclick=async()=>{const body={},list=[];
+ for(const r of clockRows)if(Number(r.sel.value)!==state[r.k].override_mhz){body[r.k+"_mhz"]=Number(r.sel.value);list.push(t[r.k]+" "+(r.sel.value==="0"?t.asprofile.toLowerCase():r.sel.value+" "+t.mhz))}
+ if(list.length&&confirm(fill(t.confirm,list.join(", "))))await change("/api/v1/clock/override",{method:"POST",body})};
+$("reset").onclick=async()=>{clockRows.forEach(r=>{r.sel.value="0";r.sel.blur()});
+ if(!await change("/api/v1/clock/override",{method:"POST",body:{cpu_mhz:0,gpu_mhz:0,ram_mhz:0}}))return;
+ if(state&&state.governor!==undefined){await change("/api/v1/governor",{method:"POST",body:{reset:true}});govTouched=false}renderClocks()};
+$("govoff").onclick=async()=>{if(await change("/api/v1/governor",{method:"POST",body:{cpu:false,gpu:false}})){govTouched=true;renderClocks()}};
 $("snapshot").onclick=()=>change("/api/v1/snapshot",{method:"POST"},r=>t.saved+r.path);
-$("forget").onclick=async()=>{await change("/api/v1/pair",{method:"DELETE"});token=null;store.set("nxc.token."+base,null);showPaired(false);loadCheats()};
-$("lang").onclick=()=>{setLang(lang=="ru"?"en":"ru");loadCheats()};
+$("forget").onclick=async()=>{if(!confirm(t.forgetq))return;if(await change("/api/v1/pair",{method:"DELETE"}))unpair()};
+$("rename").onclick=()=>{$("nameform").hidden=false;$("name").value=gameName(tidNow())||"";$("name").dataset.tid=tidNow();$("name").focus()};
+$("namecancel").onclick=()=>$("nameform").hidden=true;
+$("nameform").onsubmit=e=>{e.preventDefault();const tid=$("name").dataset.tid,v=$("name").value.trim();store.set("nxc.name."+tid,v&&v!==NAMES[tid]?v:null);$("nameform").hidden=true;renderGame()};
+$("search").oninput=()=>{$("cheats").scrollTop=0;renderCheats()};
+$("onlyon").onchange=()=>{$("cheats").scrollTop=0;renderCheats()};
+$("lang").onclick=()=>setLang(lang=="ru"?"en":"ru");
+addEventListener("resize",()=>cards.forEach(draw));
 
 setLang(lang);
 $("https").hidden=location.protocol!=="https:";
@@ -172,7 +381,8 @@ $("https").hidden=location.protocol!=="https:";
 (async()=>{const saved=store.get("nxc.addr");$("addr").value=saved?saved.replace(/:8765$/,""):"";
  if(location.protocol==="https:")return;
  if(saved&&await connect(saved))return;
- if(session<=1&&saved!=="switchmon.local:8765")await connect("switchmon.local:8765")})();
+ if(session<=1&&saved!=="switchmon.local:8765"){const typed=$("addr").value;
+  if(!await connect("switchmon.local:8765")&&typed)$("addr").value=typed}})();
 </script>
 </body>
 </html>
