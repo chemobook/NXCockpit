@@ -5,7 +5,7 @@ Horizon OC game profiles and Atmosphère cheats. English and Russian. Version 0.
 
 ## Gamepads and System pages
 
-Need swmon 0.4.0; restart and power off need 0.5.0. Gamepads: player number, Bluetooth or USB, battery in steps of 25% (approximate, especially on third-party pads) and charging. System: first FPS, the game's render height (needs SaltyNX) and screen rate; below them USB 2.0 / 3.0, restart and turn off the console (both ask first); below that whether the remote connects by itself after the console is turned on, the charger and the network. The console cannot measure watts, dock temperature or gamepad signal.
+Need swmon 0.4.0; restart and power off need 0.5.0. Gamepads: player number, Bluetooth or USB, battery in steps of 25% (approximate, especially on third-party pads) and charging. System: first FPS, the game's render height (needs SaltyNX) and screen rate; below them USB 2.0 / 3.0, restart and turn off the console (both ask first); below that whether swmon starts together with the console, the charger and the network. The console cannot measure watts, dock temperature or gamepad signal.
 
 ## Install
 
@@ -31,7 +31,7 @@ Download mode: power switch OFF, hold **G0**, plug in the USB cable, release G0.
 | `,` `/` | previous / next page |
 | `;` `.` | up / down (graphs on data pages) |
 | `1`–`9`, `0` | jump to a page (`0` = System) |
-| `;` `.` then `Enter` | System page: choose and press a button (USB mode, restart, turn off, connect by itself) |
+| `;` `.` then `Enter` | System page: choose and press a button (USB mode, restart, turn off, start with the Switch) |
 | `-` `=` then `Enter` | choose and apply a temporary clock (CPU, GPU, RAM pages) |
 | `W` / `X` | save the clock to the game profile / remove manual clocks |
 | `G` | Horizon OC governor on/off until reboot (CPU, GPU pages; swmon 0.3.0) |

@@ -535,13 +535,13 @@ void pages(M5Canvas& c) {
                 button(c, 55, 30, tr("Restart the Switch", "Перезагрузить консоль"), PWR, cursor == SYS_REBOOT);
                 button(c, 88, 30, tr("Turn the Switch off", "Выключить консоль"), BAD, cursor == SYS_OFF);
             } else {
-                row(c, 22, tr("Auto connect", "Связь сама"), v.autostart < 0 ? "—" : v.autostart ? tr("yes", "да") : tr("no", "нет"), v.autostart == 1 ? OK : PWR, 30, true);
+                row(c, 22, tr("Start with Switch", "Старт с консолью"), v.autostart < 0 ? "—" : v.autostart ? tr("yes", "да") : tr("no", "нет"), v.autostart == 1 ? OK : PWR, 30, true);
                 const char* ch = v.charger == "enough" ? tr("enough", "хватает") : v.charger == "low" ? tr("too weak", "слабая") : v.charger == "unsupported" ? tr("wrong", "не та") : v.charger == "none" ? tr("none", "нет") : "—";
                 row(c, 55, tr("Charger", "Зарядка"), ch, v.charger == "low" || v.charger == "unsupported" ? BAD : PWR, 30);
                 std::string net = v.net == "ethernet" ? tr("cable", "кабель") : v.net == "wifi" ? "Wi-Fi " + (v.wifiBars < 0 ? std::string() : std::to_string(v.wifiBars) + "/3") : "—";
                 row(c, 88, tr("Network", "Сеть"), net, CPU, 30);
             }
-            text(c, fS, 118, 120, level == 1 ? tr(";  .  choose    Enter press", ";  .  выбрать   Enter нажать") : tr("connects after power on", "сама после включения консоли"), T2, textdatum_t::top_center);
+            text(c, fS, 118, 120, level == 1 ? tr(";  .  choose    Enter press", ";  .  выбрать   Enter нажать") : tr("so the remote works at once", "чтобы пульт работал сразу"), T2, textdatum_t::top_center);
             return;
         }
         case PSET: {
