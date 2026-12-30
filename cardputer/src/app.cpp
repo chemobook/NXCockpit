@@ -744,7 +744,8 @@ void pages(M5Canvas& c) {
         text(c, fT, 120, 30, a, T1, textdatum_t::top_center);
         std::string net = cfg.apMode ? tr("Connect the Switch to ", "Подключи Switch к сети ") + P->apName() : tr("Network: ", "Сеть: ") + (cfg.ssid.empty() ? tr("not set", "не выбрана") : cfg.ssid);
         int y = wrap(c, fM, 6, 58, 228, net, T2, true);
-        wrap(c, fS, 6, y + 4, 228, tr("Start swmon on the Switch. S: settings", "Запусти swmon на Switch. S — настройки"), T3, true);
+        wrap(c, fS, 6, y + 4, 228, (cfg.lastIp.empty() ? tr("Start swmon on the Switch. S: settings", "Запусти swmon на Switch. S — настройки")
+                                             : tr("Asleep? Press a button on it. S: settings", "Спит? Разбуди приставку. S — настройки")), T3, true);
         return;
     }
     scrollDots(c);
@@ -1018,7 +1019,8 @@ void appTick() {
         else if (n == "not_in_freq_list") say(tr("Clock not allowed here", "Эта частота сейчас недоступна"), BAD);
         else if (n == "unauthorized") say(tr("Pair again", "Нужно сопрячь заново"), BAD);
         else if (n == "hoc_unavailable") say(tr("Horizon OC is not running", "Horizon OC не отвечает"), BAD);
-        else if (n == "no_answer") say(tr("The Switch does not answer", "Switch не отвечает"), BAD);
+        else if (n == "no_answer") say(tr("Not sent. Is the Switch asleep?", "Не дошло. Приставка спит?"), BAD, 6000);
+        else if (n == "no_reply") say(tr("No reply. Check if it took", "Нет ответа. Проверь, дошло ли"), BAD, 6000);
         else say(tr("Error: ", "Ошибка: ") + n, BAD);
     }
 

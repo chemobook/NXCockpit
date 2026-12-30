@@ -94,7 +94,8 @@ int http(const char* method, const std::string& path, const std::string& body, J
     if (!token.empty()) req += "Authorization: Bearer " + token + "\r\n";
     req += "Content-Type: application/json\r\nContent-Length: " + std::to_string(body.size()) + "\r\n\r\n" + body;
     std::string in;
-    if (sendAll(fd, req)) {
+    bool sent = sendAll(fd, req);
+    if (sent) {
         char buf[512];
         uint32_t end = nowMs() + 4000;
         while (in.size() < 32768 && (int32_t)(end - nowMs()) > 0) {
@@ -106,7 +107,7 @@ int http(const char* method, const std::string& path, const std::string& body, J
     }
     close(fd);
     size_t p = in.find("\r\n\r\n");
-    if (in.size() < 12 || p == std::string::npos) return 0;
+    if (in.size() < 12 || p == std::string::npos) return sent ? -1 : 0;  // -1: it may have arrived
     out.clear();
     if (deserializeJson(out, in.c_str() + p + 4)) return 0;  // cut off on the way: a half list is worse than none
     return atoi(in.c_str() + 9);
@@ -122,7 +123,7 @@ bool change(const char* method, const std::string& path, const std::string& body
         S.paired = false; S.pair = Pair::None; S.notice = "unauthorized";
         return false;
     }
-    notice(code ? std::string(d["error"] | "internal") : "no_answer");
+    notice(code > 0 ? std::string(d["error"] | "internal") : code ? "no_reply" : "no_answer");
     return false;
 }
 
