@@ -170,6 +170,7 @@ void parseState(const char* text, size_t len) {
     v.refreshHz = d["display"]["refresh_hz"] | -1;
     if (!d["usb30"]["running"].isNull()) v.usb30 = d["usb30"]["running"] | false;
     if (!d["usb30"]["saved"].isNull()) v.usb30Saved = d["usb30"]["saved"] | false;
+    if (!d["autostart"].isNull()) v.autostart = d["autostart"] | false;
     std::lock_guard<std::mutex> l(mx);
     S.live = v;
     S.seq++;
@@ -531,6 +532,9 @@ void linkGovernor(int unit, bool on) {
     post([body, on] { change("POST", "/api/v1/governor", body, on ? "ok:gov_on" : "ok:gov_off"); });
 }
 void linkGovernorReset() { post([] { change("POST", "/api/v1/governor", "{\"reset\":true}", nullptr); }); }
+void linkAutostart(bool on) {
+    post([on] { change("POST", "/api/v1/autostart", on ? "{\"enabled\":true}" : "{\"enabled\":false}", on ? "ok:autoon" : "ok:autooff"); });
+}
 void linkUsb30(bool on) {
     post([on] { change("POST", "/api/v1/usb30", on ? "{\"enabled\":true}" : "{\"enabled\":false}", "ok:usb30"); });
 }

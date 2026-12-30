@@ -32,6 +32,7 @@ Download mode: power switch OFF, hold **G0**, plug in the USB cable, release G0.
 | `;` `.` | up / down (graphs on data pages) |
 | `1`–`9`, `0` | jump to a page (`0` = System) |
 | `U` | System page: forced USB 3.0 on/off (swmon 0.4.0, applies after a reboot) |
+| `A` | System page: start swmon together with the Switch, on/off (from the next boot) |
 | `-` `=` then `Enter` | choose and apply a temporary clock (CPU, GPU, RAM pages) |
 | `W` / `X` | save the clock to the game profile / remove manual clocks |
 | `G` | Horizon OC governor on/off until reboot (CPU, GPU pages; swmon 0.3.0) |

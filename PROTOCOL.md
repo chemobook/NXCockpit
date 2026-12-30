@@ -124,6 +124,8 @@ Since 0.4.0 `state` also has:
 - `display`: `{"render_height":720,"refresh_hz":60}`, each may be null (render height needs SaltyNX).
 - `usb30`: `{"running":false,"saved":false}`: forced USB 3.0 now and as written in `system_settings.ini`.
 
+- `autostart`: whether swmon starts with the console (its own `flags/boot2.flag`), or null.
+
 ## 4. Pairing
 
 The page can only read until it is paired. Pairing is confirmed **with buttons on the Switch itself**, so a stranger on the same Wi-Fi cannot change the overclock.
@@ -154,6 +156,9 @@ Only the fields given are changed. `0` removes the override. Answer: `{"ok":true
 
 ### POST /api/v1/usb30 (since 0.4.0)
 `{"enabled":false}`. Writes `usb30_force_enabled` to `/atmosphere/config/system_settings.ini`, keeping a copy of the old file in `/config/swmon/backup/`. Takes effect after a reboot.
+
+### POST /api/v1/autostart (since 0.4.0)
+`{"enabled":true}`. Creates or removes `/atmosphere/contents/0100000000005357/flags/boot2.flag`, nothing else. Takes effect at the next boot. If the console does not boot, hold Volume+ and Volume− while Atmosphère starts (maintenance mode: no autostart) or remove that folder from the card.
 
 ### PUT /api/v1/profiles?tid=0100F2C0115B6000
 Change one mode of a game profile. Written by Horizon OC itself, so its own config file stays consistent.

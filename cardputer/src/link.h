@@ -21,7 +21,7 @@ struct Live {
     std::vector<PadInfo> pads;
     bool extras = false;                   // swmon 0.4.0 or newer
     std::string charger, net;              // "" = unknown
-    int wifiBars = -1, renderHeight = -1, refreshHz = -1, usb30 = -1, usb30Saved = -1;
+    int wifiBars = -1, renderHeight = -1, refreshHz = -1, usb30 = -1, usb30Saved = -1, autostart = -1;
     int gov[2] = {-1, -1};  // CPU, GPU governor: 1 on, 0 off, -1 swmon does not say
 };
 
@@ -59,6 +59,7 @@ void linkOverride(int module, int mhz);          // 0 = remove
 void linkOverrideClear();
 void linkGovernor(int unit, bool on);           // 0 CPU, 1 GPU, temporary
 void linkGovernorReset();
+void linkAutostart(bool on);                 // swmon starts with the console, from the next boot
 void linkUsb30(bool on);                     // saved on the SD card, applies after reboot
 void linkSaveProfile(int module, int mhz);       // current game (or global), current mode
 void linkSnapshot();

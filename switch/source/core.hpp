@@ -71,6 +71,7 @@ struct State {
     int netType = -1, wifiBars = -1;     // nifm: 1 Wi-Fi, 2 cable; bars 0-3
     int renderHeight = -1, refreshHz = -1;
     int usb30 = -1, usb30Saved = -1;     // forced USB 3.0: running value, value in system_settings.ini
+    int autostart = -1;                  // swmon's own flags/boot2.flag: starts with the console
     int gov[2] = {-1, -1};  // Horizon OC governor for CPU, GPU: 1 on, 0 off, -1 unknown
 };
 
@@ -109,6 +110,8 @@ bool platOverride(Module m, uint32_t mhz);         // 0 = remove
 bool platGovernor(int cpu, int gpu);
 // Writes usb30_force_enabled to /atmosphere/config/system_settings.ini (backup first). Needs a reboot.
 bool platUsb30(bool on);
+// Creates or removes swmon's own boot2.flag. Takes effect at the next boot.
+bool platAutostart(bool on);
 void platPairWatch(bool on);                       // start/stop reading buttons
 bool platPairComboPressed();                       // ZL+ZR held and Minus pressed
 CheatResult platCheats(uint64_t appTid, CheatList& out, std::string& err);  // appTid from State, 0 = none

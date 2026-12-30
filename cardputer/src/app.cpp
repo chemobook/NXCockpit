@@ -313,7 +313,7 @@ void list(M5Canvas& c, int y0, int rows, const std::vector<std::pair<std::string
     if ((int)items.size() > rows) c.fillRect(236, y0 + top * (rows * 19) / items.size(), 3, rows * rows * 19 / items.size(), T3);
 }
 
-int levels(int p) { return p == OVER ? 3 : p == PTEMP || p == PPOWER ? 2 : (p >= PCPU && p <= PRAM) || p == PSYS ? 1 : 0; }
+int levels(int p) { return p == OVER ? 3 : p == PTEMP || p == PPOWER ? 2 : p == PSYS ? 2 : p >= PCPU && p <= PRAM ? 1 : 0; }
 
 // Top bar: signal, link state, page name, console mode, Cardputer battery.
 void topBar(M5Canvas& c) {
@@ -496,10 +496,14 @@ void pages(M5Canvas& c) {
                 int u = v.usb30Saved >= 0 ? v.usb30Saved : v.usb30;
                 bool wait = v.usb30 >= 0 && v.usb30Saved >= 0 && v.usb30 != v.usb30Saved;
                 row(c, 99, wait ? tr("USB 3.0, reboot", "USB 3.0, ребут") : "USB 3.0 [U]", u < 0 ? "—" : u ? tr("ON", "ВКЛ") : tr("off", "выкл"), u == 1 ? BAD : OK);
-            } else {
+            } else if (level == 1) {
                 row(c, 23, tr("Render height", "Высота рендера"), v.renderHeight < 0 ? "—" : std::to_string(v.renderHeight) + "p", GPU);
                 row(c, 61, tr("Screen rate", "Частота экрана"), v.refreshHz < 0 ? "—" : std::to_string(v.refreshHz) + tr(" Hz", " Гц"), RAM);
                 row(c, 99, "FPS", num(v.fps), FAN);
+            } else {
+                row(c, 23, tr("Autostart [A]", "Автозапуск [A]"), v.autostart < 0 ? "—" : v.autostart ? tr("ON", "ВКЛ") : tr("off", "выкл"), v.autostart == 1 ? OK : T3);
+                row(c, 61, "swmon", sh.swmon.empty() ? "—" : sh.swmon, CPU);
+                wrap(c, fS, 6, 104, 228, tr("Takes effect at the next boot", "Действует со следующего включения"), T3, true);
             }
             return;
         }
@@ -610,6 +614,8 @@ void appTick() {
         else if (n == "ok:reset") say(tr("Manual clocks removed", "Ручные частоты сняты"));
         else if (n == "ok:saved") say(tr("Saved to the profile", "Записано в профиль"));
         else if (n == "ok:snapshot") say(tr("Snapshot saved on the SD card", "Снимок сохранён на SD"));
+        else if (n == "ok:autoon") say(tr("Autostart on", "Автозапуск включён"));
+        else if (n == "ok:autooff") say(tr("Autostart off", "Автозапуск выключен"));
         else if (n == "ok:usb30") say(tr("Saved. Reboot the Switch", "Записано. Перезагрузи Switch"));
         else if (n == "ok:paired") { say(tr("Paired", "Сопряжено")); if (screen == PAIRING) screen = MAIN; }
         else if (n == "ok:unpaired") say(tr("Pairing removed", "Сопряжение удалено"));
@@ -708,6 +714,14 @@ void appKey(Key k) {
     if (page == PPADS) {
         if (k.up && cursor > 0) cursor--;
         if (k.down && cursor + 1 < (int)sh.live.pads.size()) cursor++;
+        return;
+    }
+    if (page == PSYS && ch == 'a') {
+        int now = sh.live.autostart;
+        if (now >= 0 && canChange())
+            ask(now ? tr("Turn autostart off? swmon will not start after a reboot.", "Выключить автозапуск? После перезагрузки swmon сам не запустится.")
+                    : tr("Start swmon together with the Switch from the next boot?", "Запускать swmon вместе со Switch со следующего включения?"),
+                [now] { linkAutostart(!now); });
         return;
     }
     if (page == PSYS && ch == 'u') {
@@ -836,9 +850,9 @@ void appDraw(M5Canvas& c) {
         case HELP: {
             header(c, tr("Keys", "Клавиши") + std::string(cursorHelp ? "  2/2" : "  1/2"));
             const char* rows[][2] = {{", /", tr("pages", "карточки")}, {"; .", tr("up / down", "вверх / вниз")},
-                {"1-9 0", tr("jump to page", "сразу к карточке")}, {"- =", tr("choose clock", "выбрать частоту")}, {"Enter", tr("apply", "применить")},
+                {"1-9 0", tr("jump to page", "сразу к карточке")}, {"- =", tr("clock, then Enter", "частота, затем Enter")},
                 {"W / G", tr("to profile / governor", "в профиль / говернор")}, {"X", tr("remove manual", "снять ручные")}, {"[ ] P", tr("graph time / pause", "графики: время/пауза")},
-                {"S  `", tr("settings / back", "настройки / назад")}, {"U G0", tr("USB 3.0 / light", "USB 3.0 / яркость")}};
+                {"S  `", tr("settings / back", "настройки / назад")}, {"U A", tr("USB 3.0 / autostart", "USB 3.0 / автозапуск")}, {"G0", tr("brightness", "яркость")}};
             for (int i = 0; i < 5; i++) {
                 text(c, fB, 6, 22 + i * 19, rows[i + cursorHelp * 5][0], T1);
                 text(c, fM, 56, 22 + i * 19, rows[i + cursorHelp * 5][1], T2);

@@ -293,6 +293,29 @@ bool platUsb30(bool on) {
     return ok;
 }
 
+// ---- autostart: only swmon's own flag
+static const char* kFlagDir = "/atmosphere/contents/0100000000005357/flags";
+static const char* kBootFlag = "/atmosphere/contents/0100000000005357/flags/boot2.flag";
+
+static bool hasBootFlag() {
+    struct stat st;
+    return stat(kBootFlag, &st) == 0;
+}
+
+bool platAutostart(bool on) {
+    if (on) {
+        mkdir(kFlagDir, 0777);
+        if (!hasBootFlag()) {
+            FILE* f = fopen(kBootFlag, "wb");
+            if (!f || fclose(f)) return false;
+        }
+    } else {
+        remove(kBootFlag);
+    }
+    g_extrasAt = 0;
+    return hasBootFlag() == on;
+}
+
 // ---- controllers, charger, network: change slowly, so read at most every 3 s
 static void readExtras(State& s) {
     static State c;
@@ -341,9 +364,10 @@ static void readExtras(State& s) {
         u64 got = 0;
         if (set && R_SUCCEEDED(setsysGetSettingsItemValue("usb", "usb30_force_enabled", &v, sizeof v, &got)) && got == 1) c.usb30 = v ? 1 : 0;
         c.usb30Saved = usb30Saved();
+        c.autostart = hasBootFlag() ? 1 : 0;
     }
     s.pads = c.pads; s.charger = c.charger; s.netType = c.netType; s.wifiBars = c.wifiBars;
-    s.usb30 = c.usb30; s.usb30Saved = c.usb30Saved;
+    s.usb30 = c.usb30; s.usb30Saved = c.usb30Saved; s.autostart = c.autostart;
 }
 
 bool platState(State& s) {
