@@ -431,16 +431,16 @@ void topBar(M5Canvas& c) {
     for (int i = 0; i < 4; i++) c.fillRect(3 + i * 4, 13 - i * 3, 3, 3 + i * 3, i < bars ? T1 : T3);
     bool on = sh.conn == Conn::Online;
     c.fillSmoothCircle(25, 10, 3, on ? OK : BAD);
-    batteryIcon(c, 30, ownShown, ownShown >= 0 && ownShown < 20 ? CELL_LOW : CELL_OK, P->usbHost());
+    batteryIcon(c, 31, ownShown, ownShown >= 0 && ownShown < 20 ? CELL_LOW : CELL_OK, P->usbHost());
     if (on) {  // the console's battery; amber with a bolt while it is on a charger or in the dock
         int pct = (int)lroundf(sh.live.batPct);
         bool plugged = sh.live.mode != "handheld";
-        batteryIcon(c, 202, pct, plugged ? CELL_PLUG : pct < 20 ? CELL_LOW : CELL_OK, plugged);
+        batteryIcon(c, 199, pct, plugged ? CELL_PLUG : pct < 20 ? CELL_LOW : CELL_OK, plugged);
     }
     // the arrows stay only when there is room for them between the two batteries
     std::string title = std::string("‹ ") + pageName(page) + " ›";
-    if (width(c, fB, title) > 136) title = pageName(page);
-    text(c, fB, 135, 2, title, T1, textdatum_t::top_center);
+    if (width(c, fB, title) > 126) title = pageName(page);
+    text(c, fB, 134, 2, title, T1, textdatum_t::top_center);
 }
 
 void scrollDots(M5Canvas& c) {
