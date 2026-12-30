@@ -52,10 +52,12 @@ static float wave(float base, float amp, float period) {
     float t = (platMonoMs() - g_t0) / 1000.0f;
     return base + amp * sinf(2 * 3.14159f * t / period) + (rand() % 100 - 50) / 50.0f;
 }
+static int g_gov[2] = {-1, -1};
 bool platState(State& s) {
     s = State();
     s.tMs = platNowMs();
     s.mode = "handheld";
+    for (int i = 0; i < 2; i++) s.gov[i] = g_gov[i] < 0 ? 1 : g_gov[i];
     s.appTid = 0x0100F2C0115B6000ULL;
     uint32_t base[MOD_COUNT];
     for (int k = 0; k < MOD_COUNT; k++) {
@@ -86,6 +88,11 @@ bool platSetProfile(uint64_t tid, const Profile& p) {
     return true;
 }
 bool platOverride(Module m, uint32_t mhz) { g_override[m] = mhz; return true; }
+bool platGovernor(int cpu, int gpu) {
+    if (cpu != -2) g_gov[0] = cpu;
+    if (gpu != -2) g_gov[1] = gpu;
+    return true;
+}
 void platPairWatch(bool on) { if (on && !g_watch) g_pairAt = platMonoMs(); g_watch = on; }
 bool platPairComboPressed() {  // simulated: the "button press" comes 5 s after a request
     if (g_watch && platMonoMs() - g_pairAt > 5000) { g_pairAt = platMonoMs(); return true; }

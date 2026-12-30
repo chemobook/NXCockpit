@@ -3,6 +3,7 @@
 #include <ArduinoJson.h>
 #include <arpa/inet.h>
 #include <cerrno>
+#include <cstdlib>
 #include <cstring>
 #include <deque>
 #include <fcntl.h>
@@ -36,7 +37,8 @@ std::mutex mx;
 Shared S;
 std::deque<std::function<void()>> jobs;  // run in the link thread
 bool netUp = false, watchCheats = false, retarget = false;
-std::string manualIp, lastIp, beaconIp, pairId;
+std::string manualIp, lastIp, beaconIp, localIp, pairId;
+int misses = 0;
 int ws = -1, beacon = -1;
 std::string wsBuf;
 uint32_t lastData = 0, nextTry = 0, nextPair = 0, pairEnd = 0, nextCheats = 0, nextProfile = 0;
@@ -125,6 +127,7 @@ bool change(const char* method, const std::string& path, const std::string& body
 
 void parseUnit(JsonVariantConst j, Unit& u) {
     u.mhz = j["mhz"] | 0;
+    u.targetMhz = j["target_mhz"] | 0;
     u.overrideMhz = j["override_mhz"] | 0;
     u.mv = j["mv"] | -1;
     u.load = j["load_pct"] | -1.0f;
@@ -151,6 +154,7 @@ void parseState(const char* text, size_t len) {
     v.powerAvgW = (p["avg_mw"] | 0) / 1000.0f;
     v.batPct = p["battery_pct"] | -1.0f;
     v.batMv = p["battery_mv"] | -1;
+    if (!d["governor"].isNull()) { v.gov[0] = d["governor"]["cpu"] | false; v.gov[1] = d["governor"]["gpu"] | false; }
     std::lock_guard<std::mutex> l(mx);
     S.live = v;
     S.seq++;
@@ -287,6 +291,112 @@ void listenBeacon(int ms) {
     beaconIp = ip;
 }
 
+// Simulator only: NX_SKIP=beacon,mdns,saved switches a discovery way off to test the next one.
+bool skip(const char* way) {
+#ifdef ARDUINO
+    (void)way;
+    return false;
+#else
+    const char* e = getenv("NX_SKIP");
+    return e && strstr(e, way);
+#endif
+}
+
+// Asks the network for switchmon.local. A query from a random port gets a direct (unicast) answer.
+std::string askMdns() {
+    int fd = socket(AF_INET, SOCK_DGRAM, 0);
+    if (fd < 0) return "";
+    static const uint8_t q[] = {0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 9, 's', 'w', 'i', 't', 'c', 'h', 'm', 'o', 'n',
+                                5, 'l', 'o', 'c', 'a', 'l', 0, 0, 1, 0x80, 1};
+    sockaddr_in to{};
+    to.sin_family = AF_INET; to.sin_port = htons(5353); to.sin_addr.s_addr = inet_addr("224.0.0.251");
+    std::string ip;
+    if (sendto(fd, q, sizeof q, 0, (sockaddr*)&to, sizeof to) == (int)sizeof q && waitFd(fd, false, 700)) {
+        uint8_t r[256];
+        sockaddr_in from{};
+        socklen_t fl = sizeof from;
+        int n = recvfrom(fd, r, sizeof r, 0, (sockaddr*)&from, &fl);
+        if (n >= 12 && (r[2] & 0x80)) {
+            char b[20];
+            inet_ntop(AF_INET, &from.sin_addr, b, sizeof b);
+            ip = b;
+        }
+    }
+    close(fd);
+    return ip;
+}
+
+// Last resort: knock on port 8765 of every address in the local /24, a few at a time.
+std::vector<std::string> sweep(const std::string& mine) {
+    std::vector<std::string> open;
+    size_t dot = mine.rfind('.');
+    if (dot == std::string::npos) return open;
+    std::string net = mine.substr(0, dot + 1);
+    constexpr int N = 8;
+    for (int base = 1; base < 255 && open.empty(); base += N) {
+        { std::lock_guard<std::mutex> l(mx); if (retarget || !netUp) break; }
+        int fd[N];
+        std::string ip[N];
+        for (int i = 0; i < N; i++) {
+            fd[i] = -1;
+            if (base + i > 254) continue;
+            ip[i] = net + std::to_string(base + i);
+            sockaddr_in a{};
+            a.sin_family = AF_INET; a.sin_port = htons(SWMON_PORT);
+            if (ip[i] == mine || inet_pton(AF_INET, ip[i].c_str(), &a.sin_addr) != 1) continue;
+            fd[i] = socket(AF_INET, SOCK_STREAM, 0);
+            if (fd[i] < 0) continue;
+            fcntl(fd[i], F_SETFL, fcntl(fd[i], F_GETFL, 0) | O_NONBLOCK);
+            if (connect(fd[i], (sockaddr*)&a, sizeof a) < 0 && errno != EINPROGRESS) { close(fd[i]); fd[i] = -1; }
+        }
+        uint32_t end = nowMs() + 700;
+        int left = 0;
+        for (int i = 0; i < N; i++) left += fd[i] >= 0;
+        while (left && (int32_t)(end - nowMs()) > 0) {
+            fd_set w;
+            FD_ZERO(&w);
+            int top = -1;
+            for (int i = 0; i < N; i++) if (fd[i] >= 0) { FD_SET(fd[i], &w); if (fd[i] > top) top = fd[i]; }
+            timeval tv{0, 100000};
+            if (select(top + 1, nullptr, &w, nullptr, &tv) <= 0) continue;
+            for (int i = 0; i < N; i++) {
+                if (fd[i] < 0 || !FD_ISSET(fd[i], &w)) continue;
+                int e = 0;
+                socklen_t len = sizeof e;
+                if (getsockopt(fd[i], SOL_SOCKET, SO_ERROR, &e, &len) == 0 && !e) open.push_back(ip[i]);
+                close(fd[i]);
+                fd[i] = -1;
+                left--;
+            }
+        }
+        for (int i = 0; i < N; i++) if (fd[i] >= 0) close(fd[i]);
+    }
+    return open;
+}
+
+bool connectAs(const std::string& ip, const char* way) {
+    if (!tryConnect(ip)) return false;
+    misses = 0;
+    std::lock_guard<std::mutex> l(mx);
+    S.found = way;
+    return true;
+}
+
+// One search round. A typed address is used alone; otherwise beacon, saved address, mDNS, then the sweep.
+void search(const std::string& manual, const std::string& last, const std::string& mine) {
+    if (!manual.empty()) { connectAs(manual, "manual"); return; }
+    if (!beaconIp.empty() && !skip("beacon") && connectAs(beaconIp, "beacon")) return;
+    beaconIp.clear();
+    if (!last.empty() && !skip("saved") && connectAs(last, "saved")) return;
+    if (!skip("mdns")) {
+        std::string ip = askMdns();
+        if (!ip.empty() && connectAs(ip, "mdns")) return;
+    }
+    if (++misses % 4 == 2)
+        for (auto& ip : sweep(mine))
+            if (connectAs(ip, "scan")) return;
+}
+
 void pairPoll() {
     if (pairId.empty() || (int32_t)(nowMs() - nextPair) < 0) return;
     nextPair = nowMs() + 1000;
@@ -308,14 +418,14 @@ void run() {
     for (;;) {
         std::function<void()> job;
         bool up, again, cheats;
-        std::string manual, last;
+        std::string manual, last, mine;
         {
             std::lock_guard<std::mutex> l(mx);
             up = netUp; again = retarget; retarget = false; cheats = watchCheats;
-            manual = manualIp; last = lastIp;
+            manual = manualIp; last = lastIp; mine = localIp;
             if (!jobs.empty()) { job = jobs.front(); jobs.pop_front(); }
         }
-        if (again || !up) { if (ws >= 0) dropLive(); nextTry = 0; beaconIp.clear(); }
+        if (again || !up) { if (ws >= 0) dropLive(); nextTry = 0; beaconIp.clear(); misses = 0; }
         if (!up) {
             { std::lock_guard<std::mutex> l(mx); S.conn = Conn::Offline; }
             usleep(100000);
@@ -326,8 +436,8 @@ void run() {
             listenBeacon(300);
             if (beacon < 0) usleep(300000);
             if ((int32_t)(nowMs() - nextTry) >= 0) {
-                std::string ip = !manual.empty() ? manual : !beaconIp.empty() ? beaconIp : last;
-                if (!ip.empty() && !tryConnect(ip)) { nextTry = nowMs() + 3000; beaconIp.clear(); }
+                search(manual, last, mine);
+                if (ws < 0) nextTry = nowMs() + 3000;
             }
             if (ws < 0) { if (job) notice("no_answer"); continue; }
         }
@@ -361,7 +471,7 @@ void linkStart() {
 #endif
     std::thread(run).detach();
 }
-void linkNetwork(bool up) { std::lock_guard<std::mutex> l(mx); netUp = up; }
+void linkNetwork(bool up, const std::string& ip) { std::lock_guard<std::mutex> l(mx); netUp = up; localIp = ip; }
 void linkTarget(const std::string& manual, const std::string& last) {
     std::lock_guard<std::mutex> l(mx);
     manualIp = manual; lastIp = last; retarget = true;
@@ -401,6 +511,11 @@ void linkOverride(int m, int mhz) {
 void linkOverrideClear() {
     post([] { change("POST", "/api/v1/clock/override", "{\"cpu_mhz\":0,\"gpu_mhz\":0,\"ram_mhz\":0}", "ok:reset"); });
 }
+void linkGovernor(int unit, bool on) {
+    std::string body = std::string("{\"") + (unit == 0 ? "cpu" : "gpu") + "\":" + (on ? "true" : "false") + "}";
+    post([body, on] { change("POST", "/api/v1/governor", body, on ? "ok:gov_on" : "ok:gov_off"); });
+}
+void linkGovernorReset() { post([] { change("POST", "/api/v1/governor", "{\"reset\":true}", nullptr); }); }
 void linkSaveProfile(int m, int mhz) {
     std::string tid, mode;
     { std::lock_guard<std::mutex> l(mx); tid = S.live.tid; mode = S.live.mode; }

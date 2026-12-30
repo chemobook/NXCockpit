@@ -71,7 +71,7 @@ One snapshot. The same object is pushed over WebSocket (below).
 ```
 - `mode`: `handheld`, `charging_usb`, `charging_official`, `docked` (Horizon OC profile names).
 - `app` is `null` on the home menu. The page maps `tid` to a game name with `games.tsv` or its own catalog.
-- `power.now_mw` is negative when the battery is discharging (as Horizon OC reports it). Battery draw in watts for the "8.6 W" limit = `-now_mw / 1000`.
+- `power.now_mw` is negative when the battery is discharging (as Horizon OC reports it). Battery draw in watts for the "8.6 W" limit = `-now_mw / 1000`. It is read from the battery fuel gauge (current into or out of the battery), so on a charger or in the dock it is the charging flow, not the consumption of the console.
 - `fps` is `null` when SaltyNX is not installed.
 
 ### WebSocket /api/v1/live
@@ -115,6 +115,8 @@ Atmosphere cheats of the running game, read from dmnt:cht.
 ### GET /api/v1/freqs
 Frequencies Horizon OC accepts on this console: `{"cpu_mhz":[...], "gpu_mhz":[...], "ram_mhz":[...]}`. The page should offer only these values.
 
+`governor` (swmon 0.3.0+) is `{"cpu":true,"gpu":true}`: whether the Horizon OC governor is on right now, or `null` if unknown. While it is on, a CPU/GPU clock from a profile or an override is only the ceiling; the governor picks the real clock from the load.
+
 ## 4. Pairing
 
 The page can only read until it is paired. Pairing is confirmed **with buttons on the Switch itself**, so a stranger on the same Wi-Fi cannot change the overclock.
@@ -139,6 +141,9 @@ Temporary frequency, applies at once, gone after reboot or `0`.
 {"cpu_mhz": 1887, "gpu_mhz": 0, "ram_mhz": 0}
 ```
 Only the fields given are changed. `0` removes the override. Answer: `{"ok":true}` + the new `state` 1 s later over WebSocket.
+
+### POST /api/v1/governor (since 0.3.0)
+`{"cpu":false}`, `{"gpu":true}` or `{"reset":true}`. A temporary switch like a clock override: the profiles are not written and a reboot drops it. `reset` returns both to what the profiles say. Answer `{"ok":true}`.
 
 ### PUT /api/v1/profiles?tid=0100F2C0115B6000
 Change one mode of a game profile. Written by Horizon OC itself, so its own config file stays consistent.

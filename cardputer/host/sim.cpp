@@ -18,6 +18,7 @@ struct Host : Platform {
     void applyWifi(const Settings&) override {}
     bool wifiUp() override { return true; }
     int rssi() override { return -52; }
+    std::string localIp() override { return "127.0.0.50"; }
     int apClients() override { return 0; }
     std::string apName() override { return "NXCockpit-4F2A"; }
     void scanStart() override {}
@@ -64,7 +65,7 @@ int main(int argc, char** argv) {
         } else if (cmd == "expect") {
             Shared st = linkGet();
             std::ostringstream d;
-            d << "conn=" << (int)st.conn << " paired=" << st.paired << " cpu=" << st.live.cpu.mhz << " cpuov=" << st.live.cpu.overrideMhz
+            d << "found=" << st.found << " conn=" << (int)st.conn << " paired=" << st.paired << " cpu=" << st.live.cpu.mhz << " cpuov=" << st.live.cpu.overrideMhz
               << " gpu=" << st.live.gpu.mhz << " ramov=" << st.live.ram.overrideMhz << " prof_hh_cpu=" << st.profile[0][0] << " prof_hh_gpu=" << st.profile[0][1];
             for (auto& ch : st.cheats) if (ch.on) d << " on=" << ch.id;
             bool ok = (" " + d.str() + " ").find(" " + arg + " ") != std::string::npos;

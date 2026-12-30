@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-struct Unit { int mhz = 0, overrideMhz = 0, mv = -1; float load = -1; };
+struct Unit { int mhz = 0, targetMhz = 0, overrideMhz = 0, mv = -1; float load = -1; };
 
 struct Live {
     std::string mode = "handheld", tid;  // tid empty = home menu
@@ -16,6 +16,7 @@ struct Live {
     int fan = -1, fps = -1, batMv = -1;
     float batPct = -1, powerW = 0, powerAvgW = 0;
     bool hasPower = false;
+    int gov[2] = {-1, -1};  // CPU, GPU governor: 1 on, 0 off, -1 swmon does not say
 };
 
 struct Cheat { int id; std::string name; bool on, master; };
@@ -26,7 +27,7 @@ enum class Pair { None, Waiting, Ok, Failed };
 struct Shared {
     Conn conn = Conn::Offline;
     Pair pair = Pair::None;
-    std::string ip, name, model, soc, fw, ams, hoc, swmon, token, combo;
+    std::string ip, name, model, soc, fw, ams, hoc, swmon, token, combo, found;  // found: manual, beacon, mdns, saved, scan
     bool hocRunning = false, paired = false;
     Live live;
     uint32_t seq = 0;  // grows with every live sample
@@ -41,7 +42,7 @@ struct Shared {
 extern const char* const kModes[4];
 
 void linkStart();
-void linkNetwork(bool up);                       // Wi-Fi is ready
+void linkNetwork(bool up, const std::string& localIp);  // Wi-Fi is ready
 void linkTarget(const std::string& manualIp, const std::string& lastIp);
 void linkToken(const std::string& token);
 Shared linkGet();                                // copy of the current state
@@ -50,6 +51,8 @@ void linkPair(const std::string& clientName);
 void linkUnpair();
 void linkOverride(int module, int mhz);          // 0 = remove
 void linkOverrideClear();
+void linkGovernor(int unit, bool on);           // 0 CPU, 1 GPU, temporary
+void linkGovernorReset();
 void linkSaveProfile(int module, int mhz);       // current game (or global), current mode
 void linkSnapshot();
 void linkWatchCheats(bool on);

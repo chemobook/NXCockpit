@@ -178,6 +178,43 @@ bool platHw(Hw& o) {
     return true;
 }
 
+// Horizon OC keeps the governor as one packed word: a temporary override if set, else the game
+// profile, else the global one. A non-zero override replaces the whole word, so both parts are written.
+static u32 govProfileWord(u64 tid, u32 profile) {
+    static u64 forTid = ~0ULL, at = 0;
+    static u32 forProfile = ~0u, word = 0;
+    u64 now = armTicksToNs(armGetSystemTick()) / 1000000ULL;
+    if (tid == forTid && profile == forProfile && now - at < 3000) return word;
+    forTid = tid; forProfile = profile; at = now; word = 0;
+    u32 p = profile == HocClkProfile_HandheldCharging ? (u32)HocClkProfile_Handheld : profile;
+    u64 ids[2] = {tid, HOCCLK_GLOBAL_PROFILE_TID};
+    for (u64 id : ids) {
+        HocClkTitleProfileList l;
+        if (!id || R_FAILED(hocclkIpcGetProfiles(id, &l))) continue;
+        word = l.mhzMap[p][HocClkModule_Governor];
+        if (!word && p != HocClkProfile_Docked) word = l.mhzMap[HocClkProfile_Handheld][HocClkModule_Governor];
+        if (word) break;
+    }
+    return word;
+}
+
+bool platGovernor(int cpu, int gpu) {  // -1 both: follow profiles; -2: keep that part
+    if (!readCtx() || !g_full) return false;
+    u32 word = 0;
+    if (cpu != -1 || gpu != -1) {
+        u32 cur = g_ctx.stable.overrideFreqs[HocClkModule_Governor];
+        if (!cur) cur = govProfileWord(g_ctx.applicationId, g_ctx.profile);
+        auto part = [](int want, u8 now) -> u8 {
+            bool on = want >= 0 ? want == 1 : now == ComponentGovernor_Enabled;
+            return on ? ComponentGovernor_Enabled : ComponentGovernor_Disabled;
+        };
+        word = GovernorStatePack(part(cpu, GovernorStateCpu(cur)), part(gpu, GovernorStateGpu(cur)), part(-2, GovernorStateVrr(cur)));
+    }
+    if (R_FAILED(hocclkIpcSetOverride(HocClkModule_Governor, word))) return false;
+    g_ctxAt = 0;
+    return true;
+}
+
 bool platState(State& s) {
     s = State();
     s.tMs = platNowMs();
@@ -239,6 +276,10 @@ bool platState(State& s) {
         if (d > 5 && d < 120) s.tDram = d;  // raw MR4 value is not a real temperature on some versions
         if (g_ctx.isSaltyNXInstalled && s.appTid && g_ctx.fps > 0 && g_ctx.fps < 250) s.fps = g_ctx.fps;  // 254/255 = no data
         s.rebootRequired = g_ctx.rebootRequired;
+        u32 word = st.overrideFreqs[HocClkModule_Governor];
+        if (!word) word = govProfileWord(g_ctx.applicationId, g_ctx.profile);
+        s.gov[0] = GovernorStateCpu(word) == ComponentGovernor_Enabled;
+        s.gov[1] = GovernorStateGpu(word) == ComponentGovernor_Enabled;
     }
     return true;
 }

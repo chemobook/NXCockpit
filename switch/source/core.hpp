@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-#define SWMON_VERSION "0.2.0"
+#define SWMON_VERSION "0.3.0"
 #define SWMON_API 1
 #define SWMON_HTTP_PORT 8765
 #define SWMON_BEACON_PORT 8766
@@ -57,6 +57,7 @@ struct State {
     int batteryMv = -1;
     int fps = -1;
     bool rebootRequired = false;
+    int gov[2] = {-1, -1};  // Horizon OC governor for CPU, GPU: 1 on, 0 off, -1 unknown
 };
 
 struct Profile {  // MHz, 0 = not set
@@ -90,6 +91,8 @@ bool platFreqs(Module m, std::vector<uint32_t>& outMhz);
 bool platGetProfile(uint64_t tid, Profile& out);  // tid 0 = global
 bool platSetProfile(uint64_t tid, const Profile& p);
 bool platOverride(Module m, uint32_t mhz);         // 0 = remove
+// Temporary governor switch (CPU, GPU): 1 on, 0 off. Both -1 = back to what the profiles say.
+bool platGovernor(int cpu, int gpu);
 void platPairWatch(bool on);                       // start/stop reading buttons
 bool platPairComboPressed();                       // ZL+ZR held and Minus pressed
 CheatResult platCheats(uint64_t appTid, CheatList& out, std::string& err);  // appTid from State, 0 = none
