@@ -223,6 +223,13 @@ If the console hangs before swmon starts: boot without the kip (a hekate entry w
 - `keep`: only while `running`; writes the trial values for good.
 - `cancel`: drops the trial. While `running` the card already has the old values; restart to stop using the trial ones.
 
+### Memory (since 0.7.0, Mariko only)
+The same trial for the RAM settings: `GET /api/v1/uv` also returns `ram`, a list like `params`, and `try` takes its keys. One trial at a time, voltages or memory: a mix of both, or a try while the other kind waits for a restart, gives `one_at_a_time`.
+- Keys: `ram_mhz` (ceiling in kHz), `t1`..`t8` (timing steps, 0 = stock, bigger = tighter), `vdd2`, `vddq` (µV), `dvb`, `soc_vmax` (mV, 0 = auto), `ram_hp` (0/1).
+- `values`: when present, the only values allowed. `rec`: the usual timings of this memory chip. `def`, `orig` and `rec` are accepted in one go.
+- `risk` 0: `max_step` applies in both directions.
+- Wrong memory settings can damage files on the SD card or the console; the trial restores the settings, not the files.
+
 ## 7. Reserved for later versions
 - `/api/v1/game/values`, `/api/v1/game/cheats`: game screens (hearts, rupees) through `dmnt:cht`.
 - `/api/v1/saves`: save backup.

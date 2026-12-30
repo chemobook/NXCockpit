@@ -34,8 +34,10 @@ struct Param {
     int word;          // index in the CUST table
     int min, max, step;
     int maxStep;       // how far one trial may go toward less voltage
-    int risk;          // +1: a bigger number means less voltage, -1: a smaller one does
+    int risk;          // +1: a bigger number means less voltage, -1: a smaller one does, 0: either way
     int def;           // what Horizon OC ships with (customize.cpp, the same in kip 250..300)
+    const int* list = nullptr;  // the only values allowed, rising; else min..max in steps
+    size_t listLen = 0;
 };
 const Param kMariko[] = {
     {"cpu_uv_low", "mariko_cpu_uv_low", 39, 0, 8, 1, 1, 1, 0},
@@ -45,6 +47,29 @@ const Param kMariko[] = {
     {"gpu_table", "mariko_gpu_uv", 50, 0, 4, 1, 1, 1, 2},
     {"gpu_offset", "common_gpu_volt_offset", 53, -50, 20, 5, 10, -1, 0},
     {"gpu_vmin", "mariko_gpu_vmin", 51, 480, 795, 5, 20, -1, 610},
+};
+// Memory, Mariko only. The clocks and the ranges are those Horizon OC's own menu offers, without its
+// red zones (VDD2 above 1212.5 mV, SoC above 1150 mV). "Riskier" for a timing means tighter.
+const int kRamKhz[] = {1600000, 1866000, 2133000, 2166000, 2200000, 2233000, 2266000, 2300000, 2333000, 2366000, 2400000,
+                       2433000, 2466000, 2500000, 2533000, 2566000, 2600000, 2633000, 2666000, 2700000, 2733000, 2766000,
+                       2800000, 2833000, 2866000, 2900000, 2933000, 2966000, 3000000, 3033000, 3066000, 3100000, 3133000,
+                       3166000, 3200000};
+const int kSocVmax[] = {0, 1000, 1025, 1050, 1075, 1100, 1125, 1150};
+const Param kRam[] = {
+    {"ram_mhz", "mariko_emc_max_clock", 6, 1600000, 3200000, 1, 100000, 1, 2133000, kRamKhz, sizeof kRamKhz / sizeof *kRamKhz},
+    {"t1", "t1_trcd", 10, 0, 7, 1, 1, 1, 0},
+    {"t2", "t2_trp", 11, 0, 7, 1, 1, 1, 0},
+    {"t3", "t3_tras", 12, 0, 9, 1, 1, 1, 0},
+    {"t4", "t4_trrd", 13, 0, 6, 1, 1, 1, 0},
+    {"t5", "t5_trfc", 14, 0, 10, 1, 1, 1, 0},
+    {"t6", "t6_trtw", 15, 0, 9, 1, 1, 1, 0},
+    {"t7", "t7_twtr", 16, 0, 9, 1, 1, 1, 0},
+    {"t8", "t8_trefi", 17, 0, 6, 1, 1, 1, 0},
+    {"vdd2", "common_emc_mem_volt", 3, 1100000, 1212500, 12500, 25000, 0, 1175000},
+    {"vddq", "mariko_emc_vddq_volt", 7, 550000, 670000, 5000, 20000, 0, 640000},
+    {"dvb", "emc_dvb_shift", 8, -4, 8, 1, 2, 0, 0},
+    {"soc_vmax", "soc_vmax", 9, 0, 1150, 1, 2000, 0, 0, kSocVmax, sizeof kSocVmax / sizeof *kSocVmax},
+    {"ram_hp", "kip_hp_mode", 2, 0, 1, 1, 1, 1, 0},
 };
 const Param kErista[] = {
     {"cpu_uv", "erista_cpu_uv", 35, 0, 5, 1, 1, 1, 0},
@@ -209,23 +234,72 @@ const char* activeIni(const Table& t) {
     return nullptr;
 }
 
-const Param* params(size_t& n) {
+int socKind() {  // 1 mariko, 0 erista, -1 unknown
     static int soc = -1;
     if (soc < 0) {
         Info i;
         platInfo(i);
         soc = i.soc == "mariko" ? 1 : i.soc == "erista" ? 0 : -1;
     }
+    return soc;
+}
+const Param* params(size_t& n) {
+    int soc = socKind();
     if (soc == 1) { n = sizeof kMariko / sizeof *kMariko; return kMariko; }
     if (soc == 0) { n = sizeof kErista / sizeof *kErista; return kErista; }
     n = 0;
     return nullptr;
 }
+const Param* ramParams(size_t& n) {
+    n = socKind() == 1 ? sizeof kRam / sizeof *kRam : 0;
+    return n ? kRam : nullptr;
+}
+// The "common" timings of the Horizon OC guide for each memory chip, by DRAM id. Like the shipped
+// values they may be loaded in one trial. -1: this chip is not in the table.
+int recommended(const Param* p) {
+    static const struct { int ids[3]; int t[8]; } kChips[] = {
+        {{3, 5, 6}, {3, 3, 2, 1, 5, 5, 4, 6}},  // NEE
+        {{8, 12}, {3, 2, 4, 1, 4, 4, 4, 6}},  // AM-MGCJ
+        {{10, 14}, {2, 2, 3, 0, 1, 2, 2, 6}},  // NME
+        {{11, 15}, {2, 2, 2, 1, 4, 4, 4, 6}},  // WT:E
+        {{17, 19, 24}, {4, 4, 5, 4, 5, 5, 6, 6}},  // AA-MGCL
+        {{20, 21, 22}, {4, 4, 4, 3, 4, 5, 6, 6}},  // AB-MGCL
+        {{25, 26, 27}, {4, 4, 2, 4, 4, 6, 3, 6}},  // WT:F
+        {{29, 30, 31}, {3, 3, 2, 1, 5, 5, 4, 6}},  // x267
+        {{32, 33, 34}, {4, 4, 5, 4, 2, 6, 5, 6}},  // WT:B
+    };
+    if (p->key[0] != 't' || !p->key[1] || p->key[2]) return -1;
+    static int dram = -1;
+    if (dram < 0) {
+        Hw h;
+        if (platHw(h)) dram = h.dramId;
+    }
+    for (const auto& c : kChips)
+        for (int id : c.ids)
+            if (id && id == dram) return c.t[p->key[1] - '1'];
+    return -1;
+}
 const Param* findParam(const std::string& key) {
     size_t n;
     const Param* p = params(n);
     for (size_t i = 0; i < n; i++) if (key == p[i].key) return p + i;
+    p = ramParams(n);
+    for (size_t i = 0; i < n; i++) if (key == p[i].key) return p + i;
     return nullptr;
+}
+bool isRam(const std::vector<Change>& ch) {
+    const Param* p = ch.empty() ? nullptr : findParam(ch[0].key);
+    return p && p >= kRam && p < kRam + sizeof kRam / sizeof *kRam;
+}
+// every parameter of this console: voltages first, then memory
+std::vector<const Param*> allParams() {
+    std::vector<const Param*> v;
+    size_t n;
+    const Param* p = params(n);
+    for (size_t i = 0; i < n; i++) v.push_back(p + i);
+    p = ramParams(n);
+    for (size_t i = 0; i < n; i++) v.push_back(p + i);
+    return v;
 }
 
 // Writes the values to the kip and to Horizon OC's ini. When the two disagree Horizon OC takes the
@@ -321,14 +395,22 @@ bool rebootedSince(const Trial& t) {
 
 
 
-// Only while no trial is written: then the kip holds what the owner had.
+bool original(const std::string& d, const char* key, int& v);
+
+// Only while no trial is written: then the kip holds what the owner had. Values that an older swmon
+// did not know about (memory) are added to the file the first time they are seen.
 void saveOriginal(const Table& t) {
-    if (!g_trial.state.empty() || fileExists(kOriginal)) return;
-    size_t n;
-    const Param* p = params(n);
-    std::string s;
-    for (size_t i = 0; i < n; i++) s += std::string(p[i].key) + "=" + std::to_string((int32_t)t.w[p[i].word]) + "\n";
-    if (s.empty() || !mkdirs("/config/swmon/uv") || !writeFile(kOriginal, s)) return;
+    if (!g_trial.state.empty()) return;
+    std::string s = readAll(kOriginal);
+    bool added = false;
+    for (const Param* p : allParams()) {
+        int v;
+        if (original(s, p->key, v)) continue;
+        if (!s.empty() && s.back() != '\n') s += "\n";
+        s += std::string(p->key) + "=" + std::to_string((int32_t)t.w[p->word]) + "\n";
+        added = true;
+    }
+    if (!added || !mkdirs("/config/swmon/uv") || !writeFile(kOriginal, s)) return;
     platSdCommit();
     platLog("uv: saved the values as they are now to %s", kOriginal);
 }
@@ -341,13 +423,13 @@ bool original(const std::string& d, const char* key, int& v) {
     return true;
 }
 
-// Whether the console runs the kip at all (hekate can start it without): the system then offers the
-// kip's RAM clock. 1 yes, 0 no, -1 cannot tell.
+// Whether the console runs the kip at all (hekate can start it without): the system then offers more
+// than the stock 1600 MHz of RAM. 1 yes, 0 no, -1 cannot tell.
 int kipActive(const Table& t) {
     uint32_t kipKhz = t.w[6], maxKhz = platMaxRamKhz();  // word 6: Mariko RAM max clock
     if (t.w[4] > kipKhz) kipKhz = t.w[4];                // word 4: Erista
     if (!maxKhz || kipKhz <= 1700000) return -1;
-    return maxKhz + 50000 >= kipKhz ? 1 : 0;
+    return maxKhz > 1700000 ? 1 : 0;
 }
 
 }  // namespace
@@ -394,7 +476,8 @@ void json(JsonW& j, int autostart) {
     bool have = scanKip(t);
     const char* ini = have ? activeIni(t) : nullptr;
     const char* reason = !have ? "no_kip" : !knownVersion(t) ? "unknown_version" : !ini ? "kip_mismatch" : autostart == 0 ? "need_autostart"
-                         : kipActive(t) == 0 ? "kip_not_loaded" : nullptr;
+                         // during a trial the card holds the old values while the console runs the new ones
+                         : g_trial.state != "running" && kipActive(t) == 0 ? "kip_not_loaded" : nullptr;
     size_t n;
     const Param* p = params(n);
     if (!p) reason = "unknown_soc";
@@ -403,16 +486,28 @@ void json(JsonW& j, int autostart) {
     j.obj().kvb("supported", !reason);
     j.key("reason"); if (reason) j.str(reason); else j.null();
     j.kv("soc", info.soc).kvi("ram_max_mhz", platMaxRamKhz() / 1000);
-    j.key("params").arr();
-    for (size_t i = 0; have && i < n; i++) {
-        j.obj().kv("key", p[i].key).kvi("value", (int32_t)t.w[p[i].word]).kvi("min", p[i].min).kvi("max", p[i].max)
-         .kvi("step", p[i].step).kvi("max_step", p[i].maxStep).kvi("risk", p[i].risk);
-        if (knownVersion(t)) j.kvi("def", p[i].def);
-        int o;
-        if (original(orig, p[i].key, o)) j.kvi("orig", o);
-        j.end();
-    }
-    j.endArr();
+    auto list = [&](const char* name, const Param* p, size_t n) {
+        j.key(name).arr();
+        for (size_t i = 0; have && i < n; i++) {
+            j.obj().kv("key", p[i].key).kvi("value", (int32_t)t.w[p[i].word]).kvi("min", p[i].min).kvi("max", p[i].max)
+             .kvi("step", p[i].step).kvi("max_step", p[i].maxStep).kvi("risk", p[i].risk);
+            if (p[i].list) {
+                j.key("values").arr();
+                for (size_t v = 0; v < p[i].listLen; v++) j.num(p[i].list[v]);
+                j.endArr();
+            }
+            if (knownVersion(t)) j.kvi("def", p[i].def);
+            if (recommended(p + i) >= 0) j.kvi("rec", recommended(p + i));
+            int o;
+            if (original(orig, p[i].key, o)) j.kvi("orig", o);
+            j.end();
+        }
+        j.endArr();
+    };
+    list("params", p, n);
+    size_t rn;
+    const Param* r = ramParams(rn);
+    list("ram", r, rn);
     auto changes = [&](const Trial& tr) {
         j.obj().kv("state", tr.state).key("changes").arr();
         for (const Change& c : tr.changes) j.obj().kv("key", c.key).kvi("from", c.from).kvi("to", c.to).end();
@@ -428,8 +523,17 @@ std::string tryValues(const std::string& body, int autostart, std::string& msg) 
     load();
     if (g_trial.state == "running") { msg = "keep or cancel the running trial first"; return "trial_running"; }
     if (autostart == 0) { msg = "turn on swmon autostart first: it is what brings the old values back"; return "need_autostart"; }
-    // a trial that was written but not booted yet is replaced
+    int64_t x;
+    bool wantVolt = false, wantRam = false;
+    for (const Param* q : allParams())
+        if (jsonInt(body, q->key, x)) (q >= kRam && q < kRam + sizeof kRam / sizeof *kRam ? wantRam : wantVolt) = true;
+    if (wantVolt && wantRam) { msg = "try voltage and memory one at a time"; return "one_at_a_time"; }
+    // a trial that was written but not booted yet is replaced, unless it is the other kind
     if (g_trial.state == "armed") {
+        if ((wantRam || wantVolt) && isRam(g_trial.changes) != wantRam) {
+            msg = "restart or cancel the other trial first";
+            return "one_at_a_time";
+        }
         if (!writeValues(g_trial.changes, true, g_trial.ini)) { msg = "could not put the old values back"; return "internal"; }
         finish("cancelled");
     }
@@ -439,28 +543,30 @@ std::string tryValues(const std::string& body, int autostart, std::string& msg) 
     const char* ini = activeIni(t);
     if (!ini) { msg = "kip and Horizon OC settings differ: save the KIP settings in Horizon OC and restart"; return "kip_mismatch"; }
     if (kipActive(t) == 0) { msg = "the console was started without the kip"; return "kip_not_loaded"; }
-    size_t n;
-    const Param* p = params(n);
     saveOriginal(t);
     std::string orig = readAll(kOriginal);
     Trial tr;
-    for (size_t i = 0; i < n; i++) {
+    for (const Param* p : allParams()) {
         int64_t v;
-        if (!jsonInt(body, p[i].key, v)) continue;
-        int cur = (int32_t)t.w[p[i].word];
+        if (!jsonInt(body, p->key, v)) continue;
+        int cur = (int32_t)t.w[p->word];
         if (v == cur) continue;
-        if (v < p[i].min || v > p[i].max || (v - p[i].min) % p[i].step) {
-            msg = std::string(p[i].key) + " must be " + std::to_string(p[i].min) + ".." + std::to_string(p[i].max) + " in steps of " + std::to_string(p[i].step);
-            return "over_limit";
-        }
         // the shipped value and the one the owner started with may be taken in one go
         int o;
-        bool known = v == p[i].def || (original(orig, p[i].key, o) && v == o);
-        if (!known && (v - cur) * p[i].risk > p[i].maxStep) {
-            msg = std::string(p[i].key) + ": at most " + std::to_string(p[i].maxStep) + " toward less voltage in one trial";
+        bool known = v == p->def || (original(orig, p->key, o) && v == o) || (v >= 0 && v == recommended(p));
+        bool listed = false;
+        for (size_t i = 0; i < p->listLen; i++) listed = listed || p->list[i] == v;
+        bool valid = p->list ? listed : v >= p->min && v <= p->max && (v - p->min) % p->step == 0;
+        if (!known && !valid) {
+            msg = std::string(p->key) + " must be " + std::to_string(p->min) + ".." + std::to_string(p->max) + (p->list ? ", one of the listed values" : " in steps of " + std::to_string(p->step));
+            return "over_limit";
+        }
+        long long move = p->risk ? (v - cur) * p->risk : (v > cur ? v - cur : cur - v);
+        if (!known && move > p->maxStep) {
+            msg = std::string(p->key) + ": at most " + std::to_string(p->maxStep) + " further in one trial";
             return "step_too_big";
         }
-        tr.changes.push_back({p[i].key, cur, (int)v});
+        tr.changes.push_back({p->key, cur, (int)v});
     }
     if (tr.changes.empty()) { msg = "nothing to change"; return "bad_request"; }
     // copies for putting the card right from a computer if the console does not even get to swmon

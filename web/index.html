@@ -67,7 +67,7 @@ details summary{cursor:pointer;font-weight:700}details>*+*{margin-top:8px}
 </style>
 </head>
 <body>
-<header><b>NXCOCKPIT</b><nav id="tabs" hidden><button id="tabmain" data-t="tabmain" aria-current="page"></button><button id="tabuv" data-t="tabuv"></button></nav><span class="muted" id="status" role="status"></span><button id="lang"></button></header>
+<header><b>NXCOCKPIT</b><nav id="tabs" hidden><button id="tabmain" data-t="tabmain" aria-current="page"></button><button id="tabuv" data-t="tabuv"></button><button id="tabram" data-t="tabram" hidden></button></nav><span class="muted" id="status" role="status"></span><button id="lang"></button></header>
 <main>
 <section class="card">
   <div class="k" data-t="console"></div>
@@ -83,8 +83,9 @@ details summary{cursor:pointer;font-weight:700}details>*+*{margin-top:8px}
 
 <div id="uvpage" hidden class="col">
   <section class="card">
-    <div class="k" data-t="tabuv"></div>
-    <p class="row" data-t="uvintro"></p>
+    <div class="k" id="uvtitle"></div>
+    <p class="row" id="uvintrotext"></p>
+    <p class="note" id="ramrisk" hidden data-t="ramrisk"></p>
     <p class="note" id="uvnote" hidden></p>
     <div class="row" id="uvstatebtns">
       <button class="p" id="uvkeep" data-t="uvkeep" hidden></button>
@@ -100,6 +101,8 @@ details summary{cursor:pointer;font-weight:700}details>*+*{margin-top:8px}
       <section class="card" id="uvcard">
         <div class="row"><button id="uvdef"></button><button id="uvorig"></button></div>
         <p class="muted small row" id="uvloadhint"></p>
+        <div class="row"><button id="ramcommon" data-t="ramcommon" hidden></button></div>
+        <p class="muted small row" id="ramnote" hidden data-t="ramnote"></p>
         <div id="uvrows"></div>
         <div class="row"><button class="p" id="uvtry" data-t="uvtry"></button><button id="uvreset" data-t="uvresetsliders"></button></div>
         <p class="muted small row" data-t="uvtryhelp"></p>
@@ -188,7 +191,7 @@ details summary{cursor:pointer;font-weight:700}details>*+*{margin-top:8px}
 <script>
 "use strict";
 const T={
-en:{tabmain:"Console",tabuv:"Undervolt",uvopen:"Open",
+en:{tabram:"Memory",ramintro:"Memory settings from Horizon OC: the highest clock, the timings t1–t8 and the voltages. Every memory chip is different, so change one thing at a time.",ramrisk:"Careful: wrong memory settings can damage files on the SD card or in the console. The trial brings the old settings back, but it cannot repair a damaged file. Have a backup of the card and of the console (NAND) first.",ramnote:"“RAM clock” here is the ceiling. The clock actually used is picked in the Horizon OC profile or on the Console tab.",ramcommon:"Load the usual timings of your chip",ramauto:"auto",ramonoff:["off", "on"],ramloose:"looser",ramtight:"tighter",ramdown:"lower",ramup:"higher",ramloadhint:"The buttons only move the sliders, apply them with Try.",ramo:["One thing at a time.", "First VDD2 1175 mV and the usual timings of your chip.", "Raise the clock one step per trial and test each one. On errors go one step back.", "Then tighten timings, one at a time. On errors loosen in this order: t8, t1, t2, t3, t6, t7, t4, t5.", "DVB and HP Mode last."],ramte:[["Memory", "Memtester or a long game session, 1 h", "crash, artefacts"], ["All", "Tears of the Kingdom, 1 h", "crash, freeze"]],ramsi:[["Does not boot", "Clock or timings too far: the trial already restored them, restart"], ["Large artefacts", "Lower the clock or loosen timings"], ["Crashes to the menu", "One step back"], ["Clock drops on a hot console", "Normal above 3000 MHz"]],p_ram_mhz:["RAM clock", "The highest RAM clock Horizon OC may use. One trial: up to 100 MHz higher."],p_t1:["t1 · tRCD", "Higher number means tighter."],p_t2:["t2 · tRP", "Higher number means tighter."],p_t3:["t3 · tRAS", "Higher number means tighter."],p_t4:["t4 · tRRD", "Higher number means tighter."],p_t5:["t5 · tRFC", "Higher number means tighter."],p_t6:["t6 · tRTW", "Higher number means tighter."],p_t7:["t7 · tWTR", "Higher number means tighter."],p_t8:["t8 · tREFI", "Higher number means tighter."],p_vdd2:["VDD2 voltage", "1175 mV is the rating, up to 1212.5 mV at your own risk."],p_vddq:["VDDQ voltage", "600–640 mV for most chips."],p_dvb:["DVB shift", "Extra SoC voltage for the memory controller, 25 mV per step."],p_soc_vmax:["SoC maximum", "Leave on auto unless you know you need it."],p_ram_hp:["HP mode", "Keeps the memory from powering down. Turn off if unstable."],tabmain:"Console",tabuv:"Undervolt",uvopen:"Open",
 uvintro:"Undervolt means the same clock on less voltage: less heat, longer battery, sometimes higher clocks. Every chip is different. Too little voltage causes crashes and freezes, so change one thing at a time, one step at a time.",
 uvtry:"Try after restart",uvresetsliders:"Reset sliders",uvkeep:"Keep these values",uvrestart:"Restart the console",uvcancel:"Cancel the trial",uvautostart:"Turn swmon autostart on",
 uvpair:"To change anything, pair the page with the console on the Console tab first.",
@@ -216,7 +219,7 @@ searching:"Connecting…",notfound:"No answer. Check the IP address, that the co
 playing:"Running now",home:"HOME menu",unknown:"Game without a name",nameit:"Name this game",rename:"Rename",save:"Save",cancel:"Cancel",
 handheld:"Handheld",docked:"Docked",charging_usb:"Charging (USB)",charging_official:"Charging",render:"render",battery:"battery",
 chargerlow:"Charger too weak",chargerbad:"Unsupported charger",
-graphs:"Graphs show up to the last 10 minutes.",mhz:"MHz",mb:"MB",w:"W",oncount:"on",
+graphs:"Graphs show up to the last 10 minutes.",mhz:"MHz",mv:"mV",mb:"MB",w:"W",oncount:"on",
 oc:"Clocks: change right now",ochelp:"On the left is the real clock at this moment. On the right you can set another one. The game profiles on the console are not rewritten.",
 asprofile:"As in profile",manual:"set by hand",unavailable:"Horizon OC does not return the clock list.",
 govon:"The Horizon OC governor is on for {0}: the clock you pick is only the ceiling, the real one follows the load.",govoff:"Turn the governor off",
@@ -232,7 +235,7 @@ snapshot:"Back up settings",snaphelp:"Copies the Horizon OC and hekate settings 
 confirm:"Change clocks to: {0}?",done:"Done.",saved:"Saved to ",
 cpu:"CPU",gpu:"GPU",ram:"Memory",temp:"SoC temperature",fan:"Fan",draw:"Power draw",charging:"Battery flow",board:"board",body:"case",load:"load",tocharge:"into battery",fromcharge:"from battery",na:"n/a",
 e_over_limit:"Above the safety limit.",e_not_in_freq_list:"The console does not allow this clock in the current mode.",e_hoc_unavailable:"Horizon OC does not answer.",e_cht_unavailable:"Atmosphere cheats are not available.",e_not_found:"Not found. The game may have changed.",e_network:"No answer from the console."},
-ru:{tabmain:"Приставка",tabuv:"Андервольт",uvopen:"Открыть",
+ru:{tabram:"Память",ramintro:"Настройки памяти Horizon OC: потолок частоты, тайминги t1–t8 и напряжения. Чипы памяти у всех разные, поэтому меняйте по одной настройке.",ramrisk:"Осторожно: неверные настройки памяти могут испортить файлы на карте памяти или в самой приставке. Проба вернёт старые настройки, но испорченный файл не починит. Сначала сделайте копию карты и памяти приставки (NAND).",ramnote:"«Частота памяти» здесь это потолок. Какая частота работает сейчас, задаётся в профиле Horizon OC или на вкладке «Приставка».",ramcommon:"Загрузить обычные тайминги моего чипа",ramauto:"авто",ramonoff:["выкл", "вкл"],ramloose:"мягче",ramtight:"туже",ramdown:"ниже",ramup:"выше",ramloadhint:"Кнопки только переставляют ползунки, применяется всё пробой.",ramo:["По одной настройке за раз.", "Сначала VDD2 1175 мВ и обычные тайминги вашего чипа.", "Поднимайте частоту на одну ступень за пробу и проверяйте каждую. Появились сбои: шаг назад.", "Потом затягивайте тайминги по одному. При сбоях ослабляйте в таком порядке: t8, t1, t2, t3, t6, t7, t4, t5.", "DVB и HP Mode в конце."],ramte:[["Память", "Memtester или долгая игра, час", "вылет, артефакты"], ["Всё", "Tears of the Kingdom, час", "вылет, зависание"]],ramsi:[["Не загружается", "Частота или тайминги слишком далеко: проба их уже вернула, перезагрузитесь"], ["Крупные артефакты", "Снизить частоту или ослабить тайминги"], ["Вылеты в меню", "Шаг назад"], ["Частота падает на горячей приставке", "Выше 3000 МГц это нормально"]],p_ram_mhz:["Частота памяти", "Самая высокая частота, какую можно выбрать в Horizon OC. За одну пробу вверх до 100 МГц."],p_t1:["t1 · tRCD", "Чем больше номер, тем туже."],p_t2:["t2 · tRP", "Чем больше номер, тем туже."],p_t3:["t3 · tRAS", "Чем больше номер, тем туже."],p_t4:["t4 · tRRD", "Чем больше номер, тем туже."],p_t5:["t5 · tRFC", "Чем больше номер, тем туже."],p_t6:["t6 · tRTW", "Чем больше номер, тем туже."],p_t7:["t7 · tWTR", "Чем больше номер, тем туже."],p_t8:["t8 · tREFI", "Чем больше номер, тем туже."],p_vdd2:["Напряжение VDD2", "1175 мВ по паспорту, до 1212,5 мВ на свой риск."],p_vddq:["Напряжение VDDQ", "У большинства чипов 600–640 мВ."],p_dvb:["Сдвиг DVB", "Добавка напряжения SoC для контроллера памяти, 25 мВ за ступень."],p_soc_vmax:["Максимум SoC", "Оставьте «авто», если точно не знаете, что нужно другое."],p_ram_hp:["HP Mode", "Не даёт памяти засыпать. При нестабильности выключить."],tabmain:"Приставка",tabuv:"Андервольт",uvopen:"Открыть",
 uvintro:"Андервольт: та же частота при меньшем напряжении. Меньше нагрев, дольше батарея, иногда доступны частоты выше. Чипы у всех разные. Если напряжения мало, игры вылетают и консоль виснет, поэтому меняйте по одной настройке и по одному шагу.",
 uvtry:"Пробовать после перезагрузки",uvresetsliders:"Вернуть ползунки",uvkeep:"Оставить эти значения",uvrestart:"Перезагрузить приставку",uvcancel:"Отменить пробу",uvautostart:"Включить автозапуск swmon",
 uvpair:"Чтобы что-то менять, сначала сопрягите страницу с приставкой на вкладке «Приставка».",
@@ -260,7 +263,7 @@ searching:"Подключаюсь…",notfound:"Нет ответа. Прове�
 playing:"Сейчас запущено",home:"Главное меню",unknown:"Игра без названия",nameit:"Подписать игру",rename:"Переименовать",save:"Сохранить",cancel:"Отмена",
 handheld:"Портатив",docked:"В доке",charging_usb:"Зарядка (USB)",charging_official:"На зарядке",render:"рендер",battery:"батарея",
 chargerlow:"Блок питания слабый",chargerbad:"Блок питания не подходит",
-graphs:"На графиках до 10 последних минут.",mhz:"МГц",mb:"МБ",w:"Вт",oncount:"включено",
+graphs:"На графиках до 10 последних минут.",mhz:"МГц",mv:"мВ",mb:"МБ",w:"Вт",oncount:"включено",
 oc:"Частоты: поменять прямо сейчас",ochelp:"Слева частота, на которой консоль работает в эту секунду. Справа можно задать другую. Профили игр на приставке при этом не переписываются.",
 asprofile:"Как в профиле",manual:"задано вручную",unavailable:"Horizon OC не отдаёт список частот.",
 govon:"Включён говернор Horizon OC ({0}): выбранная частота будет только потолком, настоящая меняется по нагрузке.",govoff:"Выключить говернор",
@@ -387,53 +390,73 @@ async function loadCheats(force){const my=session;let r;try{r=await api("/api/v1
 // ---- undervolt
 let page="main",uv=null,uvTimer=null,uvKey="",uvSeen;const uvEdit={};
 const uvName=k=>(t["p_"+k]||[k])[0];
-const uvList=ch=>ch.map(c=>uvName(c.key)+" "+c.from+" → "+c.to).join(", ");
-const uvDirty=()=>uv&&uv.params?uv.params.filter(p=>p.key in uvEdit&&uvEdit[p.key]!==p.value):[];
-function showPage(p){page=p;$("live").hidden=!info||p!=="main";$("uvpage").hidden=!info||p!=="uv";
- $("tabmain").toggleAttribute("aria-current",p==="main");$("tabuv").toggleAttribute("aria-current",p==="uv");$("tabs").hidden=!info;
- clearInterval(uvTimer);if(info&&p==="uv"){loadUv();uvTimer=setInterval(loadUv,3000)}else cards.forEach(draw)}
+// memory timings are steps (0 = stock), clocks come in kHz and voltages in µV
+const uvShow=(k,v)=>k==="ram_mhz"?v/1000+" "+t.mhz:k==="vdd2"||k==="vddq"?v/1000+" "+t.mv:k==="soc_vmax"?(v?v+" "+t.mv:t.ramauto):k==="ram_hp"?t.ramonoff[v?1:0]:String(v);
+const uvList=ch=>ch.map(c=>uvName(c.key)+" "+uvShow(c.key,c.from)+" → "+uvShow(c.key,c.to)).join(", ");
+const uvParams=()=>(uv&&(page==="ram"?uv.ram:uv.params))||[];
+const uvDirty=()=>uvParams().filter(p=>p.key in uvEdit&&uvEdit[p.key]!==p.value);
+function showPage(p){if(p!==page)for(const k in uvEdit)delete uvEdit[k];
+ page=p;uvKey="";$("live").hidden=!info||p!=="main";$("uvpage").hidden=!info||p==="main";
+ for(const [id,name] of [["tabmain","main"],["tabuv","uv"],["tabram","ram"]])$(id).toggleAttribute("aria-current",p===name);$("tabs").hidden=!info;
+ clearInterval(uvTimer);if(info&&p!=="main"){renderUvTexts();renderUv();loadUv();uvTimer=setInterval(loadUv,3000)}else cards.forEach(draw)}
 async function loadUv(){const my=session;let r;try{r=await api("/api/v1/uv")}catch(e){if(my!==session)return;r=e.status===404?{old:true}:null;if(!r)return}
  if(my!==session)return;uv=r;renderUv()}
 function uvRow(p){
  const box=el("div","uvrow"),head=el("div","uvhead"),name=el("b",null,uvName(p.key)),val=el("span","uvval"),range=el("input"),ends=el("div","uvends muted small"),warn=el("p","warn small");
- // one trial may go only so far toward less voltage
- const lo=p.risk<0?Math.max(p.min,p.value-p.max_step):p.min,hi=p.risk>0?Math.min(p.max,p.value+p.max_step):p.max;
- range.type="range";range.min=p.min;range.max=p.max;range.step=p.step;range.value=p.key in uvEdit?uvEdit[p.key]:p.value;range.setAttribute("aria-label",uvName(p.key));
+ // one trial may go only so far toward the riskier side (either side when risk is 0)
+ const lo=p.risk<=0?Math.max(p.min,p.value-p.max_step):p.min,hi=p.risk>=0?Math.min(p.max,p.value+p.max_step):p.max;
+ // a parameter with a list of values gets a slider over the list
+ const at=v=>p.values?p.values.reduce((b,x,i)=>Math.abs(x-v)<Math.abs(p.values[b]-v)?i:b,0):v,of=i=>p.values?p.values[i]:i;
+ const cur=()=>p.key in uvEdit?uvEdit[p.key]:p.value;
+ range.type="range";range.min=p.values?0:p.min;range.max=p.values?p.values.length-1:p.max;range.step=p.values?1:p.step;range.value=at(cur());range.setAttribute("aria-label",uvName(p.key));
  range.disabled=!token||!live||!uv.supported||!!(uv.trial&&uv.trial.state==="running");
- const show=()=>{const v=Number(range.value);val.textContent=v===p.value?String(v):p.value+" → "+v;val.classList.toggle("changed",v!==p.value);
+ const show=()=>{const v=cur();val.textContent=v===p.value?uvShow(p.key,v):uvShow(p.key,p.value)+" → "+uvShow(p.key,v);val.classList.toggle("changed",v!==p.value);
   warn.textContent=p.key==="cpu_vmin_low"&&v<590?t.uvlow590:"";$("uvtry").disabled=range.disabled||!uvDirty().length;$("uvreset").disabled=!uvDirty().length};
- range.oninput=()=>{const v=Math.min(hi,Math.max(lo,Number(range.value)));range.value=v;if(v===p.value)delete uvEdit[p.key];else uvEdit[p.key]=v;show()};
- ends.append(el("span",null,p.risk<0?"◀ "+t.uvless:"◀ "+t.uvmore),el("span",null,fill(t.uvmax,p.risk>0?hi:lo)),el("span",null,(p.risk>0?t.uvless:t.uvmore)+" ▶"));
- head.append(name,val);const known=[p.def!=null?fill(t.uvdefv,p.def):"",p.orig!=null?fill(t.uvorigv,p.orig):""].filter(Boolean).join(" · ");
+ range.oninput=()=>{let v=of(Number(range.value));
+  // the shipped value, the recommended one and the one the owner started with may be taken in one go
+  if(v!==p.def&&v!==p.orig&&v!==p.rec){const c=Math.min(hi,Math.max(lo,v));if(c!==v){v=p.values?p.values.filter(x=>x>=lo&&x<=hi).reduce((b,x)=>Math.abs(x-v)<Math.abs(b-v)?x:b,p.value):c;range.value=at(v)}}
+  if(v===p.value)delete uvEdit[p.key];else uvEdit[p.key]=v;show()};
+ const word=page!=="ram"?(p.risk<0?[t.uvless,t.uvmore]:[t.uvmore,t.uvless]):/^t\d/.test(p.key)?[t.ramloose,t.ramtight]:[t.ramdown,t.ramup];
+ const limit=p.risk>0?fill(t.uvmax,uvShow(p.key,hi)):p.risk<0?fill(t.uvmax,uvShow(p.key,lo)):uvShow(p.key,lo)+" … "+uvShow(p.key,hi);
+ ends.append(el("span",null,"◀ "+word[0]),el("span",null,limit),el("span",null,word[1]+" ▶"));
+ head.append(name,val);const known=[p.def!=null?fill(t.uvdefv,uvShow(p.key,p.def)):"",p.orig!=null?fill(t.uvorigv,uvShow(p.key,p.orig)):""].filter(Boolean).join(" · ");
  box.append(head,range,ends,el("p","muted small",known),el("p","small",(t["p_"+p.key]||["",""])[1]),warn);show();return box}
 function renderUv(){
  const old=uv&&uv.old,trial=uv&&uv.trial,state_=trial&&trial.state;
- if(uv&&uv.params)for(const p of uv.params)if(uvEdit[p.key]===p.value)delete uvEdit[p.key];
+ const isRam=page==="ram",list=uvParams();
+ $("tabram").hidden=!uv||!uv.ram||!uv.ram.length;
+ $("uvtitle").textContent=isRam?t.tabram:t.tabuv;$("uvintrotext").textContent=isRam?t.ramintro:t.uvintro;$("ramrisk").hidden=!isRam;$("ramnote").hidden=!isRam;
+ for(const p of list)if(uvEdit[p.key]===p.value)delete uvEdit[p.key];
  const note=!uv?"…":old?t.uvold:state_==="armed"?fill(t.uvarmed,uvList(trial.changes)):state_==="running"?fill(t.uvrunning,uvList(trial.changes)):uv.supported?"":t["uvno_"+uv.reason]||uv.reason;
  $("uvnote").hidden=!note;$("uvnote").textContent=note;
  $("uvkeep").hidden=!token||state_!=="running";$("uvcancel").hidden=!token||!state_;$("uvrestart").hidden=!token||!state_;
  $("uvautostart").hidden=!token||!uv||uv.reason!=="need_autostart";
  const last=uv&&uv.last;$("uvlast").hidden=!last||!!trial;
  if(last)$("uvlast").textContent=t.uvlastl.replace("{0}",uvList(last.changes)).replace("{1}",t["uvr_"+last.state]||last.state);
- for(const [id,f,label] of [["uvdef","def",t.uvdefb],["uvorig","orig",t.uvorigb]]){const b=$(id);b.textContent=label;b.hidden=!uv||!uv.params||!uv.params.some(p=>p[f]!=null);
+ for(const [id,f,label] of [["uvdef","def",t.uvdefb],["uvorig","orig",t.uvorigb]]){const b=$(id);b.textContent=label;b.hidden=!list.some(p=>p[f]!=null);
   b.disabled=!token||!live||!uv||!uv.supported||!!(uv.trial&&uv.trial.state==="running");
-  b.onclick=()=>{for(const p of uv.params)if(p[f]!=null){if(p[f]===p.value)delete uvEdit[p.key];else uvEdit[p.key]=p[f]}uvKey="";renderUv()}}
- $("uvloadhint").textContent=uv&&uv.params&&uv.params.length?($("uvdef").hidden?t.uvnodef:t.uvlesswarn):"";
- $("uvpairhint").hidden=!!token;$("uvcard").hidden=!uv||old||!uv.params||!uv.params.length;
+  b.onclick=()=>{for(const p of list)if(p[f]!=null){if(p[f]===p.value)delete uvEdit[p.key];else uvEdit[p.key]=p[f]}uvKey="";renderUv()}}
+ $("uvloadhint").textContent=list.length?($("uvdef").hidden?t.uvnodef:isRam?t.ramloadhint:t.uvlesswarn):"";
+ $("uvpairhint").hidden=!!token;$("uvcard").hidden=!uv||old||!list.length;
+ const rec=$("ramcommon");rec.hidden=!isRam||!list.some(p=>p.rec!=null);rec.disabled=$("uvdef").disabled;
+ rec.onclick=()=>{for(const p of list)if(p.rec!=null){if(p.rec===p.value)delete uvEdit[p.key];else uvEdit[p.key]=p.rec}uvKey="";renderUv()};
  // the rows are rebuilt only when something changed, so that a slider is not torn from under a finger
- const key=JSON.stringify([lang,!!token,live,uv]);if(key!==uvKey&&uv&&uv.params){uvKey=key;$("uvrows").replaceChildren(...uv.params.map(uvRow))}
- if(!uv||!uv.params)$("uvrows").replaceChildren()}
+ const key=JSON.stringify([page,lang,!!token,live,uv]);if(key!==uvKey&&list.length){uvKey=key;$("uvrows").replaceChildren(...list.map(uvRow))}
+ if(!list.length)$("uvrows").replaceChildren()}
 function renderUvTexts(){uvKey="";
- $("uvordlist").replaceChildren(...t.uvo.map(s=>el("li","small",s)));
+ const isRam=page==="ram";
+ $("uvordlist").replaceChildren(...(isRam?t.ramo:t.uvo).map(s=>el("li","small",s)));
  const table=(id,rows)=>$(id).replaceChildren(...rows.map(r=>{const tr=el("tr");tr.append(...r.map(c=>el("td",null,c)));return tr}));
- table("uvtesttbl",t.uvte);table("uvsigntbl",t.uvsi);if(uv)renderUv()}
+ table("uvtesttbl",isRam?t.ramte:t.uvte);table("uvsigntbl",isRam?t.ramsi:t.uvsi);if(uv)renderUv()}
 function uvBanner(){const s=state&&state.uv_trial;$("uvbanner").hidden=!s;if(s)$("uvbannertext").textContent=s==="running"?t.uvrunning.replace(": {0}",""):t.uvarmed.replace(": {0}","");
  if(s!==uvSeen){uvSeen=s;if(page==="uv")loadUv()}}
 async function uvAct(path,body){const r=await change(path,{method:"POST",body,timeout:15000});uvKey="";await loadUv();return r}
 $("tabmain").onclick=()=>showPage("main");
-$("tabuv").onclick=$("uvopen").onclick=()=>showPage("uv");
-$("uvtry").onclick=async()=>{const d=uvDirty(),big=d.filter(p=>(uvEdit[p.key]-p.value)*p.risk>p.max_step).map(p=>({key:p.key,from:p.value,to:uvEdit[p.key]}));
- if(!d.length||!confirm((big.length?fill(t.uvbig,uvList(big))+" ":"")+fill(t.uvconfirm,uvList(d.map(p=>({key:p.key,from:p.value,to:uvEdit[p.key]}))))))return;
+$("tabuv").onclick=()=>showPage("uv");
+$("tabram").onclick=()=>showPage("ram");
+$("uvopen").onclick=()=>showPage(state&&uv&&uv.trial&&uv.trial.changes.some(c=>(uv.ram||[]).some(p=>p.key===c.key))?"ram":"uv");
+$("uvtry").onclick=async()=>{const d=uvDirty(),big=page==="ram"?[]:d.filter(p=>(uvEdit[p.key]-p.value)*p.risk>p.max_step).map(p=>({key:p.key,from:p.value,to:uvEdit[p.key]}));
+ if(!d.length||!confirm((big.length?fill(t.uvbig,uvList(big))+" ":"")+(page==="ram"?t.ramrisk+" ":"")+fill(t.uvconfirm,uvList(d.map(p=>({key:p.key,from:p.value,to:uvEdit[p.key]}))))))return;
  if(await uvAct("/api/v1/uv/try",Object.fromEntries(d.map(p=>[p.key,uvEdit[p.key]]))))for(const k in uvEdit)delete uvEdit[k]};
 $("uvreset").onclick=()=>{for(const k in uvEdit)delete uvEdit[k];uvKey="";renderUv()};
 $("uvkeep").onclick=()=>uvAct("/api/v1/uv/keep");
@@ -474,6 +497,7 @@ async function connect(host){
  if(token&&!info.paired){token=null;store.set("nxc.token."+host,null)}
  $("connected").hidden=false;$("setup").hidden=true;showPage(page);renderAll();openLive(my);
  api("/api/v1/hw").then(h=>{if(my===session){hw=h;renderHw()}}).catch(()=>{});
+ api("/api/v1/uv").then(r=>{if(my===session){uv=r;renderUv()}}).catch(()=>{});
  loadFreqs(my);loadCheats();cheatTimer=setInterval(loadCheats,10000);
  return true}
 function loadFreqs(my){api("/api/v1/freqs").then(f=>{if(my===session){freqs=f;renderClocks()}}).catch(()=>{})}
