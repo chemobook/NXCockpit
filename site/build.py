@@ -20,7 +20,7 @@ T["en"] = dict(
     h1="Your Switch,<br>at a glance", lead="Clocks, temperatures and graphs on a Cardputer. Over your own Wi-Fi.",
     install="Install", offline="Offline dashboard", keys="Press the arrow keys on the drawing",
     graphs="Graphs", g_load="CPU and GPU load", g_temp="Temperature and fan", g_power="Battery flow",
-    g_note="Real screens. The step is the moment the game was closed. 1, 2 or 5 minutes, pause with P.",
+    g_note="Real readings from the device, redrawn sharp. The step is the moment the game was closed. 1, 2 or 5 minutes, pause with P.",
     web="No Cardputer? Use a browser", web_text="One file. Opens from disk, needs no internet, only your Wi-Fi.",
     web_get="Download the page", web_how="Open the file and type the console's IP address.",
     setup="Setup", need="What you need", need_list=["A Switch already running Atmosphère and Horizon OC", "M5Stack Cardputer ADV and a USB-C data cable", "Both on one Wi-Fi network"],
@@ -32,14 +32,14 @@ T["en"] = dict(
     safe="Risks and what was tested", risk="Overclocking can cause crashes, overheating and data loss. Back up the SD card and NAND. Plain HTTP: use trusted networks only.",
     tested="Tested on one Switch OLED (firmware 23.5.0, Atmosphère 1.12.2, Horizon OC 2.6.1) and one Cardputer ADV: home Wi-Fi, typed address, pairing, live readings, manual clocks, governor off. Not tested yet: automatic search, saving a profile, cheats, the Cardputer's own network. Updating the Cardputer resets its settings.",
     rm="How to remove", rm_text="Delete <code>/atmosphere/contents/0100000000005357/</code> and, if you like, <code>/config/swmon/</code> on the SD card.",
-    thanks="Thanks to Phone Master in Batumi, who repaired our Switch.", legal="Not affiliated with Nintendo or M5Stack.")
+    thanks="The whole project became possible thanks to", legal="Not affiliated with Nintendo or M5Stack.")
 T["ru"] = dict(
     title="NXCockpit: приборы Switch на Cardputer",
     desc="Бесплатный открытый пульт для прошитой Nintendo Switch: частоты, температуры, FPS и графики на M5Stack Cardputer ADV или в браузере.",
     h1="Вся Switch<br>на ладони", lead="Частоты, температуры и графики на Cardputer. По вашему Wi-Fi.",
     install="Установить", offline="Пульт без интернета", keys="Нажимайте стрелки на рисунке",
     graphs="Графики", g_load="Загрузка ЦП и ГП", g_temp="Температура и вентилятор", g_power="Ток батареи",
-    g_note="Настоящие экраны. Ступенька — момент, когда закрыли игру. 1, 2 или 5 минут, пауза — P.",
+    g_note="Настоящие показания с устройства, перерисованы в высоком разрешении. Ступенька — момент, когда закрыли игру. 1, 2 или 5 минут, пауза — P.",
     web="Нет Cardputer? Хватит браузера", web_text="Один файл. Открывается с диска, интернет не нужен, только ваш Wi-Fi.",
     web_get="Скачать страницу", web_how="Откройте файл и впишите IP-адрес приставки.",
     setup="Установка", need="Что нужно", need_list=["Switch, где уже стоят Atmosphère и Horizon OC", "M5Stack Cardputer ADV и кабель USB-C с передачей данных", "Оба устройства в одной сети Wi-Fi"],
@@ -51,14 +51,14 @@ T["ru"] = dict(
     safe="Риски и что проверено", risk="Разгон может вызвать зависания, перегрев и порчу данных. Сделайте копию SD-карты и NAND. Связь по обычному HTTP: только доверенные сети.",
     tested="Проверено на одной Switch OLED (прошивка 23.5.0, Atmosphère 1.12.2, Horizon OC 2.6.1) и одном Cardputer ADV: домашний Wi-Fi, ввод адреса, сопряжение, живые данные, ручные частоты, выключение говернора. Ещё не проверено: автопоиск, запись в профиль, читы, собственная сеть Cardputer. Обновление Cardputer сбрасывает настройки.",
     rm="Как удалить", rm_text="Сотрите на SD-карте <code>/atmosphere/contents/0100000000005357/</code> и при желании <code>/config/swmon/</code>.",
-    thanks="Спасибо Phone Master из Батуми: они починили нашу Switch.", legal="Не связано с Nintendo и M5Stack.")
+    thanks="Весь проект состоялся благодаря", legal="Не связано с Nintendo и M5Stack.")
 T["es"] = dict(
     title="NXCockpit: tu Switch en una Cardputer",
     desc="Mando libre para una Nintendo Switch modificada: frecuencias, temperaturas, FPS y gráficas en M5Stack Cardputer ADV o en el navegador.",
     h1="Tu Switch,<br>de un vistazo", lead="Frecuencias, temperaturas y gráficas en una Cardputer. Por tu Wi-Fi.",
     install="Instalar", offline="Panel sin internet", keys="Pulsa las flechas del dibujo",
     graphs="Gráficas", g_load="Carga de CPU y GPU", g_temp="Temperatura y ventilador", g_power="Corriente de batería",
-    g_note="Pantallas reales. El escalón es el momento de cerrar el juego. 1, 2 o 5 minutos, pausa con P.",
+    g_note="Datos reales del dispositivo, redibujados en alta resolución. El escalón es el cierre del juego. 1, 2 o 5 minutos, pausa con P.",
     web="¿Sin Cardputer? Usa el navegador", web_text="Un solo archivo. Se abre desde el disco, sin internet, solo tu Wi-Fi.",
     web_get="Descargar la página", web_how="Abre el archivo y escribe la IP de la consola.",
     setup="Instalación", need="Qué necesitas", need_list=["Una Switch con Atmosphère y Horizon OC", "M5Stack Cardputer ADV y un cable USB-C de datos", "Ambos en la misma Wi-Fi"],
@@ -70,14 +70,14 @@ T["es"] = dict(
     safe="Riesgos y pruebas", risk="El overclock puede causar cuelgues, sobrecalentamiento y pérdida de datos. Haz copia de la SD y la NAND. HTTP sin cifrar: solo redes de confianza.",
     tested="Probado en una Switch OLED (firmware 23.5.0, Atmosphère 1.12.2, Horizon OC 2.6.1) y una Cardputer ADV: Wi-Fi doméstico, dirección escrita, emparejado, lecturas en vivo, frecuencias manuales, governor apagado. Sin probar: búsqueda automática, guardar perfiles, trucos, red propia de la Cardputer. Actualizar la Cardputer borra sus ajustes.",
     rm="Cómo quitarlo", rm_text="Borra en la SD <code>/atmosphere/contents/0100000000005357/</code> y, si quieres, <code>/config/swmon/</code>.",
-    thanks="Gracias a Phone Master de Batumi, que reparó nuestra Switch.", legal="Sin relación con Nintendo ni M5Stack.")
+    thanks="Todo el proyecto fue posible gracias a", legal="Sin relación con Nintendo ni M5Stack.")
 T["de"] = dict(
     title="NXCockpit: deine Switch auf dem Cardputer",
     desc="Freie Fernbedienung für eine modifizierte Nintendo Switch: Takte, Temperaturen, FPS und Diagramme auf M5Stack Cardputer ADV oder im Browser.",
     h1="Deine Switch<br>im Blick", lead="Takte, Temperaturen und Diagramme auf dem Cardputer. Über dein WLAN.",
     install="Installieren", offline="Offline-Anzeige", keys="Drück die Pfeiltasten in der Zeichnung",
     graphs="Diagramme", g_load="CPU- und GPU-Last", g_temp="Temperatur und Lüfter", g_power="Akkustrom",
-    g_note="Echte Bildschirme. Die Stufe zeigt, wann das Spiel beendet wurde. 1, 2 oder 5 Minuten, Pause mit P.",
+    g_note="Echte Werte vom Gerät, scharf neu gezeichnet. Die Stufe ist das Beenden des Spiels. 1, 2 oder 5 Minuten, Pause mit P.",
     web="Kein Cardputer? Browser reicht", web_text="Eine Datei. Öffnet von der Festplatte, ohne Internet, nur dein WLAN.",
     web_get="Seite herunterladen", web_how="Datei öffnen und die IP der Konsole eingeben.",
     setup="Einrichtung", need="Du brauchst", need_list=["Eine Switch mit Atmosphère und Horizon OC", "M5Stack Cardputer ADV und ein USB-C-Datenkabel", "Beide im selben WLAN"],
@@ -89,14 +89,14 @@ T["de"] = dict(
     safe="Risiken und Tests", risk="Übertakten kann Abstürze, Überhitzung und Datenverlust verursachen. SD-Karte und NAND sichern. Unverschlüsseltes HTTP: nur vertraute Netze.",
     tested="Getestet mit einer Switch OLED (Firmware 23.5.0, Atmosphère 1.12.2, Horizon OC 2.6.1) und einem Cardputer ADV: Heim-WLAN, eingegebene Adresse, Koppeln, Live-Werte, manuelle Takte, Governor aus. Noch nicht getestet: automatische Suche, Profil speichern, Cheats, eigenes Netz des Cardputers. Ein Update setzt seine Einstellungen zurück.",
     rm="Entfernen", rm_text="Auf der SD-Karte <code>/atmosphere/contents/0100000000005357/</code> löschen, wenn gewünscht auch <code>/config/swmon/</code>.",
-    thanks="Danke an Phone Master in Batumi, die unsere Switch repariert haben.", legal="Keine Verbindung zu Nintendo oder M5Stack.")
+    thanks="Das ganze Projekt wurde möglich dank", legal="Keine Verbindung zu Nintendo oder M5Stack.")
 T["fr"] = dict(
     title="NXCockpit : votre Switch sur un Cardputer",
     desc="Télécommande libre pour une Nintendo Switch modifiée : fréquences, températures, FPS et graphiques sur M5Stack Cardputer ADV ou dans le navigateur.",
     h1="Votre Switch<br>d'un coup d'œil", lead="Fréquences, températures et graphiques sur un Cardputer. Par votre Wi-Fi.",
     install="Installer", offline="Tableau hors ligne", keys="Appuyez sur les flèches du dessin",
     graphs="Graphiques", g_load="Charge CPU et GPU", g_temp="Température et ventilateur", g_power="Courant batterie",
-    g_note="Écrans réels. La marche est la fermeture du jeu. 1, 2 ou 5 minutes, pause avec P.",
+    g_note="Mesures réelles de l'appareil, redessinées en haute définition. La marche est la fermeture du jeu. 1, 2 ou 5 minutes, pause avec P.",
     web="Pas de Cardputer ? Le navigateur suffit", web_text="Un seul fichier. S'ouvre depuis le disque, sans internet, juste votre Wi-Fi.",
     web_get="Télécharger la page", web_how="Ouvrez le fichier et saisissez l'IP de la console.",
     setup="Installation", need="Il vous faut", need_list=["Une Switch avec Atmosphère et Horizon OC", "M5Stack Cardputer ADV et un câble USB-C de données", "Les deux sur le même Wi-Fi"],
@@ -108,14 +108,14 @@ T["fr"] = dict(
     safe="Risques et essais", risk="L'overclocking peut provoquer plantages, surchauffe et perte de données. Sauvegardez la SD et la NAND. HTTP non chiffré : réseaux sûrs uniquement.",
     tested="Testé sur une Switch OLED (firmware 23.5.0, Atmosphère 1.12.2, Horizon OC 2.6.1) et un Cardputer ADV : Wi-Fi domestique, adresse saisie, appairage, mesures en direct, fréquences manuelles, governor coupé. Pas encore testé : recherche automatique, enregistrement de profil, codes de triche, réseau propre du Cardputer. Une mise à jour efface ses réglages.",
     rm="Désinstaller", rm_text="Supprimez sur la SD <code>/atmosphere/contents/0100000000005357/</code> et, si vous voulez, <code>/config/swmon/</code>.",
-    thanks="Merci à Phone Master à Batoumi, qui a réparé notre Switch.", legal="Sans lien avec Nintendo ni M5Stack.")
+    thanks="Tout le projet a vu le jour grâce à", legal="Sans lien avec Nintendo ni M5Stack.")
 T["zh"] = dict(
     title="NXCockpit：Cardputer 上的 Switch 仪表盘",
     desc="开源免费的 Nintendo Switch（已改机）遥控器：在 M5Stack Cardputer ADV 或浏览器上查看频率、温度、FPS 和曲线。",
     h1="Switch 状态<br>一眼看清", lead="频率、温度和曲线，显示在 Cardputer 上。走你自己的 Wi-Fi。",
     install="安装", offline="离线面板", keys="点击图上的方向键",
     graphs="曲线图", g_load="CPU 与 GPU 负载", g_temp="温度与风扇", g_power="电池电流",
-    g_note="真机画面。台阶处是游戏关闭的时刻。可选 1、2、5 分钟，按 P 暂停。",
+    g_note="数据来自真机，以高清重新绘制。台阶处是游戏关闭的时刻。可选 1、2、5 分钟，按 P 暂停。",
     web="没有 Cardputer？用浏览器", web_text="单个文件。从本地打开，无需互联网，只需你的 Wi-Fi。",
     web_get="下载页面", web_how="打开文件，输入主机的 IP 地址。",
     setup="安装步骤", need="需要什么", need_list=["已运行 Atmosphère 和 Horizon OC 的 Switch", "M5Stack Cardputer ADV 和 USB-C 数据线", "两者在同一 Wi-Fi"],
@@ -127,11 +127,11 @@ T["zh"] = dict(
     safe="风险与测试范围", risk="超频可能导致死机、过热和数据丢失。请备份 SD 卡和 NAND。连接为明文 HTTP，仅在可信网络使用。",
     tested="仅在一台 Switch OLED（固件 23.5.0、Atmosphère 1.12.2、Horizon OC 2.6.1）和一台 Cardputer ADV 上测试：家用 Wi-Fi、手动地址、配对、实时数据、手动频率、关闭 governor。尚未测试：自动搜索、保存配置、金手指、Cardputer 自建网络。更新固件会清除其设置。",
     rm="如何卸载", rm_text="删除 SD 卡上的 <code>/atmosphere/contents/0100000000005357/</code>，需要时再删 <code>/config/swmon/</code>。",
-    thanks="感谢巴统的 Phone Master 修好了我们的 Switch。", legal="与 Nintendo、M5Stack 无关。")
+    thanks="整个项目得以实现，要感谢", legal="与 Nintendo、M5Stack 无关。")
 
 # Titles and keywords for search engines
 for _lang, (_title, _keys) in {'en': ('NXCockpit: Nintendo Switch monitor and overclock remote for Cardputer ADV', 'NXCockpit, Cardputer ADV firmware, Nintendo Switch monitor, Switch overclock, Horizon OC, Atmosphere, M5Stack'), 'ru': ('NXCockpit: мониторинг и разгон Nintendo Switch с Cardputer ADV — прошивка', 'NXCockpit, прошивка Cardputer ADV, мониторинг Nintendo Switch, разгон Switch, Horizon OC, Atmosphere, M5Stack, скачать'), 'es': ('NXCockpit: monitor y overclock de Nintendo Switch con Cardputer ADV', 'NXCockpit, firmware Cardputer ADV, monitor Nintendo Switch, overclock Switch, Horizon OC, M5Stack'), 'de': ('NXCockpit: Nintendo Switch überwachen und übertakten mit Cardputer ADV', 'NXCockpit, Cardputer ADV Firmware, Nintendo Switch Monitor, Switch übertakten, Horizon OC, M5Stack'), 'fr': ('NXCockpit : moniteur et overclocking Nintendo Switch avec Cardputer ADV', 'NXCockpit, firmware Cardputer ADV, moniteur Nintendo Switch, overclocking Switch, Horizon OC, M5Stack'), 'zh': ('NXCockpit：用 Cardputer ADV 监控和超频 Nintendo Switch', 'NXCockpit, Cardputer ADV 固件, Switch 监控, Switch 超频, Horizon OC, M5Stack')}.items():
-    T[_lang].update(title=_title, keys=_keys)
+    T[_lang].update(title=_title, kw=_keys)
 
 CSS = """:root{--bg:#07080c;--fg:#eef1f6;--mut:#8f99ab;--card:#10131b;--line:#1e2431;--acc:#d7ff3a;--blue:#338ced;--violet:#9887ef;--teal:#00a888;--orange:#e76624}
 *{box-sizing:border-box}html{scroll-behavior:smooth}
@@ -151,17 +151,16 @@ h2{font-size:clamp(26px,4vw,36px);letter-spacing:-.025em;line-height:1.15;margin
 .btn{display:inline-block;background:var(--acc);color:#10130a;border:1px solid var(--acc);border-radius:999px;padding:12px 24px;font:700 15px/1.3 inherit;font-family:inherit;text-decoration:none;cursor:pointer}
 .btn.alt{background:transparent;color:var(--fg);border-color:#384053}
 section{padding:64px 0;border-top:1px solid var(--line)}
-.dev{background:linear-gradient(160deg,#d9dce2,#a9aeb9);border-radius:20px;padding:3.6% 3.6% 4%;box-shadow:0 30px 60px rgba(0,0,0,.55),inset 0 1px 0 #fff;container-type:inline-size}
-.scr{background:#000;border-radius:2.4cqw;padding:2.6cqw 9cqw;position:relative}
-.scr img{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:.8cqw}
-.tag{display:flex;justify-content:space-between;color:#3b404b;font:800 2.6cqw/1 system-ui;letter-spacing:.16em;padding:2.4cqw 1cqw}
-.kb{display:grid;gap:.9cqw}.kr{display:grid;grid-template-columns:repeat(14,1fr);gap:.9cqw}
-.k{aspect-ratio:1.15;background:#23262e;color:#cfd4de;border:0;border-radius:1.2cqw;font:600 2.2cqw/1 system-ui;display:flex;align-items:center;justify-content:center;padding:0;box-shadow:0 .5cqw 0 #0d0f13}
-button.k{cursor:pointer;background:#e76624;color:#fff;font-size:3.2cqw}button.k:active{transform:translateY(.4cqw);box-shadow:none}
+.adv{display:block;width:100%;height:auto;filter:drop-shadow(0 26px 34px rgba(0,0,0,.6))}
+.adv .t{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-weight:800;text-anchor:middle}.adv .t:not([fill]){fill:#1c1e24}
+.btnkey{cursor:pointer;outline:none}.btnkey:active .cap{fill:#f26a21}.btnkey:hover>rect:first-child,.btnkey:focus-visible>rect:first-child{fill-opacity:.2}
+.lcd{background:#000;border:1px solid #2a303c;border-radius:14px;padding:10px;box-shadow:0 20px 40px rgba(0,0,0,.45)}
+.lcd img{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:6px}
+.lcd.big{max-width:440px;margin:22px auto 0}.big img{cursor:pointer}
 .hint{text-align:center;color:var(--mut);font-size:13px;margin:14px 0 0}
 .three{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
-.mini{margin:0;min-width:0}.mini .scr{padding:4cqw 4cqw;border-radius:3cqw}.mini figcaption{text-align:center;margin-top:14px;font-weight:650}
-.mini .dev{padding:4% 4% 5%}.mini .kr{grid-template-columns:repeat(10,1fr);gap:1.4cqw;margin-top:3cqw}.mini .k{aspect-ratio:1.5}
+.mini{margin:0;min-width:0}.mini figcaption{text-align:center;margin-top:14px;font-weight:650}
+.thanks{color:var(--fg);font-size:18px}
 .note{color:var(--mut);text-align:center;margin:26px auto 0;max-width:40em;font-size:15px}
 .web{display:grid;grid-template-columns:1fr 1.5fr;gap:40px;align-items:center}.web>*{min-width:0}
 .win{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card);box-shadow:0 30px 60px rgba(0,0,0,.5)}
@@ -178,34 +177,81 @@ footer{border-top:1px solid var(--line);padding:30px 0 46px;color:var(--mut);fon
 """
 
 # Screens reachable with the arrow keys on the drawn Cardputer: rows are pages (left/right), columns go down.
-PAGES = [["over", "over2", "load-graph", "mem-graph"], ["cpu", "cpu-graph"], ["gpu"], ["temp-graph"], ["power-graph"], ["profile"]]
+PAGES = [["over", "over2", "load-graph", "mem-graph"], ["cpu", "cpu-graph"], ["gpu"], ["temp-graph"], ["power-graph"], ["profile"], ["cheats"]]
 
-JS = """<script>(function(){var d=document.getElementById('demo');if(!d)return;var P=%s,p=0,l=0,i=d.querySelector('img'),base=i.dataset.base,touched=false;
-function show(){i.src=base+P[p][l]+'.png'}
+JS = """<script>(function(){var d=document.getElementById('demo');if(!d)return;var P=%s,p=0,l=0,i=d.querySelector('.big img'),s=d.querySelector('#lcd'),base=d.dataset.base,touched=false;
+function show(){var u=base+P[p][l]+'.svg';i.src=u;s.setAttribute('href',u)}
 function go(k){if(k==='l'){p=(p+P.length-1)%%P.length;l=0}else if(k==='r'){p=(p+1)%%P.length;l=0}else if(k==='u'){l=Math.max(0,l-1)}else{l=Math.min(P[p].length-1,l+1)}show()}
-d.querySelectorAll('button[data-k]').forEach(function(b){b.onclick=function(){touched=true;go(b.dataset.k)}});
-var all=[];P.forEach(function(r,a){r.forEach(function(_,b){all.push([a,b])})});all.forEach(function(x){new Image().src=base+P[x[0]][x[1]]+'.png'});
-var n=0;if(!matchMedia('(prefers-reduced-motion: reduce)').matches)setInterval(function(){if(touched||document.hidden)return;n=(n+1)%%all.length;p=all[n][0];l=all[n][1];show()},2600)})()</script>"""
+d.querySelectorAll('[data-k]').forEach(function(b){function press(e){e.preventDefault();touched=true;go(b.getAttribute('data-k'))}b.addEventListener('click',press);b.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' ')press(e)})});
+var all=[];P.forEach(function(r,a){r.forEach(function(_,b){all.push([a,b])})});all.forEach(function(x){new Image().src=base+P[x[0]][x[1]]+'.svg'});
+var n=0;i.addEventListener('click',function(){touched=true;n=(n+1)%%all.length;p=all[n][0];l=all[n][1];show()});
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches)setInterval(function(){if(touched||document.hidden)return;n=(n+1)%%all.length;p=all[n][0];l=all[n][1];show()},2600)})()</script>"""
 
-KEYROWS = [["`", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "=", "⌫"],
-           ["tab", "q", "w", "e", "r", "t", "y", "u", "i", "o", "p", "[", "]", "\\"],
-           ["fn", "⇧", "a", "s", "d", "f", "g", "h", "j", "k", "l", ";", "'", "⏎"],
-           ["ctl", "opt", "alt", "z", "x", "c", "v", "b", "n", "m", ",", ".", "/", "␣"]]
-ARROWS = {";": ("u", "↑"), ",": ("l", "←"), ".": ("d", "↓"), "/": ("r", "→")}
+# Keyboard legends as printed on the device: (label, shifted label, coloured tag)
+KEYROWS = [
+    [("esc", "", "#f26a21"), ("1", "!", ""), ("2", "@", ""), ("3", "#", ""), ("4", "$", ""), ("5", "%", ""), ("6", "^", ""), ("7", "&", ""), ("8", "*", ""), ("9", "(", ""), ("0", ")", ""), ("_", "-", ""), ("=", "+", ""), ("del", "", "#17181c")],
+    [("tab", "", "#d9dbde"), ("Q", "", ""), ("W", "", ""), ("E", "", ""), ("R", "", ""), ("T", "", ""), ("Y", "", ""), ("U", "", ""), ("I", "", ""), ("O", "", ""), ("P", "", ""), ("[", "{", ""), ("]", "}", ""), ("\\", "|", "")],
+    [("fn", "", "#f26a21"), ("Aa", "", "#2f6fb2"), ("A", "", ""), ("S", "", ""), ("D", "", ""), ("F", "", ""), ("G", "", ""), ("H", "", ""), ("J", "", ""), ("K", "", ""), ("L", "", ""), (";", ":", ""), ("'", '"', ""), ("ok", "", "#17181c")],
+    [("ctrl", "", "#d9dbde"), ("opt", "", "#19b58c"), ("alt", "", "#d9dbde"), ("Z", "", ""), ("X", "", ""), ("C", "", ""), ("V", "", ""), ("B", "", ""), ("N", "", ""), ("M", "", ""), (",", "<", ""), (".", ">", ""), ("/", "?", ""), ("\u2423", "", "")]]
+ARROWS = {";": ("u", "M0-7 7 4H-7Z"), ",": ("l", "M-7 0 4-7V7Z"), ".": ("d", "M0 7 7-4H-7Z"), "/": ("r", "M7 0-4-7V7Z")}
 
 
-def keyboard():
-    def key(k):
-        if k in ARROWS:
-            code, arrow = ARROWS[k]
-            return f'<button class="k" data-k="{code}" aria-label="{arrow}">{arrow}</button>'
-        return f'<span class="k" aria-hidden="true">{html.escape(k)}</span>'
-    return '<div class="kb">' + "".join('<div class="kr">' + "".join(map(key, r)) + "</div>" for r in KEYROWS) + "</div>"
+def device(screen):
+    """Inline SVG; the screen is a picture, the four arrow keys are buttons."""
+    o = ['<svg class="adv" viewBox="0 0 860 560" role="group" aria-label="M5Stack Cardputer ADV">',
+         '<defs><linearGradient id="body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3f4f5"/><stop offset="1" stop-color="#d6d8db"/></linearGradient>'
+         '<linearGradient id="metal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9eaec"/><stop offset=".5" stop-color="#8d929a"/><stop offset="1" stop-color="#d0d3d7"/></linearGradient></defs>',
+         '<rect x="10" y="22" width="832" height="530" rx="20" fill="#72767e"/>',
+         '<rect x="10" y="8" width="832" height="530" rx="20" fill="url(#body)" stroke="#fff" stroke-opacity=".7" stroke-width="1.5"/>',
+         # name card
+         '<rect x="30" y="28" width="158" height="158" rx="10" fill="#fbfbfc"/>',
+         '<path d="M38 52V36h16M164 36h16v16M38 162v16h16M164 178h16v-16" fill="none" stroke="#2a8fd6" stroke-width="5"/>',
+         '<text x="109" y="64" class="t" font-size="20" letter-spacing="1">CARDPUTER</text><text x="109" y="112" class="t" font-size="52">ADV</text>',
+         '<rect x="101" y="124" width="16" height="30" rx="8" fill="#f26a21"/><path d="M95 142c0 20 28 20 28 0M109 157v10" fill="none" stroke="#f26a21" stroke-width="4"/>',
+         '<text x="66" y="208" class="t" font-size="20">II</text><circle cx="126" cy="201" r="11" fill="#c3c6cb" stroke="#8b9098" stroke-width="3"/>',
+         # screen
+         '<rect x="206" y="28" width="258" height="162" rx="14" fill="#08090b"/>',
+         f'<image id="lcd" href="{screen}" x="221" y="45" width="228" height="128"/>',
+         '<text x="529" y="80" class="t" font-size="50" fill="#a3a8b0">M5</text>',
+         '<circle cx="178" cy="203" r="0"/><circle cx="536" cy="188" r="13" fill="#c9ccd1" stroke="#8b9098" stroke-width="3"/><path d="M529 188h14" stroke="#6d727a" stroke-width="3"/>',
+         # Stamp S3A module
+         '<rect x="590" y="22" width="232" height="188" rx="8" fill="#fdfdfd" stroke="#c4c7cc"/>',
+         '<text transform="translate(624 116) rotate(-90)" class="t" font-size="28">STAMP<tspan fill="#d3302f">S3A</tspan></text>',
+         '<text transform="translate(648 116) rotate(-90)" class="t" font-size="14" fill="#555b64">ESP32-S3FN8 · 2.4G</text>']
+    for x, y, w, h, c in ((664, 40, 30, 44, "#f26a21"), (700, 40, 22, 66, "#19b58c"), (728, 40, 22, 30, "#2a8fd6"), (664, 92, 30, 22, "#17181c"), (728, 78, 22, 54, "#d3302f"),
+                          (664, 122, 58, 14, "#e8b923"), (664, 144, 86, 10, "#8a4fc0"), (664, 162, 86, 10, "#c4c7cc")):
+        o.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="3" fill="{c}"/>')
+    for i in range(7):
+        o.append(f'<circle cx="{668 + i * 14}" cy="192" r="4.5" fill="#d9a93a"/>')
+    o.append('<rect x="780" y="70" width="70" height="92" rx="14" fill="url(#metal)" stroke="#767b83" stroke-width="2"/><rect x="826" y="84" width="14" height="64" rx="7" fill="#3a3e45"/>')
+    # keyboard
+    for r, row in enumerate(KEYROWS):
+        for i, (label, shift, tag) in enumerate(row):
+            x, y = 57 + i * 56.8, 250 + r * 76
+            arrow = ARROWS.get(label)
+            g = []
+            if tag:
+                ink = "#22242a" if tag == "#d9dbde" else "#fff"
+                g.append(f'<rect x="{x - 21:.1f}" y="{y - 21}" width="42" height="27" rx="5" fill="{tag}"/><text x="{x:.1f}" y="{y - 1}" class="t" font-size="19" fill="{ink}">{label}</text>')
+            elif arrow:
+                g.append(f'<path transform="translate({x - 14:.1f} {y - 8})" d="{arrow[1]}" fill="#f26a21"/><text x="{x + 6:.1f}" y="{y}" class="t" font-size="19">{html.escape(label)}</text>'
+                         f'<text x="{x + 21:.1f}" y="{y - 8}" class="t" font-size="13">{html.escape(shift)}</text>')
+            elif shift:
+                g.append(f'<text x="{x - 6:.1f}" y="{y}" class="t" font-size="21">{html.escape(label)}</text><text x="{x + 12:.1f}" y="{y - 8}" class="t" font-size="14">{html.escape(shift)}</text>')
+            else:
+                g.append(f'<text x="{x:.1f}" y="{y}" class="t" font-size="21">{html.escape(label)}</text>')
+            g.append(f'<rect class="cap" x="{x - 19:.1f}" y="{y + 12}" width="38" height="27" rx="13" fill="#1b1d22"/><rect x="{x - 12:.1f}" y="{y + 15}" width="24" height="6" rx="3" fill="#fff" opacity=".13"/>')
+            if arrow:
+                o.append(f'<g class="btnkey" data-k="{arrow[0]}" role="button" tabindex="0" aria-label="{ {"u": "up", "d": "down", "l": "left", "r": "right"}[arrow[0]] }">'
+                         f'<rect x="{x - 28:.1f}" y="{y - 26}" width="56" height="74" rx="8" fill="#f26a21" fill-opacity="0"/>' + "".join(g) + "</g>")
+            else:
+                o.append("".join(g))
+    o.append("</svg>")
+    return "".join(o)
 
 
 def mini(shot, caption):
-    keys = '<div class="kr" aria-hidden="true">' + '<span class="k"></span>' * 20 + "</div>"
-    return (f'<figure class="mini"><div class="dev"><div class="scr"><img src="{shot}" width="960" height="540" loading="lazy" alt="{caption}"></div>{keys}</div>'
+    return (f'<figure class="mini"><div class="lcd"><img src="{shot}" width="960" height="540" loading="lazy" alt="{caption}"></div>'
             f"<figcaption>{caption}</figcaption></figure>")
 
 
@@ -249,7 +295,7 @@ def page(lang):
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{t["title"]}</title>
 <meta name="description" content="{t["desc"]}">
-<meta name="keywords" content="{t["keys"]}">
+<meta name="keywords" content="{t["kw"]}">
 <link rel="canonical" href="{url}">
 {alternates}<link rel="alternate" hreflang="x-default" href="{BASE}">
 <meta property="og:type" content="website">
@@ -261,7 +307,7 @@ def page(lang):
 <meta name="theme-color" content="#07080c">
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="{up}favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="{up}style.css?v=3">
+<link rel="stylesheet" href="{up}style.css?v=4">
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
 {redirect}</head>
 <body>
@@ -269,17 +315,17 @@ def page(lang):
 <main class="w">
 <div class="hero">
 <div><h1>{t["h1"]}</h1><p class="lead">{t["lead"]}</p><div class="btns"><a class="btn" href="#setup">{t["install"]}</a><a class="btn alt" href="#web">{t["offline"]}</a></div></div>
-<div><div class="dev" id="demo"><div class="scr"><img src="{s}over.png" data-base="{s}" width="960" height="540" alt="NXCockpit, Cardputer ADV"></div><div class="tag"><span>CARDPUTER ADV</span><span>NXCOCKPIT</span></div>{keyboard()}</div><p class="hint">{t["keys"]}</p></div>
+<div id="demo" data-base="{s}">{device(s + "over.svg")}<div class="lcd big"><img src="{s}over.svg" width="960" height="540" alt="NXCockpit, Cardputer ADV"></div><p class="hint">{t["keys"]}</p></div>
 </div>
-<section><h2>{t["graphs"]}</h2><div class="three">{mini(s + "load-graph.png", t["g_load"])}{mini(s + "temp-graph.png", t["g_temp"])}{mini(s + "power-graph.png", t["g_power"])}</div><p class="note">{t["g_note"]}</p></section>
+<section><h2>{t["graphs"]}</h2><div class="three">{mini(s + "load-graph.svg", t["g_load"])}{mini(s + "temp-graph.svg", t["g_temp"])}{mini(s + "power-graph.svg", t["g_power"])}</div><p class="note">{t["g_note"]}</p></section>
 <section id="web"><div class="web"><div><h2>{t["web"]}</h2><p class="lead">{t["web_text"]}</p><p><a class="btn" href="{up}offline/nxcockpit.html" download="nxcockpit.html">{t["web_get"]}</a></p><p class="lead">{t["web_how"]}</p></div>
 <div class="win"><i></i><i></i><i></i><img src="{web}" width="1100" height="690" loading="lazy" alt="{t["offline"]}"></div></div></section>
 <section id="setup"><h2>{t["setup"]}</h2>{setup}</section>
 </main>
-<footer><div class="w"><p>{t["thanks"]} <a href="https://phonemaster.ge/" rel="noopener">phonemaster.ge</a></p><p><a href="{REPO}">GitHub</a> · GPL-2.0 · {t["legal"]}</p></div></footer>
+<footer><div class="w"><p class="thanks">{t["thanks"]} <a href="https://phonemaster.ge/" rel="noopener">Phone Master · phonemaster.ge</a></p><p><a href="{REPO}">GitHub</a> · GPL-2.0 · {t["legal"]}</p></div></footer>
 <script>document.getElementById('lang').onchange=function(){{var c=this.value;try{{localStorage.setItem('lang',c)}}catch(e){{}}location.href='{up}'+(c==='en'?'':c+'/')||'./'}};
 function openHash(){{var a=location.hash.slice(1),m=a&&document.getElementById(a);if(m&&m.nextElementSibling&&m.nextElementSibling.tagName==='DETAILS')m.nextElementSibling.open=true}}addEventListener('hashchange',openHash);openHash()</script>
-{JS % json.dumps(PAGES + [["cheats"]] if lang == "ru" else PAGES)}
+{JS % json.dumps(PAGES)}
 <script type="module" src="{up}vendor/esp-web-tools/install-button.js"></script>
 </body>
 </html>

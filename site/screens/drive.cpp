@@ -1,0 +1,39 @@
+// Feeds the real app.cpp with the values seen on the real Cardputer and prints its draw calls.
+#include "app.h"
+#include "link.h"
+#include <cstring>
+#include <fstream>
+#include <iostream>
+#include <sstream>
+static Shared S; static uint32_t T = 1000;
+const char* const kModes[4] = {"handheld", "charging_usb", "charging_official", "docked"};
+void linkStart() {} void linkNetwork(bool, const std::string&) {} void linkTarget(const std::string&, const std::string&) {} void linkToken(const std::string&) {}
+Shared linkGet() { return S; } std::string linkTakeNotice() { return ""; } void linkPair(const std::string&) {} void linkUnpair() {} void linkOverride(int, int) {} void linkOverrideClear() {}
+void linkGovernor(int, bool) {} void linkGovernorReset() {} void linkSaveProfile(int, int) {} void linkSnapshot() {} void linkWatchCheats(bool) {} void linkSetCheat(int, bool) {}
+struct Host : Platform {
+    uint32_t ms() override { return T; } void save(const Settings&) override {} void applyWifi(const Settings&) override {} bool wifiUp() override { return true; }
+    int rssi() override { return -45; } std::string localIp() override { return ""; } int apClients() override { return 0; } std::string apName() override { return ""; }
+    void scanStart() override {} bool scanResult(std::vector<WifiNet>&) override { return true; } int battery() override { return 100; } void brightness(int) override {}
+} host;
+int main(int argc, char** argv) {  // drive <state file>
+    std::ifstream in(argv[1]); std::string line; Settings cfg; cfg.setupDone = true;
+    S.conn = Conn::Online; S.paired = true; S.live.mode = "docked"; S.live.tid = "0100F2C0115B6000"; S.live.hasPower = true;
+    std::vector<std::string> keys; std::vector<std::vector<float>> hist;
+    while (std::getline(in, line)) {
+        std::istringstream is(line); std::string k; is >> k; Live& v = S.live;
+        if (k == "ru") cfg.ru = true;
+        else if (k == "key") { std::string a; is >> a; keys.push_back(a); }
+        else if (k == "cpu") is >> v.cpu.mhz >> v.cpu.targetMhz >> v.cpu.overrideMhz >> v.cpu.mv >> v.cpu.load >> v.gov[0];
+        else if (k == "gpu") is >> v.gpu.mhz >> v.gpu.targetMhz >> v.gpu.overrideMhz >> v.gpu.mv >> v.gpu.load >> v.gov[1];
+        else if (k == "misc") is >> v.ram.mhz >> v.ram.load >> v.tSoc >> v.fan >> v.fps >> v.batPct >> v.powerW;
+        else if (k == "profile") { S.profileOk = true; for (auto& m : S.profile) for (int& x : m) is >> x; }
+        else if (k == "cheat") { Cheat c{(int)S.cheats.size(), "", false, false}; int on; is >> on; c.on = on; std::getline(is >> std::ws, c.name); S.cheats.push_back(c); S.cheatsOk = true; }
+        else if (k == "hist") { std::vector<float> r(6); for (float& x : r) is >> x; hist.push_back(r); }
+    }
+    appBegin(&host, cfg);
+    Live keep = S.live;
+    for (auto& r : hist) { S.live.cpu.load = r[0]; S.live.gpu.load = r[1]; S.live.ram.load = r[2]; S.live.tSoc = r[3]; S.live.fan = (int)(r[4] + .5f); S.live.powerW = r[5]; S.seq++; appTick(); }
+    S.live = keep; appTick();
+    for (auto& a : keys) { Key k; if (a == "down") k.down = true; else k.ch = a[0]; appKey(k); }
+    T += 100000; M5Canvas c; appDraw(c); std::cout << c.out;
+}
