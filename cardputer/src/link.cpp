@@ -41,7 +41,7 @@ std::string manualIp, lastIp, beaconIp, localIp, pairId;
 int misses = 0;
 int ws = -1, beacon = -1;
 std::string wsBuf;
-uint32_t lastData = 0, nextTry = 0, nextPair = 0, pairEnd = 0, nextCheats = 0, nextProfile = 0;
+uint32_t lastData = 0, nextTry = 0, nextPair = 0, pairEnd = 0, nextCheats = 0, nextProfile = 0, nextFreqs = 0;
 std::string freqsFor, profileFor, cheatsFor;
 
 void notice(const std::string& n) { std::lock_guard<std::mutex> l(mx); S.notice = n; }
@@ -146,6 +146,7 @@ void parseState(const char* text, size_t len) {
     JsonVariantConst t = d["temp"];
     v.tSoc = t["soc_c"] | -999.0f; v.tPcb = t["pcb_c"] | -999.0f; v.tSkin = t["skin_c"] | -999.0f;
     v.tBat = t["battery_c"] | -999.0f; v.tDram = t["dram_c"] | -999.0f;
+    v.tCpu = t["cpu_c"] | -999.0f; v.tGpu = t["gpu_c"] | -999.0f;
     v.fan = d["fan_pct"] | -1;
     v.fps = d["fps"] | -1;
     JsonVariantConst p = d["power"];
@@ -184,23 +185,30 @@ void dropLive() {
     S.conn = netUp ? Conn::Searching : Conn::Offline;
 }
 
-void loadFreqs() {
+bool loadFreqs() {
     JsonDocument d;
-    if (http("GET", "/api/v1/freqs", "", d) != 200) return;
+    if (http("GET", "/api/v1/freqs", "", d) != 200) return false;
     std::lock_guard<std::mutex> l(mx);
     for (int k = 0; k < 3; k++) {
         S.freqs[k].clear();
         for (int f : d[kKeys[k]].as<JsonArrayConst>()) S.freqs[k].push_back(f);
     }
+    return true;
 }
 
 void loadProfile(const std::string& tid) {
     JsonDocument d;
     bool ok = http("GET", "/api/v1/profiles?tid=" + (tid.empty() ? "global" : tid), "", d) == 200;
+    JsonDocument g;
+    bool gok = ok && !tid.empty() && http("GET", "/api/v1/profiles?tid=global", "", g) == 200;
+    JsonDocument& from = tid.empty() ? d : g;
     std::lock_guard<std::mutex> l(mx);
     S.profileOk = ok;
     for (int m = 0; m < 4 && ok; m++)
-        for (int k = 0; k < 3; k++) S.profile[m][k] = d["profiles"][kModes[m]][kKeys[k]] | 0;
+        for (int k = 0; k < 3; k++) {
+            S.profile[m][k] = d["profiles"][kModes[m]][kKeys[k]] | 0;
+            if (tid.empty() || gok) S.global[m][k] = from["profiles"][kModes[m]][kKeys[k]] | 0;
+        }
 }
 
 void loadCheats() {
@@ -472,7 +480,10 @@ void run() {
         uint32_t seq;
         { std::lock_guard<std::mutex> l(mx); mode = S.live.mode; tid = S.live.tid; seq = S.seq; }
         if (!seq) continue;
-        if (mode != freqsFor) { freqsFor = mode; loadFreqs(); }
+        if (mode != freqsFor && (int32_t)(nowMs() - nextFreqs) >= 0) {
+            if (loadFreqs()) freqsFor = mode;
+            else nextFreqs = nowMs() + 2000;  // ask again, else the keys stay dead until the mode changes
+        }
         if (tid != profileFor || (int32_t)(nowMs() - nextProfile) >= 0) { profileFor = tid; nextProfile = nowMs() + 15000; loadProfile(tid); }
         if (cheats && (int32_t)(nowMs() - nextCheats) >= 0) { nextCheats = nowMs() + 10000; loadCheats(); }
     }
@@ -529,14 +540,18 @@ static std::string one(int module, int mhz) { return std::string("\"") + kKeys[m
 void linkOverride(int m, int mhz) {
     post([m, mhz] { change("POST", "/api/v1/clock/override", "{" + one(m, mhz) + "}", mhz ? "ok:applied" : "ok:reset"); });
 }
-void linkOverrideClear() {
-    post([] { change("POST", "/api/v1/clock/override", "{\"cpu_mhz\":0,\"gpu_mhz\":0,\"ram_mhz\":0}", "ok:reset"); });
+void linkOverrideClear(const char* notice) {
+    post([notice] { change("POST", "/api/v1/clock/override", "{\"cpu_mhz\":0,\"gpu_mhz\":0,\"ram_mhz\":0}", notice); });
 }
 void linkGovernor(int unit, bool on) {
     std::string body = std::string("{\"") + (unit == 0 ? "cpu" : "gpu") + "\":" + (on ? "true" : "false") + "}";
     post([body, on] { change("POST", "/api/v1/governor", body, on ? "ok:gov_on" : "ok:gov_off"); });
 }
 void linkGovernorReset() { post([] { change("POST", "/api/v1/governor", "{\"reset\":true}", nullptr); }); }
+void linkGovernorKeep(int unit, bool on) {
+    std::string body = std::string("{\"") + (unit == 0 ? "cpu" : "gpu") + "\":" + (on ? "true" : "false") + "}";
+    post([body] { change("POST", "/api/v1/governor", body, nullptr); });
+}
 void linkAutostart(bool on) {
     post([on] { change("POST", "/api/v1/autostart", on ? "{\"enabled\":true}" : "{\"enabled\":false}", on ? "ok:autoon" : "ok:autooff"); });
 }
@@ -546,9 +561,7 @@ void linkPower(bool reboot) {
 void linkUsb30(bool on) {
     post([on] { change("POST", "/api/v1/usb30", on ? "{\"enabled\":true}" : "{\"enabled\":false}", "ok:usb30"); });
 }
-void linkSaveProfile(int m, int mhz) {
-    std::string tid, mode;
-    { std::lock_guard<std::mutex> l(mx); tid = S.live.tid; mode = S.live.mode; }
+void linkSaveProfile(int m, int mhz, const std::string& tid, const std::string& mode) {
     post([=] {
         if (change("PUT", "/api/v1/profiles?tid=" + (tid.empty() ? std::string("global") : tid),
                    "{\"mode\":\"" + mode + "\"," + one(m, mhz) + "}", "ok:saved"))

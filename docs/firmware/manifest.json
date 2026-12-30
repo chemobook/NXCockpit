@@ -1,6 +1,6 @@
 {
  "name": "NXCockpit",
- "version": "0.3.3",
+ "version": "0.3.5",
  "new_install_prompt_erase": true,
  "builds": [
   {

@@ -14,6 +14,7 @@ struct Live {
     std::string mode = "handheld", tid;  // tid empty = home menu
     Unit cpu, gpu, ram;
     int ramUsed = -1, ramTotal = -1, vdd2 = -1, vddq = -1, socMv = -1;
+    float tCpu = -999, tGpu = -999;
     float tSoc = -999, tPcb = -999, tSkin = -999, tBat = -999, tDram = -999;
     int fan = -1, fps = -1, batMv = -1;
     float batPct = -1, powerW = 0, powerAvgW = 0;
@@ -39,6 +40,7 @@ struct Shared {
     uint32_t seq = 0;  // grows with every live sample
     std::vector<int> freqs[3];
     int profile[4][3] = {};  // [handheld, charging_usb, charging_official, docked][cpu,gpu,ram]
+    int global[4][3] = {};   // the global profile, what a game without its own clock runs on
     bool profileOk = false;
     std::vector<Cheat> cheats;
     bool cheatsOk = false, hasCheatBuild = true;
@@ -56,13 +58,14 @@ std::string linkTakeNotice();
 void linkPair(const std::string& clientName);
 void linkUnpair();
 void linkOverride(int module, int mhz);          // 0 = remove
-void linkOverrideClear();
+void linkOverrideClear(const char* notice = "ok:reset");
 void linkGovernor(int unit, bool on);           // 0 CPU, 1 GPU, temporary
-void linkGovernorReset();
+void linkGovernorReset();                     // both back to what the profiles say
+void linkGovernorKeep(int unit, bool on);      // the same as linkGovernor, without a notice
 void linkAutostart(bool on);                 // swmon starts with the console, from the next boot
 void linkUsb30(bool on);                     // saved on the SD card, applies after reboot
 void linkPower(bool reboot);                // false = turn the console off
-void linkSaveProfile(int module, int mhz);       // current game (or global), current mode
+void linkSaveProfile(int module, int mhz, const std::string& tid, const std::string& mode);  // tid "" = global
 void linkSnapshot();
 void linkWatchCheats(bool on);
 void linkSetCheat(int id, bool on);
