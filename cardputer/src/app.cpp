@@ -394,17 +394,17 @@ void facts(M5Canvas& c, int y0, const std::vector<std::pair<std::string, std::st
 
 int levels(int p) { return p == OVER ? 3 : p == PSYS || p == PSENS ? 2 : p >= PCPU && p <= PRAM ? 1 : 0; }
 
-// A battery with its charge inside as a plain number (35 px with the knob).
+// A battery with its charge inside as a plain number (38 px with the knob, room for a bolt and "100").
 void batteryIcon(M5Canvas& c, int x, int pct, uint32_t fill, bool charging) {
-    c.drawRoundRect(x, 1, 33, 18, 3, T2);
-    c.fillRect(x + 33, 7, 2, 6, T2);
-    if (pct >= 0) c.fillRect(x + 2, 3, 29 * std::min(pct, 100) / 100, 14, fill);
+    c.drawRoundRect(x, 1, 36, 18, 3, T2);
+    c.fillRect(x + 36, 7, 2, 6, T2);
+    if (pct >= 0) c.fillRect(x + 2, 3, 32 * std::min(pct, 100) / 100, 14, fill);
     if (charging) {  // a lightning bolt left of the number
         constexpr uint32_t BOLT = 0xFFD23F;  // a uint32_t is read as RGB888
-        c.fillTriangle(x + 7, 3, x + 3, 11, x + 6, 11, BOLT);
-        c.fillTriangle(x + 5, 16, x + 9, 8, x + 6, 8, BOLT);
+        c.fillTriangle(x + 6, 3, x + 2, 11, x + 5, 11, BOLT);
+        c.fillTriangle(x + 4, 16, x + 8, 8, x + 5, 8, BOLT);
     }
-    text(c, fS, x + (charging ? 20 : 17), 3, pct < 0 ? "—" : std::to_string(std::min(pct, 100)), T1, textdatum_t::top_center);
+    text(c, fS, x + (charging ? 22 : 18), 3, pct < 0 ? "—" : std::to_string(std::min(pct, 100)), T1, textdatum_t::top_center);
 }
 
 // Top bar: signal, link state, Cardputer battery, page name, console battery.
@@ -415,11 +415,11 @@ void topBar(M5Canvas& c) {
     for (int i = 0; i < 4; i++) c.fillRect(3 + i * 4, 13 - i * 3, 3, 3 + i * 3, i < bars ? T1 : T3);
     bool on = sh.conn == Conn::Online;
     c.fillSmoothCircle(25, 10, 3, on ? OK : BAD);
-    batteryIcon(c, 31, ownShown, ownShown >= 0 && ownShown < 20 ? CELL_LOW : CELL_OK, P->usbHost());
+    batteryIcon(c, 30, ownShown, ownShown >= 0 && ownShown < 20 ? CELL_LOW : CELL_OK, P->usbHost());
     if (on) {  // the console's battery; amber with a bolt while it is on a charger or in the dock
         int pct = (int)lroundf(sh.live.batPct);
         bool plugged = sh.live.mode != "handheld";
-        batteryIcon(c, 204, pct, plugged ? CELL_PLUG : pct < 20 ? CELL_LOW : CELL_OK, plugged);
+        batteryIcon(c, 202, pct, plugged ? CELL_PLUG : pct < 20 ? CELL_LOW : CELL_OK, plugged);
     }
     // the arrows stay only when there is room for them between the two batteries
     std::string title = std::string("‹ ") + pageName(page) + " ›";
