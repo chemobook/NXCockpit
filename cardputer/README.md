@@ -1,7 +1,20 @@
 # NXCockpit for Cardputer ADV
 
 Pocket remote for [swmon](../switch/): live clocks, load, temperatures, fan and power, manual clocks,
-Horizon OC game profiles and Atmosphère cheats. English and Russian. Version 0.3.5.
+Horizon OC game profiles and Atmosphère cheats. English and Russian. Version 0.5.0.
+
+## Simple and expert mode
+
+`V` (or Settings › Mode) switches between them; the choice is remembered. A new install starts in simple mode.
+
+- **Simple**: bars running from green to red. Overview: CPU, graphics and memory load in percent with the CPU and GPU temperature, chip temperature, fan. CPU, GPU and RAM pages: load, voltage with a green line at about the factory voltage (Mariko; the name turns red above 1120 mV CPU / 825 mV GPU) (RAM: how much is in use instead), a bottom strip with the governor and the clock that `-` `+` change, speed (where the clock stands between the lowest and highest allowed here; above the factory clock of this mode it reads "Overclock +56%", and a manual clock is named in amber) and heat. Sensors: temperatures as bars, the highest CPU and GPU ones below.
+- **Expert**: clocks in MHz, voltages, targets; the overview cards carry the CPU and GPU temperature; Sensors shows now and maximum.
+
+In both modes `↓` on the CPU, GPU and RAM pages opens the clock graph (dashed line = target), then load and temperature. `R` on those pages and on Sensors starts the maximum again.
+
+## Undervolt page
+
+Expert mode, key `U` (swmon 0.6.0). Sliders for CPU UV levels, CPU and GPU minimum voltages, the GPU table and offset. `;` `.` choose, `-` `+` change, `Enter` tries (asks first, then offers to restart the console), `X` puts the sliders back. The two rows under the sliders load Horizon OC's own values or the ones the console had before. A trial lasts one boot: after checking, open the page again and press `K` to keep it; a restart or freeze returns the old values. See the [main README](../README.md#андервольт).
 
 ## Gamepads and System pages
 
@@ -11,9 +24,9 @@ Cheats show the running game's name above its list (from a built-in list of titl
 
 ## Install
 
-Write `release/nxcockpit-cardputer-adv-0.3.5.bin` at address **0x0** (chip ESP32-S3):
+Write `release/nxcockpit-cardputer-adv-0.5.0.bin` at address **0x0** (chip ESP32-S3):
 
-    esptool --chip esp32s3 write-flash 0x0 nxcockpit-cardputer-adv-0.3.5.bin
+    esptool --chip esp32s3 write-flash 0x0 nxcockpit-cardputer-adv-0.5.0.bin
 
 The full image resets the settings and the pairing. To keep them when updating, write only the part from offset 0x10000 of the image at address 0x10000.
 
@@ -37,6 +50,9 @@ Download mode: power switch OFF, hold **G0**, plug in the USB cable, release G0.
 | `-` `+` then `Enter` | choose and apply a temporary clock (CPU, GPU, RAM pages) |
 | `W` / `X` | save the clock to the game profile / remove manual clocks |
 | `G` | Horizon OC governor on/off until reboot (CPU, GPU pages; swmon 0.3.0) |
+| `V` | simple / expert mode |
+| `U` | undervolt (expert mode) |
+| `R` | reset the highest temperatures (sensors, CPU, GPU, RAM pages) |
 | `[` `]` `P` | graph time span / pause |
 | `S`, `` ` `` | settings, back |
 | `H` | help |

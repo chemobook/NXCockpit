@@ -54,10 +54,20 @@ ol{margin:10px 0 0 20px}ol li{margin-top:8px}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);max-width:min(560px,92vw);background:#232a3b;border:1px solid #3a445e;border-radius:12px;padding:12px 18px;box-shadow:0 8px 30px #0009;z-index:5}
 #gov .row:has(>[hidden]){margin:0}
 [hidden]{display:none!important}
+nav{display:flex;gap:6px}nav button[aria-current]{border-color:var(--accent);color:var(--accent)}
+header{flex-wrap:wrap}
+.uvrow{padding:14px 0;border-bottom:1px solid var(--line)}.uvrow:last-child{border-bottom:0}
+.uvhead{display:flex;gap:10px;justify-content:space-between;align-items:baseline;flex-wrap:wrap}
+.uvval{font-size:18px;font-weight:800}.uvval.changed{color:var(--accent)}
+.uvrow input[type=range]{width:100%;margin:10px 0 4px;padding:0;accent-color:var(--accent)}
+.uvends{display:flex;justify-content:space-between;gap:8px}
+.warn{color:var(--warn)}
+details summary{cursor:pointer;font-weight:700}details>*+*{margin-top:8px}
+.tbl{width:100%;border-collapse:collapse}.tbl td,.tbl th{text-align:left;vertical-align:top;padding:6px 8px 6px 0;border-bottom:1px solid var(--line)}
 </style>
 </head>
 <body>
-<header><b>NXCOCKPIT</b><span class="muted" id="status" role="status"></span><button id="lang"></button></header>
+<header><b>NXCOCKPIT</b><nav id="tabs" hidden><button id="tabmain" data-t="tabmain" aria-current="page"></button><button id="tabuv" data-t="tabuv"></button></nav><span class="muted" id="status" role="status"></span><button id="lang"></button></header>
 <main>
 <section class="card">
   <div class="k" data-t="console"></div>
@@ -71,7 +81,51 @@ ol{margin:10px 0 0 20px}ol li{margin-top:8px}
   <p class="row" id="msg" role="status"></p>
 </section>
 
+<div id="uvpage" hidden class="col">
+  <section class="card">
+    <div class="k" data-t="tabuv"></div>
+    <p class="row" data-t="uvintro"></p>
+    <p class="note" id="uvnote" hidden></p>
+    <div class="row" id="uvstatebtns">
+      <button class="p" id="uvkeep" data-t="uvkeep" hidden></button>
+      <button id="uvrestart" data-t="uvrestart" hidden></button>
+      <button id="uvcancel" data-t="uvcancel" hidden></button>
+      <button id="uvautostart" data-t="uvautostart" hidden></button>
+    </div>
+    <p class="muted small row" id="uvlast" hidden></p>
+    <p class="muted small row" id="uvpairhint" hidden data-t="uvpair"></p>
+  </section>
+  <div class="cols">
+    <div class="col">
+      <section class="card" id="uvcard">
+        <div class="row"><button id="uvdef"></button><button id="uvorig"></button></div>
+        <p class="muted small row" id="uvloadhint"></p>
+        <div id="uvrows"></div>
+        <div class="row"><button class="p" id="uvtry" data-t="uvtry"></button><button id="uvreset" data-t="uvresetsliders"></button></div>
+        <p class="muted small row" data-t="uvtryhelp"></p>
+      </section>
+    </div>
+    <div class="col">
+      <section class="card">
+        <div class="k" data-t="uvsafe"></div>
+        <ol><li data-t="uvsafe1"></li><li data-t="uvsafe2"></li><li data-t="uvsafe3"></li></ol>
+        <div class="note"><b data-t="uvstuck"></b><p class="row small" data-t="uvstuck1"></p><p class="row small" data-t="uvstuck2"></p><p class="row small" data-t="uvstuck3"></p></div>
+      </section>
+      <section class="card">
+        <details open><summary data-t="uvorder"></summary><ol id="uvordlist"></ol></details>
+      </section>
+      <section class="card">
+        <details><summary data-t="uvtests"></summary><table class="tbl small" id="uvtesttbl"></table></details>
+      </section>
+      <section class="card">
+        <details><summary data-t="uvsigns"></summary><table class="tbl small" id="uvsigntbl"></table></details>
+      </section>
+    </div>
+  </div>
+</div>
+
 <div id="live" hidden class="col">
+  <p class="note" id="uvbanner" hidden><span id="uvbannertext"></span> <button class="link" id="uvopen" data-t="uvopen"></button></p>
   <section class="card">
     <div class="k" data-t="playing"></div>
     <div id="game"></div>
@@ -118,6 +172,9 @@ ol{margin:10px 0 0 20px}ol li{margin-top:8px}
         <div class="k" data-t="aboutconsole"></div>
         <div id="pads" class="row"></div>
         <p class="muted small row" id="hw"></p>
+        <label class="row small" id="unlockrow" hidden><input type="checkbox" id="unlock"><span data-t="unlock"></span></label>
+        <p class="muted small" id="unlockhelp" hidden data-t="unlockhelp"></p>
+        <p class="note small" id="unlockold" hidden data-t="unlockold"></p>
         <div id="pairedtools">
           <div class="row"><button id="snapshot" data-t="snapshot"></button><button id="forget" data-t="forget"></button></div>
           <p class="muted small row" data-t="snaphelp"></p>
@@ -131,7 +188,27 @@ ol{margin:10px 0 0 20px}ol li{margin-top:8px}
 <script>
 "use strict";
 const T={
-en:{console:"Your console",connect:"Connect",change:"Another address",addr:"Console IP, for example 192.168.1.50",
+en:{tabmain:"Console",tabuv:"Undervolt",uvopen:"Open",
+uvintro:"Undervolt means the same clock on less voltage: less heat, longer battery, sometimes higher clocks. Every chip is different. Too little voltage causes crashes and freezes, so change one thing at a time, one step at a time.",
+uvtry:"Try after restart",uvresetsliders:"Reset sliders",uvkeep:"Keep these values",uvrestart:"Restart the console",uvcancel:"Cancel the trial",uvautostart:"Turn swmon autostart on",
+uvpair:"To change anything, pair the page with the console on the Console tab first.",
+unlock:"Skip the lock screen after the console starts",unlockhelp:"swmon presses HOME by itself. It always does so after a restart from this page or the remote and during an undervolt trial; this switch is for every other start. Anyone who picks up the console gets straight to the menu. Needs swmon autostart.",unlockold:"After a restart the console waits on the lock screen: press the same button three times. Without that a docked console falls asleep and leaves the network. swmon 0.6.3 can do it for you.",
+uvtryhelp:"The new values work for one boot only. If you do not press Keep, the next restart brings the old ones back.",
+uvold:"Undervolt needs swmon 0.6.0 or newer on the console.",
+uvarmed:"Written: {0}. Restart the console to try it.",uvrunning:"Trial running: {0}. Play and test. If all is well press Keep. A restart or a freeze brings the old values back.",
+uvlastl:"Last trial ({1}): {0}",uvr_kept:"kept",uvr_reverted:"rolled back",uvr_cancelled:"cancelled",uvr_not_loaded:"console started without the kip",uvr_failed:"not written",
+uvno_no_kip:"No supported Horizon OC kip on the SD card.",uvno_unknown_version:"NXCockpit does not know this Horizon OC version, so it changes nothing.",e_unknown_version:"Unknown Horizon OC version.",uvno_kip_mismatch:"The kip and the Horizon OC settings differ. In Horizon OC press Save KIP Settings and restart the console.",uvno_need_autostart:"Turn on swmon autostart: it is what brings the old values back after a restart.",uvno_kip_not_loaded:"The console was started without the kip (safe mode), so voltages cannot be tried now.",uvno_unknown_soc:"Unknown console model.",
+uvbig:"Much less voltage than now, the console may crash: {0}.",uvless:"less voltage",uvdefb:"Load Horizon OC defaults",uvorigb:"Load as before NXCockpit",uvdefv:"default {0}",uvorigv:"before {0}",uvnodef:"Horizon OC defaults are unknown for this version.",uvlesswarn:"The values only move the sliders, apply them with Try. The highlighted ones may mean less voltage than now: packs such as Ultra set their own values.",uvmore:"more voltage",uvnow:"now",uvmax:"one trial: up to {0}",
+uvconfirm:"Try {0}? The console must be restarted.",uvrestartq:"Restart the console now? Save your game first.",uvsent:"Restarting…",
+uvsafe:"How the safe trial works",uvsafe1:"You pick new values and press Try. swmon writes them to the SD card and remembers the old ones.",uvsafe2:"Restart the console. It starts on the new values, and swmon at once puts the old ones back on the card.",uvsafe3:"All good after your tests: press Keep. Freeze, crash or black screen: hold the power button and restart, the old values are already there.",
+uvstuck:"The console does not start at all",uvstuck1:"Start it without the kip: in hekate › Launch pick Safe Mode (the entry without hoc.kip, with Atmosphere). swmon puts the old values back, then restart normally.",uvstuck2:"If that does not help, on a computer copy the atmosphere and config folders from /config/swmon/uv/restore on the SD card to the root of the card.",uvstuck3:"Check now that your hekate has such an entry, before the first trial.",
+uvorder:"In what order",uvo:["One parameter at a time, one step at a time. Do not change the RAM clock in the same trial.","GPU first: table HiOPT, then High UV, then the offset down by 5 mV (+10, +5, 0, −5).","CPU next: Low UV 1 and High UV 1, then one step up each time. With High UV 0 clocks above 1963 MHz stay locked.","CPU minimum voltage last: low 590–620 mV.","Play for a while after every step. Keep only what passed."],
+uvtests:"How to check stability",uvte:[["CPU","StressNX, or NFS Hot Pursuit map screen at 1963 MHz","crash"],["CPU minimum","Kirby and the Forgotten Land docked, hours","crash"],["GPU","SIFU or Pikmin 3 Deluxe, 30 min","white flashes, broken pixels"],["GPU","Monster Hunter Rise, 1 h","freeze"],["All","Tears of the Kingdom, 1 h","crash, freeze"]],
+uvsigns:"What went wrong",uvsi:[["Does not boot, black screen after the Atmosphere logo","CPU: less CPU UV"],["Fatal error screen","CPU UV one step back"],["Orange screen","GPU: 5–10 mV more"],["Freezes but the power menu opens","GPU: 5–10 mV more"],["Small artefacts","GPU: 5–10 mV more"],["Asks to connect a controller","CPU UV back, then RAM"]],
+p_cpu_uv_low:["CPU UV, low clocks","Steps 0–8. Start with 1 and add one at a time."],p_cpu_uv_high:["CPU UV, high clocks","Steps 0–13. At 0, clocks above 1963 MHz stay locked."],p_cpu_vmin_low:["CPU minimum, low","Usual range 590–620 mV. Below 590 is not advised."],p_cpu_vmin_high:["CPU minimum, high","720–750 mV in the guide; fast RAM may need 850–870."],p_gpu_table:["GPU table","0 none, 1 SLT, 2 HiOPT, 3 HiOPT-15, 4 High UV. Higher means less voltage."],p_gpu_offset:["GPU offset","mV added to the table. Minus lowers. Go by 5 and test every step."],p_gpu_vmin:["GPU minimum","Faster RAM needs more. Artefacts: raise it."],p_cpu_uv:["CPU UV","Start with 1 and add one at a time."],p_cpu_vmin:["CPU minimum","Lower only in small steps and test."],
+uvlow590:"Below what the guide advises.",
+e_trial_running:"A trial is already running: keep or cancel it first.",e_need_autostart:"Turn on swmon autostart first.",e_no_kip:"No supported Horizon OC kip on the SD card.",e_kip_mismatch:"The kip and the Horizon OC settings differ: Save KIP Settings in Horizon OC and restart.",e_kip_not_loaded:"The console was started without the kip.",e_step_too_big:"Too big a step for one trial.",e_no_trial:"There is no trial.",
+console:"Your console",connect:"Connect",change:"Another address",addr:"Console IP, for example 192.168.1.50",
 samenet:"The console must run the swmon program and be on the same Wi-Fi as this computer.",
 where:"The IP address is shown on the Switch: System Settings › Internet. Leave the field empty to try switchmon.local.",
 https:"This page is opened over HTTPS. Chrome and Edge will ask for access to your local network: allow it. Safari and Firefox may block the connection; download this page and open the file from disk instead.",
@@ -154,8 +231,28 @@ aboutconsole:"Console",pads:"Controllers",nopads:"No controllers",handheldpad:"b
 snapshot:"Back up settings",snaphelp:"Copies the Horizon OC and hekate settings to a folder on the SD card.",forget:"Unpair",forgetq:"Unpair this page from the console?",
 confirm:"Change clocks to: {0}?",done:"Done.",saved:"Saved to ",
 cpu:"CPU",gpu:"GPU",ram:"Memory",temp:"SoC temperature",fan:"Fan",draw:"Power draw",charging:"Battery flow",board:"board",body:"case",load:"load",tocharge:"into battery",fromcharge:"from battery",na:"n/a",
-e_over_limit:"Above the safety limit for this mode.",e_not_in_freq_list:"The console does not allow this clock in the current mode.",e_hoc_unavailable:"Horizon OC does not answer.",e_cht_unavailable:"Atmosphere cheats are not available.",e_not_found:"Not found. The game may have changed.",e_network:"No answer from the console."},
-ru:{console:"Ваша приставка",connect:"Подключить",change:"Другой адрес",addr:"IP приставки, например 192.168.1.50",
+e_over_limit:"Above the safety limit.",e_not_in_freq_list:"The console does not allow this clock in the current mode.",e_hoc_unavailable:"Horizon OC does not answer.",e_cht_unavailable:"Atmosphere cheats are not available.",e_not_found:"Not found. The game may have changed.",e_network:"No answer from the console."},
+ru:{tabmain:"Приставка",tabuv:"Андервольт",uvopen:"Открыть",
+uvintro:"Андервольт: та же частота при меньшем напряжении. Меньше нагрев, дольше батарея, иногда доступны частоты выше. Чипы у всех разные. Если напряжения мало, игры вылетают и консоль виснет, поэтому меняйте по одной настройке и по одному шагу.",
+uvtry:"Пробовать после перезагрузки",uvresetsliders:"Вернуть ползунки",uvkeep:"Оставить эти значения",uvrestart:"Перезагрузить приставку",uvcancel:"Отменить пробу",uvautostart:"Включить автозапуск swmon",
+uvpair:"Чтобы что-то менять, сначала сопрягите страницу с приставкой на вкладке «Приставка».",
+unlock:"Без блокировки: открывать меню самой после включения",unlockhelp:"swmon сама нажимает HOME. После перезагрузки с этой страницы или с пульта и во время пробы андервольта она делает это всегда, а переключатель нужен для остальных включений. Взявший приставку сразу попадёт в меню. Нужен автозапуск swmon.",unlockold:"После перезагрузки приставка ждёт на экране блокировки: нажмите три раза одну и ту же кнопку. Иначе приставка в доке уснёт и пропадёт из сети. swmon 0.6.3 умеет делать это сама.",
+uvtryhelp:"Новые значения действуют один запуск. Если не нажать «Оставить», следующая перезагрузка вернёт старые.",
+uvold:"Для андервольта на приставке нужна программа swmon 0.6.0 или новее.",
+uvarmed:"Записано: {0}. Перезагрузите приставку, чтобы попробовать.",uvrunning:"Идёт проба: {0}. Играйте и проверяйте. Всё хорошо: нажмите «Оставить». Перезагрузка или зависание вернут старые значения.",
+uvlastl:"Прошлая проба ({1}): {0}",uvr_kept:"оставлена",uvr_reverted:"откачена",uvr_cancelled:"отменена",uvr_not_loaded:"приставка запустилась без kip",uvr_failed:"не записалась",
+uvno_no_kip:"На карте нет подходящего kip от Horizon OC.",uvno_unknown_version:"NXCockpit не знает эту версию Horizon OC, поэтому ничего не меняет.",e_unknown_version:"Неизвестная версия Horizon OC.",uvno_kip_mismatch:"kip и настройки Horizon OC расходятся. В Horizon OC нажмите Save KIP Settings и перезагрузите приставку.",uvno_need_autostart:"Включите автозапуск swmon: это он возвращает старые значения после перезагрузки.",uvno_kip_not_loaded:"Приставка запущена без kip (Safe Mode), сейчас вольты не попробовать.",uvno_unknown_soc:"Неизвестная модель приставки.",
+uvbig:"Сильно меньше вольт, чем сейчас, приставка может зависнуть: {0}.",uvless:"меньше вольт",uvdefb:"Загрузить заводские",uvorigb:"Загрузить как было",uvdefv:"заводское {0}",uvorigv:"было {0}",uvnodef:"Заводские значения для этой версии Horizon OC неизвестны.",uvlesswarn:"Кнопки только переставляют ползунки, применяется всё пробой. Заводское не всегда значит безопаснее: сборки вроде Ultra ставят свои значения, и заводское может дать меньше вольт, чем сейчас.",uvmore:"больше вольт",uvnow:"сейчас",uvmax:"за одну пробу до {0}",
+uvconfirm:"Пробовать {0}? Приставку нужно будет перезагрузить.",uvrestartq:"Перезагрузить приставку сейчас? Сначала сохраните игру.",uvsent:"Перезагружается…",
+uvsafe:"Как работает безопасная проба",uvsafe1:"Вы выбираете значения и нажимаете «Пробовать». swmon записывает их на карту и запоминает старые.",uvsafe2:"Перезагрузите приставку. Она запустится на новых значениях, а swmon сразу вернёт на карту старые.",uvsafe3:"Всё хорошо после проверки: нажмите «Оставить». Зависло, вылетело или чёрный экран: удержите кнопку питания и включите снова, старые значения уже на месте.",
+uvstuck:"Приставка совсем не запускается",uvstuck1:"Запустите её без kip: в hekate › Launch выберите Safe Mode (пункт без hoc.kip, но с Atmosphère). swmon вернёт старые значения, потом перезагрузитесь как обычно.",uvstuck2:"Если не помогло: на компьютере скопируйте папки atmosphere и config из /config/swmon/uv/restore в корень карты памяти.",uvstuck3:"Проверьте заранее, до первой пробы, что такой пункт в hekate есть.",
+uvorder:"В каком порядке",uvo:["По одной настройке и по одному шагу. Частоту памяти в той же пробе не меняйте.","Сначала ГП: таблица HiOPT, потом High UV, потом сдвиг вниз по 5 мВ (+10, +5, 0, −5).","Затем ЦП: низ 1 и верх 1, дальше по единице. При верхнем уровне 0 частоты выше 1963 МГц закрыты.","Минимальное напряжение ЦП в конце: нижнее 590–620 мВ.","После каждого шага поиграйте. Оставляйте только то, что прошло проверку."],
+uvtests:"Как проверить стабильность",uvte:[["ЦП","StressNX или карта в NFS Hot Pursuit на 1963 МГц","вылет"],["Мин. вольт ЦП","Kirby and the Forgotten Land в доке, часы","вылет"],["ГП","SIFU или Pikmin 3 Deluxe, 30 минут","белые вспышки, битые пиксели"],["ГП","Monster Hunter Rise, час","зависание"],["Всё","Tears of the Kingdom, час","вылет, зависание"]],
+uvsigns:"Что означает сбой",uvsi:[["Не загружается, чёрный экран после логотипа Atmosphère","ЦП: убавить UV ЦП"],["Экран с фатальной ошибкой","UV ЦП на шаг назад"],["Оранжевый экран","ГП: прибавить 5–10 мВ"],["Зависло, но меню питания открывается","ГП: прибавить 5–10 мВ"],["Мелкие артефакты","ГП: прибавить 5–10 мВ"],["Просит подключить контроллер","Убавить UV ЦП, потом память"]],
+p_cpu_uv_low:["Уровень UV ЦП, низкие частоты","Ступени 0–8. Начинайте с 1 и добавляйте по одной."],p_cpu_uv_high:["Уровень UV ЦП, высокие частоты","Ступени 0–13. При 0 частоты выше 1963 МГц не открываются."],p_cpu_vmin_low:["Минимум ЦП, низ","Обычно 590–620 мВ. Ниже 590 не советуют."],p_cpu_vmin_high:["Минимум ЦП, верх","По гайду 720–750 мВ, с быстрой памятью бывает нужно 850–870."],p_gpu_table:["Таблица ГП","0 нет, 1 SLT, 2 HiOPT, 3 HiOPT-15, 4 High UV. Чем больше номер, тем меньше вольт."],p_gpu_offset:["Сдвиг ГП","Милливольты поверх таблицы. Минус снижает. Шаг 5, проверяйте каждый."],p_gpu_vmin:["Минимум ГП","Чем быстрее память, тем больше нужно. Артефакты: поднять."],p_cpu_uv:["Уровень UV ЦП","Начинайте с 1 и добавляйте по одной."],p_cpu_vmin:["Минимум ЦП","Снижайте маленькими шагами и проверяйте."],
+uvlow590:"Ниже, чем советует гайд.",
+e_trial_running:"Проба уже идёт: сначала оставьте или отмените её.",e_need_autostart:"Сначала включите автозапуск swmon.",e_no_kip:"На карте нет подходящего kip от Horizon OC.",e_kip_mismatch:"kip и настройки Horizon OC расходятся: нажмите Save KIP Settings в Horizon OC и перезагрузите приставку.",e_kip_not_loaded:"Приставка запущена без kip.",e_step_too_big:"Слишком большой шаг для одной пробы.",e_no_trial:"Пробы нет.",
+console:"Ваша приставка",connect:"Подключить",change:"Другой адрес",addr:"IP приставки, например 192.168.1.50",
 samenet:"На приставке должна работать программа swmon, и она должна быть в той же сети Wi-Fi, что и этот компьютер.",
 where:"IP-адрес виден на Switch: Настройки приставки › Интернет. Если поле пустое, попробую switchmon.local.",
 https:"Страница открыта по HTTPS. Chrome и Edge спросят доступ к локальной сети: разрешите его. Safari и Firefox могут заблокировать соединение, тогда скачайте страницу и откройте файл с диска.",
@@ -178,7 +275,7 @@ aboutconsole:"Приставка",pads:"Геймпады",nopads:"Геймпад
 snapshot:"Сделать копию настроек",snaphelp:"Копирует настройки Horizon OC и hekate в папку на карте памяти приставки.",forget:"Забыть приставку",forgetq:"Убрать сопряжение этой страницы с приставкой?",
 confirm:"Сменить частоты на: {0}?",done:"Готово.",saved:"Сохранено в ",
 cpu:"ЦП",gpu:"ГП",ram:"ОЗУ",temp:"Температура SoC",fan:"Вентилятор",draw:"Расход консоли",charging:"Ток батареи",board:"плата",body:"корпус",load:"загрузка",tocharge:"в батарею",fromcharge:"из батареи",na:"нет",
-e_over_limit:"Выше безопасного предела для этого режима.",e_not_in_freq_list:"Приставка не разрешает такую частоту в нынешнем режиме.",e_hoc_unavailable:"Horizon OC не отвечает.",e_cht_unavailable:"Читы Atmosphère недоступны.",e_not_found:"Не найдено. Возможно, игра уже другая.",e_network:"Приставка не отвечает."}};
+e_over_limit:"Выше безопасного предела.",e_not_in_freq_list:"Приставка не разрешает такую частоту в нынешнем режиме.",e_hoc_unavailable:"Horizon OC не отвечает.",e_cht_unavailable:"Читы Atmosphère недоступны.",e_not_found:"Не найдено. Возможно, игра уже другая.",e_network:"Приставка не отвечает."}};
 // Names for common title ids. Anything else can be named by hand; the name stays in this browser.
 const NAMES={"0100000000010000":"Super Mario Odyssey","010000400F582000":"TT Isle of Man - Ride on the Edge 2","0100024008310000":"Street Fighter 30th Anniversary","010002B00C534000":"American Fugitive","010007B010FCC000":"Sniper Elite 4","010007D00D43A000":"Serious Sam Collection","010008501186E000":"Life is Strange: Before the Storm Remastered","01000AA013A5E000":"Breathedge","01000F5013820000":"MotoGP 21","010010B00DDA2000":"Raji: An Ancient Epic","010012101468C000":"Metroid Prime Remastered","010013C00E930000":"Hollow Knight Silksong","010013F017A3E000":"Ravenous Devils","010014C011146000":"Subnautica Below Zero","010015100B514000":"Super Mario Bros. Wonder","0100152000022000":"Mario Kart 8 Deluxe","0100183010F12000":"JUMP FORCE","010019401051C000":"Mario Strikers: Battle League","01001A0011798000":"WRC 9 FIA World Rally Championship","01001B300B9BE000":"Diablo III Eternal Collection","01001C101ED10000":"Let's Sing 2025","01001C70249B8000":"The Invincible","01001C8016B4E000":"EA SPORTS FIFA 23 Legacy Edition","01001FA00FBBC000":"MotoGP 20","0100218011E7E000":"MX vs ATV All Out","010021C000B6A000":"The Binding of Isaac","010024400C516000":"RAD","010025A015C62000":"Little Orpheus","010026F013B3A000":"King's Bounty II","010027700FD2E000":"Decay of Logos","010028600EBDA000":"Super Mario 3D World + Bowser's Fury","010028D00BA1A000":"The Sinking City","010029B0118E8000":"NFS Hot Pursuit Remastered","01002A000C478000":"Observer","01002AD013C52000":"Relicta","01002B30028F6000":"Celeste","01002E7016C46000":"Cult of the Lamb","01002ED00B01C000":"Moto Racer 4","01002EF01A316000":"Brotato","010034C013624000":"Fast & Furious: Spy Racers Rise of SH1FT3R","010038900DFE0000":"What Remains of Edith Finch","01003BD00CAAE000":"Wolfenstein: Youngblood","01003CD00E8BC000":"Offroad Racing","01003CD01299E000":"RiMS Racing","01003D100E9C6000":"The Witcher 3","0100416004C00000":"DOOM","0100429011144000":"Subnautica","010044000F7F2000":"Windbound","0100453019AA8000":"Xenoblade Chronicles X","010046000EE40000":"Call of Cthulhu","010047700D540000":"Clubhouse Games 51","010048701995E000":"Luigi's Mansion 2 HD","010048F0195E8000":"Quake II","01004A4009106000":"Decay of Logos","01004A4010FEA000":"Bayonetta 3","01004D300C5AE000":"Kirby and the Forgotten Land","010051B0131F0000":"Monster Jam Steel Titans 2","010051F0207B2000":"Tomodachi Life","0100534009FF2000":"Yonder: The Cloud Catcher Chronicles","0100535012974000":"Hades","010055D009F78000":"Fire Emblem Three Houses","010057D006492000":"OCTOPATH TRAVELER","01005CA01580E000":"Persona 5 Royal","01005FF002E2A000":"Rayman Legends","01006000040C2000":"Yoshi's Crafted World","0100606026F12000":"Final Fantasy Resonance","010061E00E8BE000":"Garfield Kart - Furious Racing","010061F010C3A000":"Hunting Simulator 2","0100623017A58000":"Alan Wake Remastered","0100626011656000":"The Outer Worlds","010062800D39C000":"SpongeBob SquarePants: Battle for Bikini Bottom - Rehydrated","0100633007D48000":"Hollow Knight","0100646009FBE000":"Dead Cells","01006560184E6000":"Mortal Kombat 1","0100670014482000":"Assassins Creed The Ezio Collection","010067300059A000":"Mario + Rabbids Kingdom Battle","01006A30124CA000":"Chocobo GP","01006B601380E000":"Kirby's Return to Dream Land Deluxe","01006BD001E06000":"Minecraft Nintendo Switch Edition","01006C100EC08000":"Minecraft Dungeons","01006C10131F6000":"Pumpkin Jack","01006C300E9F0000":"Dragon Quest XI S","01006CC01182C000":"Blair Witch","01006CF00CFA4000":"Operencia: The Stolen Sun","01006DC010326000":"BRAVELY DEFAULT II","01006F8002326000":"Animal Crossing New Horizons","01006FE013472000":"Mario Party Superstars","010072900AFF0000":"Gear.Club Unlimited 2","010072B00BDDE000":"Narcos: Rise of the Cartels","01007300020FA000":"Astral Chain","010073401175E000":"Crash Bandicoot 4: It's About Time","010073B010F6E000":"Blue Fire","010074200E910000":"Super Street: Racer","010074F013262000":"Xenoblade Chronicles 3","010075400DDB8000":"Torchlight III","010077B00E046000":"Spyro Reignited Trilogy","010078C01769A000":"Kao the Kangaroo","01007BB017812000":"Portal","01007C600EB42000":"No More Heroes 3","01007E90116CE000":"Giraffe and Annika","01007EF00011E000":"The Legend of Zelda: Breath of the Wild","010081700EDF4000":"WWE 2K Battlegrounds","010081D01720C000":"Barn Finders","0100855015500000":"Sam & Max Beyond Time and Space","010086B00BB50000":"Farm Together","010087800DCEA000":"WRC 8 FIA World Rally Championship","010088F01599C000":"Deadcraft","01008970149B0000":"Rabbids: Party of Legends","01008C0016544000":"Sea of Stars","01008CD0172D6000":"Dredge","01008D4015904000":"Ultra Age","01008D80148C8000":"King of Seas","01008DD013200000":"Ori and the Will of the Wisps","01009040091E0000":"Wolfenstein II","010092A0172E4000":"It Takes Two","010093801237C000":"Metroid Dread","010093D00CB22000":"Maneater","010094600DC86000":"Tower Of Time","010095C00F354000":"Monster Jam Steel Titans","0100965017338000":"Super Mario Party Jamboree","010097100EDD6000":"Little Nightmares II","01009790186FE000":"Smurfs Kart","010099900CAB2000":"TT Isle of Man - Ride on the Edge","01009CD00E3AA000":"Ben 10: Power Trip","01009E701356A000":"Destroy All Humans!","01009EE0111CC000":"Ancestors Legacy","0100A0C00E0DE000":"Lonely Mountains: Downhill","0100A130109B2000":"Summer in Mara","0100A2500EB92000":"Urban Trial Tricky","0100A3501946E000":"Octopath Traveler 2","0100A5C00D162000":"Cuphead","0100A88012504000":"art of rally","0100A8A013AB2000":"Hazel Sky","0100AA60136D2000":"HOT WHEELS UNLEASHED","0100ABD01785C000":"Portal 2","0100ABF015DCE000":"Circus Electrique","0100AC101BFA2000":"Fitness Boxing 3","0100AF00185F2000":"RWBY: Arrowfell","0100B04011742000":"Monster Hunter Rise","0100B1A00D8CE000":"DOOM Eternal","0100B4D00C76E000":"JUMANJI: The Video Game","0100B6400CA56000":"DAEMON X MACHINA","0100B76011DAA000":"Taxi Chaos","0100B7C00933A000":"Pikmin 4","0100B8E016F76000":"NieR Automata","0100BEE017FC0000":"Just Dance 2025","0100BF500207C000":"Bloodstained: Ritual of the Night","0100BF800DFAC000":"Dungeon Defenders: Awakened","0100C0C0040E4000":"Adam's Venture: Origins","0100C1700CD94000":"Zumba Burn It Up!","0100C17010BF2000":"King of Seas","0100C1F00A9B8000":"All-Star Fruit Racing","0100C56010FD8000":"Plants vs. Zombies: Battle for Neighborville","0100CAF00B744000":"Valkyria Chronicles","0100CB50107BA000":"Truck Driver","0100CC00102B4000":"Tony Hawk's Pro Skater 1 + 2","0100CC80140F8000":"TRIANGLE STRATEGY","0100CD301354E000":"Sam & Max Save the World","0100CD801CE5E000":"Balatro","0100D0B00FB74000":"XCOM 2 Collection","0100D140112BC000":"Ghost of a Tale","0100D210177C6000":"Oddworld: Soulstorm","0100D2D009028000":"INSIDE","0100D2F00D5C0000":"Nintendo Switch Sports","0100D4900E82C000":"Metro 2033 Redux","0100D71004694000":"Minecraft (Bedrock)","0100D7800E9E0000":"Trials of Mana","0100D9F01D474000":"Rhythm Heaven Groove","0100DA20021D0000":"Redout: Lightspeed Edition","0100DAF016D48000":"Firegirl: Hack 'n Splash Rescue DX","0100DB100BBCE000":"Afterparty","0100DC301186A000":"Life is Strange Remastered","0100DC800A602000":"GRID Autosport","0100DCA0064A6000":"Luigi's Mansion 3","0100DE501433A000":"Tetris Effect Connected","0100DFC00E472000":"Earthfall: Alien Horde","0100E3400F242000":"Lost Ember","0100E65002BB8000":"Stardew Valley","0100E66010ADE000":"Crysis Remastered","0100E6B00DEA4000":"Mutant Year Zero: Road to Eden","0100E95004038000":"Xenoblade Chronicles 2","0100E95010058000":"EQQO","0100EA100F516000":"The Turing Test","0100EBE00D5B0000":"Meow Motors","0100EC9010258000":"Streets of Rage 4","0100F0400E850000":"Metro Last Light Redux","0100F0C011A0C000":"Captain Sabertooth and the Magic Diamond","0100F2200C984000":"Mortal Kombat 11","0100F2300D4BA000":"Darksiders Genesis","0100F28011892000":"Overcooked! All You Can Eat","0100F2C0115B6000":"The Legend of Zelda: Tears of the Kingdom","0100F3F015016000":"The Magnificent Trufflepigs","0100F7E00C70E000":"Hogwarts Legacy","0100F8F014190000":"Darksiders III","0100FB90103DE000":"Journey to the Savage Planet","0100FBE0113CC000":"Tropico 6","0100FC10159EC000":"Space Marshals 3"};
 const $=id=>document.getElementById(id);
@@ -236,6 +333,9 @@ function renderPads(){
  const names={pro:"Pro Controller",joycons:"Joy-Con",joy_left:"Joy-Con L",joy_right:"Joy-Con R",handheld:"Joy-Con"};
  const list=p.map(x=>chip(x.player?x.player+".":"",[names[x.type]||x.type,x.player?({bluetooth:"Bluetooth",usb:"USB"}[x.conn]||""):t.handheldpad,x.battery==null?"":"~"+x.battery*25+"%"+(x.charging?" ⚡":"")].filter(Boolean).join(" · ")));
  $("pads").replaceChildren(el("span","muted",t.pads+":"),...(list.length?list:[el("span",null,t.nopads)]))}
+function renderUnlock(){const has=!!state&&typeof state.unlock==="boolean";
+ $("unlockrow").hidden=$("unlockhelp").hidden=!has;$("unlockold").hidden=!state||has;
+ if(has){$("unlock").checked=state.unlock;$("unlock").disabled=!token||!live}}
 function renderHw(){if(!hw){$("hw").textContent="";return}const s=hw.speedo||{},d=hw.dram||{};
  $("hw").textContent="Speedo CPU "+num(s.cpu)+" · GPU "+num(s.gpu)+" · SoC "+num(s.soc)+" · RAM "+num(d.gb)+" GB (id "+num(d.id)+")"}
 function renderWho(){if(info)$("who").textContent=[info.name,"FW "+info.fw,"AMS "+info.ams,"swmon "+info.swmon,base.replace(/:8765$/,"")].join(" · ")}
@@ -284,15 +384,72 @@ function renderCheats(force){
 async function loadCheats(force){const my=session;let r;try{r=await api("/api/v1/cheats")}catch(e){if(my!==session)return;r={error:explain(e),cheats:[]}}
  if(my!==session)return;cheats=r;renderCheats(force)}
 
+// ---- undervolt
+let page="main",uv=null,uvTimer=null,uvKey="",uvSeen;const uvEdit={};
+const uvName=k=>(t["p_"+k]||[k])[0];
+const uvList=ch=>ch.map(c=>uvName(c.key)+" "+c.from+" → "+c.to).join(", ");
+const uvDirty=()=>uv&&uv.params?uv.params.filter(p=>p.key in uvEdit&&uvEdit[p.key]!==p.value):[];
+function showPage(p){page=p;$("live").hidden=!info||p!=="main";$("uvpage").hidden=!info||p!=="uv";
+ $("tabmain").toggleAttribute("aria-current",p==="main");$("tabuv").toggleAttribute("aria-current",p==="uv");$("tabs").hidden=!info;
+ clearInterval(uvTimer);if(info&&p==="uv"){loadUv();uvTimer=setInterval(loadUv,3000)}else cards.forEach(draw)}
+async function loadUv(){const my=session;let r;try{r=await api("/api/v1/uv")}catch(e){if(my!==session)return;r=e.status===404?{old:true}:null;if(!r)return}
+ if(my!==session)return;uv=r;renderUv()}
+function uvRow(p){
+ const box=el("div","uvrow"),head=el("div","uvhead"),name=el("b",null,uvName(p.key)),val=el("span","uvval"),range=el("input"),ends=el("div","uvends muted small"),warn=el("p","warn small");
+ // one trial may go only so far toward less voltage
+ const lo=p.risk<0?Math.max(p.min,p.value-p.max_step):p.min,hi=p.risk>0?Math.min(p.max,p.value+p.max_step):p.max;
+ range.type="range";range.min=p.min;range.max=p.max;range.step=p.step;range.value=p.key in uvEdit?uvEdit[p.key]:p.value;range.setAttribute("aria-label",uvName(p.key));
+ range.disabled=!token||!live||!uv.supported||!!(uv.trial&&uv.trial.state==="running");
+ const show=()=>{const v=Number(range.value);val.textContent=v===p.value?String(v):p.value+" → "+v;val.classList.toggle("changed",v!==p.value);
+  warn.textContent=p.key==="cpu_vmin_low"&&v<590?t.uvlow590:"";$("uvtry").disabled=range.disabled||!uvDirty().length;$("uvreset").disabled=!uvDirty().length};
+ range.oninput=()=>{const v=Math.min(hi,Math.max(lo,Number(range.value)));range.value=v;if(v===p.value)delete uvEdit[p.key];else uvEdit[p.key]=v;show()};
+ ends.append(el("span",null,p.risk<0?"◀ "+t.uvless:"◀ "+t.uvmore),el("span",null,fill(t.uvmax,p.risk>0?hi:lo)),el("span",null,(p.risk>0?t.uvless:t.uvmore)+" ▶"));
+ head.append(name,val);const known=[p.def!=null?fill(t.uvdefv,p.def):"",p.orig!=null?fill(t.uvorigv,p.orig):""].filter(Boolean).join(" · ");
+ box.append(head,range,ends,el("p","muted small",known),el("p","small",(t["p_"+p.key]||["",""])[1]),warn);show();return box}
+function renderUv(){
+ const old=uv&&uv.old,trial=uv&&uv.trial,state_=trial&&trial.state;
+ if(uv&&uv.params)for(const p of uv.params)if(uvEdit[p.key]===p.value)delete uvEdit[p.key];
+ const note=!uv?"…":old?t.uvold:state_==="armed"?fill(t.uvarmed,uvList(trial.changes)):state_==="running"?fill(t.uvrunning,uvList(trial.changes)):uv.supported?"":t["uvno_"+uv.reason]||uv.reason;
+ $("uvnote").hidden=!note;$("uvnote").textContent=note;
+ $("uvkeep").hidden=!token||state_!=="running";$("uvcancel").hidden=!token||!state_;$("uvrestart").hidden=!token||!state_;
+ $("uvautostart").hidden=!token||!uv||uv.reason!=="need_autostart";
+ const last=uv&&uv.last;$("uvlast").hidden=!last||!!trial;
+ if(last)$("uvlast").textContent=t.uvlastl.replace("{0}",uvList(last.changes)).replace("{1}",t["uvr_"+last.state]||last.state);
+ for(const [id,f,label] of [["uvdef","def",t.uvdefb],["uvorig","orig",t.uvorigb]]){const b=$(id);b.textContent=label;b.hidden=!uv||!uv.params||!uv.params.some(p=>p[f]!=null);
+  b.disabled=!token||!live||!uv||!uv.supported||!!(uv.trial&&uv.trial.state==="running");
+  b.onclick=()=>{for(const p of uv.params)if(p[f]!=null){if(p[f]===p.value)delete uvEdit[p.key];else uvEdit[p.key]=p[f]}uvKey="";renderUv()}}
+ $("uvloadhint").textContent=uv&&uv.params&&uv.params.length?($("uvdef").hidden?t.uvnodef:t.uvlesswarn):"";
+ $("uvpairhint").hidden=!!token;$("uvcard").hidden=!uv||old||!uv.params||!uv.params.length;
+ // the rows are rebuilt only when something changed, so that a slider is not torn from under a finger
+ const key=JSON.stringify([lang,!!token,live,uv]);if(key!==uvKey&&uv&&uv.params){uvKey=key;$("uvrows").replaceChildren(...uv.params.map(uvRow))}
+ if(!uv||!uv.params)$("uvrows").replaceChildren()}
+function renderUvTexts(){uvKey="";
+ $("uvordlist").replaceChildren(...t.uvo.map(s=>el("li","small",s)));
+ const table=(id,rows)=>$(id).replaceChildren(...rows.map(r=>{const tr=el("tr");tr.append(...r.map(c=>el("td",null,c)));return tr}));
+ table("uvtesttbl",t.uvte);table("uvsigntbl",t.uvsi);if(uv)renderUv()}
+function uvBanner(){const s=state&&state.uv_trial;$("uvbanner").hidden=!s;if(s)$("uvbannertext").textContent=s==="running"?t.uvrunning.replace(": {0}",""):t.uvarmed.replace(": {0}","");
+ if(s!==uvSeen){uvSeen=s;if(page==="uv")loadUv()}}
+async function uvAct(path,body){const r=await change(path,{method:"POST",body,timeout:15000});uvKey="";await loadUv();return r}
+$("tabmain").onclick=()=>showPage("main");
+$("tabuv").onclick=$("uvopen").onclick=()=>showPage("uv");
+$("uvtry").onclick=async()=>{const d=uvDirty(),big=d.filter(p=>(uvEdit[p.key]-p.value)*p.risk>p.max_step).map(p=>({key:p.key,from:p.value,to:uvEdit[p.key]}));
+ if(!d.length||!confirm((big.length?fill(t.uvbig,uvList(big))+" ":"")+fill(t.uvconfirm,uvList(d.map(p=>({key:p.key,from:p.value,to:uvEdit[p.key]}))))))return;
+ if(await uvAct("/api/v1/uv/try",Object.fromEntries(d.map(p=>[p.key,uvEdit[p.key]]))))for(const k in uvEdit)delete uvEdit[k]};
+$("uvreset").onclick=()=>{for(const k in uvEdit)delete uvEdit[k];uvKey="";renderUv()};
+$("uvkeep").onclick=()=>uvAct("/api/v1/uv/keep");
+$("uvcancel").onclick=()=>uvAct("/api/v1/uv/cancel");
+$("uvrestart").onclick=async()=>{if(confirm(t.uvrestartq))await change("/api/v1/power",{method:"POST",body:{reboot:true}},()=>t.uvsent)};
+$("uvautostart").onclick=()=>uvAct("/api/v1/autostart",{enabled:true});
+
 function renderPair(){
  $("paircard").hidden=!!token;$("pairedtools").hidden=!token;$("pair").disabled=!!pairing;$("paircancel").hidden=!pairing;
  $("countdown").textContent=pairing&&pairing.left!=null?fill(t.waiting,pairing.left):""}
-function renderStatus(){const s=$("status");s.replaceChildren();if(!info)return;s.append(el("span",live?"dot":"dot off"),live?t.online1:t.lost);$("live").classList.toggle("stale",!live)}
-function renderAll(){renderWho();renderStatus();renderMetrics();renderGame();renderPads();renderHw();renderClocks();renderCheats(true);renderPair();cards.forEach(draw)}
+function renderStatus(){const s=$("status");s.replaceChildren();if(!info){$("tabs").hidden=true;return}s.append(el("span",live?"dot":"dot off"),live?t.online1:t.lost);$("live").classList.toggle("stale",!live)}
+function renderAll(){renderWho();renderStatus();renderMetrics();renderGame();renderPads();renderUnlock();renderHw();renderClocks();renderCheats(true);renderPair();cards.forEach(draw);uvBanner()}
 
 function setLang(l){lang=l;t=T[l];store.set("nxc.lang",l);document.documentElement.lang=l;$("lang").textContent=l=="ru"?"EN":"RU";
  document.querySelectorAll("[data-t]").forEach(e=>e.textContent=t[e.dataset.t]);$("addr").placeholder=t.addr;$("search").placeholder=t.search;
- $("msg").textContent=msgKey?t[msgKey]:"";$("toast").hidden=true;renderAll()}
+ $("msg").textContent=msgKey?t[msgKey]:"";$("toast").hidden=true;renderUvTexts();renderAll()}
 
 // Only a bare host with an optional port is accepted, so the token cannot be sent to a path or a lookalike URL.
 function parseAddr(v){const m=v.trim().replace(/^https?:\/\//,"").replace(/\/+$/,"").match(/^([a-z0-9.-]+)(?::(\d{1,5}))?$/i);return m?m[1].toLowerCase()+":"+(m[2]||8765):null}
@@ -315,7 +472,7 @@ async function connect(host){
  info=i;$("go").disabled=false;say(null);
  store.set("nxc.addr",host);$("addr").value=host.replace(/:8765$/,"");
  if(token&&!info.paired){token=null;store.set("nxc.token."+host,null)}
- $("live").hidden=$("connected").hidden=false;$("setup").hidden=true;renderAll();openLive(my);
+ $("connected").hidden=false;$("setup").hidden=true;showPage(page);renderAll();openLive(my);
  api("/api/v1/hw").then(h=>{if(my===session){hw=h;renderHw()}}).catch(()=>{});
  loadFreqs(my);loadCheats();cheatTimer=setInterval(loadCheats,10000);
  return true}
@@ -324,7 +481,8 @@ function loadFreqs(my){api("/api/v1/freqs").then(f=>{if(my===session){freqs=f;re
 function disconnect(){clearTimeout(retry);clearInterval(cheatTimer);if(ws){ws.onclose=null;ws.close();ws=null}
  info=hw=state=freqs=cheats=pairing=null;live=govTouched=false;lastTid=undefined;cheatKey="";cards.forEach(c=>c.data=[]);
  $("search").value="";$("onlyon").checked=false;$("nameform").hidden=true;
- $("live").hidden=$("connected").hidden=true;$("setup").hidden=false;$("go").disabled=false;renderStatus();document.title="NXCockpit"}
+ clearInterval(uvTimer);uv=null;uvKey="";uvSeen=undefined;for(const k in uvEdit)delete uvEdit[k];
+ $("live").hidden=$("connected").hidden=$("uvpage").hidden=$("tabs").hidden=true;$("setup").hidden=false;$("go").disabled=false;renderStatus();document.title="NXCockpit"}
 
 function openLive(my){
  try{ws=new WebSocket("ws://"+base+"/api/v1/live?hz=1")}catch{say("notfound");return}
@@ -334,13 +492,13 @@ function openLive(my){
 function update(s){
  const back=!live,mode=state&&state.mode;state=s;live=true;
  for(const c of cards){const v=c.m.val(s);if(v!=null){c.data.push(v);if(c.data.length>600)c.data.shift()}}
- renderStatus();renderMetrics();cards.forEach(draw);renderGame();renderPads();
+ renderStatus();renderMetrics();cards.forEach(draw);renderGame();renderPads();renderUnlock();
  // the clock list depends on the mode (dock or handheld)
  if((back||mode!==s.mode))loadFreqs(session);
- renderClocks();
+ renderClocks();uvBanner();
  const tid=tidNow();if(tid!==lastTid){lastTid=tid;cheats=null;$("search").value="";$("nameform").hidden=true;$("cheats").scrollTop=0;renderCheats();loadCheats()}else renderCheats()}
 
-function unpair(){token=null;store.set("nxc.token."+base,null);renderPair();renderClocks();renderCheats()}
+function unpair(){token=null;store.set("nxc.token."+base,null);renderPair();renderClocks();renderCheats();renderUv()}
 async function change(path,opt,ok){try{const r=await api(path,opt);toast(ok?ok(r):t.done);return r}
  catch(e){if(e.status===401){unpair();toast(t.unpaired)}else toast(explain(e))}}
 
@@ -354,7 +512,7 @@ $("pair").onclick=async()=>{const my=session,me=pairing={left:null};renderPair()
    await new Promise(r=>setTimeout(r,1000));if(my!==session||pairing!==me)break;
    let s;try{s=await api("/api/v1/pair/status?id="+encodeURIComponent(p.pair_id))}catch(e){if(Date.now()<end)continue;throw e}
    if(my!==session||pairing!==me)break;
-   if(s.state==="approved"){token=s.token;store.set("nxc.token."+base,token);toast(t.paired);renderClocks();renderCheats();break}
+   if(s.state==="approved"){token=s.token;store.set("nxc.token."+base,token);toast(t.paired);renderClocks();renderCheats();renderUv();break}
    if(s.state==="expired"||Date.now()>end){toast(t.expired);break}}
  }catch(e){toast(explain(e))}finally{if(pairing===me){pairing=null;renderPair()}}};
 $("paircancel").onclick=()=>{pairing=null;renderPair()};
@@ -365,6 +523,7 @@ $("reset").onclick=async()=>{clockRows.forEach(r=>{r.sel.value="0";r.sel.blur()}
  if(!await change("/api/v1/clock/override",{method:"POST",body:{cpu_mhz:0,gpu_mhz:0,ram_mhz:0}}))return;
  if(state&&state.governor!==undefined){await change("/api/v1/governor",{method:"POST",body:{reset:true}});govTouched=false}renderClocks()};
 $("govoff").onclick=async()=>{if(await change("/api/v1/governor",{method:"POST",body:{cpu:false,gpu:false}})){govTouched=true;renderClocks()}};
+$("unlock").onchange=async()=>{const i=$("unlock");i.disabled=true;if(!await change("/api/v1/unlock",{method:"POST",body:{enabled:i.checked}}))i.checked=!i.checked;i.disabled=false};
 $("snapshot").onclick=()=>change("/api/v1/snapshot",{method:"POST"},r=>t.saved+r.path);
 $("forget").onclick=async()=>{if(!confirm(t.forgetq))return;if(await change("/api/v1/pair",{method:"DELETE"}))unpair()};
 $("rename").onclick=()=>{$("nameform").hidden=false;$("name").value=gameName(tidNow())||"";$("name").dataset.tid=tidNow();$("name").focus()};

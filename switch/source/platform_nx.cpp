@@ -324,6 +324,60 @@ bool platAutostart(bool on) {
     return hasBootFlag() == on;
 }
 
+// ---- virtual controller for the lock screen
+alignas(0x1000) static u8 g_hdlsMem[0x1000];
+static HiddbgHdlsSessionId g_hdls;
+static HiddbgHdlsHandle g_hdlsPad;
+static HiddbgHdlsState g_hdlsState;
+static bool g_hdlsOn = false;
+
+bool platAppRunning() {
+    if (R_FAILED(pmdmntInitialize())) return false;
+    u64 pid = 0;
+    bool running = R_SUCCEEDED(pmdmntGetApplicationProcessId(&pid)) && pid;
+    pmdmntExit();
+    return running;
+}
+
+bool platPadOpen() {
+    Result rc = hiddbgInitialize();
+    if (R_FAILED(rc)) { platLog("unlock: hiddbg failed 0x%x", rc); return false; }
+    rc = hiddbgAttachHdlsWorkBuffer(&g_hdls, g_hdlsMem, sizeof g_hdlsMem);
+    if (R_SUCCEEDED(rc)) {
+        HiddbgHdlsDeviceInfo info = {};
+        info.deviceType = HidDeviceType_FullKey3;
+        info.npadInterfaceType = HidNpadInterfaceType_Bluetooth;
+        info.singleColorBody = RGBA8_MAXALPHA(50, 50, 50);
+        info.singleColorButtons = RGBA8_MAXALPHA(255, 255, 255);
+        info.colorLeftGrip = info.colorRightGrip = RGBA8_MAXALPHA(50, 50, 50);
+        rc = hiddbgAttachHdlsVirtualDevice(&g_hdlsPad, &info);
+        if (R_FAILED(rc)) hiddbgReleaseHdlsWorkBuffer(g_hdls);
+    }
+    if (R_FAILED(rc)) { platLog("unlock: virtual controller failed 0x%x", rc); hiddbgExit(); return false; }
+    g_hdlsState = {};
+    g_hdlsState.battery_level = 4;
+    g_hdlsOn = true;
+    hiddbgSetHdlsState(g_hdlsPad, &g_hdlsState);
+    return true;
+}
+
+bool platPadHome(bool down) {
+    if (!g_hdlsOn) return false;
+    g_hdlsState.buttons = down ? HiddbgNpadButton_Home : 0;
+    Result rc = hiddbgSetHdlsState(g_hdlsPad, &g_hdlsState);
+    if (R_FAILED(rc)) platLog("unlock: press failed 0x%x", rc);
+    return R_SUCCEEDED(rc);
+}
+
+void platPadClose() {
+    if (!g_hdlsOn) return;
+    platPadHome(false);
+    hiddbgDetachHdlsVirtualDevice(g_hdlsPad);
+    hiddbgReleaseHdlsWorkBuffer(g_hdls);
+    hiddbgExit();
+    g_hdlsOn = false;
+}
+
 // ---- restart and power off
 // spsm runs the whole shutdown (every service is told first, the SD card is flushed). Our own part of it
 // arrives through psc, so the session is closed at once and nothing is held while the console goes down.
@@ -621,14 +675,41 @@ bool platRandom(void* buf, size_t len) {
 
 const char* platSdRoot() { return ""; }
 
+uint64_t platUptimeMs() { return armTicksToNs(armGetSystemTick()) / 1000000ULL; }
+void platSdCommit() { fsdevCommitDevice("sdmc"); }
+
+bool platSdReady() {
+    static u64 since = 0, upAt = 0;
+    u64 now = platUptimeMs();
+    if (!since) since = now;
+    if (!upAt && hocConnect()) upAt = now;
+    return (upAt && now - upAt > 1500) || now - since > 15000;
+}
+
+uint32_t platMaxRamKhz() {
+    if (R_FAILED(clkrstInitialize())) return 0;
+    u32 max = 0, rates[64];
+    s32 n = 0;
+    PcvClockRatesListType type;
+    PcvModuleId id;
+    ClkrstSession s;
+    if (R_SUCCEEDED(pcvGetModuleId(&id, PcvModule_EMC)) && R_SUCCEEDED(clkrstOpenSession(&s, id, 3))) {
+        if (R_SUCCEEDED(clkrstGetPossibleClockRates(&s, rates, 64, &type, &n)) && type == PcvClockRatesListType_Discrete)
+            for (s32 i = 0; i < n && i < 64; i++) if (rates[i] > max) max = rates[i];
+        clkrstCloseSession(&s);
+    }
+    clkrstExit();
+    return max / 1000;
+}
+
 void platLog(const char* fmt, ...) {
-    // Appends to /config/swmon/log.txt, trimmed at 64 KB.
+    // Appends to /config/swmon/log.txt, one older file is kept past 64 KB.
     static bool trimmed = false;
     const char* path = "/config/swmon/log.txt";
     if (!trimmed) {
         trimmed = true;
         FILE* t = fopen(path, "rb");
-        if (t) { fseek(t, 0, SEEK_END); long sz = ftell(t); fclose(t); if (sz > 65536) remove(path); }
+        if (t) { fseek(t, 0, SEEK_END); long sz = ftell(t); fclose(t); if (sz > 65536) { const char* old = "/config/swmon/log.old.txt"; remove(old); rename(path, old); } }
     }
     FILE* f = fopen(path, "ab");
     if (!f) return;

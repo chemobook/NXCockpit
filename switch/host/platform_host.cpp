@@ -69,9 +69,13 @@ void platPowerAck() { g_power = 0; }
 #include <cstdlib>
 void platShutdown() { exit(0); }
 void platSleepMs(int ms) { usleep(ms * 1000); }
-static bool g_usb30 = false, g_autostart = false;
+static bool g_usb30 = false, g_autostart = getenv("SWMON_AUTOSTART") != nullptr;
 bool platAutostart(bool on) { g_autostart = on; return true; }
 bool platUsb30(bool on) { g_usb30 = on; return true; }
+bool platAppRunning() { return false; }
+bool platPadOpen() { platLog("host: virtual controller on"); return true; }
+bool platPadHome(bool down) { if (down) platLog("host: HOME"); return true; }
+void platPadClose() { platLog("host: virtual controller off"); }
 bool platPower(bool reboot) { platLog("host: would %s the console", reboot ? "restart" : "turn off"); return true; }
 bool platState(State& s) {
     s = State();
@@ -154,12 +158,19 @@ bool platRandom(void* buf, size_t len) {
     return true;
 }
 const char* platSdRoot() { return "./sdroot"; }
+
+// Restarting this program stands for restarting the console (the pairing token survives in sdroot).
+uint64_t platUptimeMs() { static const uint64_t base = platMonoMs(); return platMonoMs() - base; }
+uint32_t platMaxRamKhz() { return getenv("SWMON_NO_KIP") ? 1600000 : 2500000; }
+bool platSdReady() { return true; }
+void platSdCommit() {}
 void platLog(const char* fmt, ...) {
     va_list ap; va_start(ap, fmt); vfprintf(stderr, fmt, ap); va_end(ap); fputc('\n', stderr);
 }
 
 static volatile bool g_run = true;
 int main() {
+    platUptimeMs();
     signal(SIGINT, [](int) { g_run = false; });
     signal(SIGPIPE, SIG_IGN);
     mkdir("./sdroot", 0777);

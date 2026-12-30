@@ -22,8 +22,22 @@ struct Live {
     std::vector<PadInfo> pads;
     bool extras = false;                   // swmon 0.4.0 or newer
     std::string charger, net;              // "" = unknown
-    int wifiBars = -1, renderHeight = -1, refreshHz = -1, usb30 = -1, usb30Saved = -1, autostart = -1;
+    int wifiBars = -1, renderHeight = -1, refreshHz = -1, usb30 = -1, usb30Saved = -1, autostart = -1, unlock = -1;
+    std::string uvTrial;    // "", "armed", "running"
     int gov[2] = {-1, -1};  // CPU, GPU governor: 1 on, 0 off, -1 swmon does not say
+};
+
+// Undervolt (swmon 0.6.0): values as they are on the SD card, and the one-boot trial.
+struct UvParam { std::string key; int value = 0, lo = 0, hi = 0, step = 1, maxStep = 1, risk = 1;
+    // Horizon OC's own value and the one from before NXCockpit, when swmon knows them
+    bool hasDef = false, hasOrig = false; int def = 0, orig = 0; };
+struct UvChange { std::string key; int from = 0, to = 0; };
+struct Uv {
+    bool known = false, old = false;  // old: this swmon has no undervolt
+    std::string reason;               // "" = can be changed, else why not
+    std::vector<UvParam> params;
+    std::string trial;                // "", "armed", "running"
+    std::vector<UvChange> changes;
 };
 
 struct Cheat { int id; std::string name; bool on, master; };
@@ -42,6 +56,7 @@ struct Shared {
     int profile[4][3] = {};  // [handheld, charging_usb, charging_official, docked][cpu,gpu,ram]
     int global[4][3] = {};   // the global profile, what a game without its own clock runs on
     bool profileOk = false;
+    Uv uv;
     std::vector<Cheat> cheats;
     bool cheatsOk = false, hasCheatBuild = true;
     std::string notice;  // one-shot message for the screen: "ok:..." or an error code
@@ -62,10 +77,15 @@ void linkOverrideClear(const char* notice = "ok:reset");
 void linkGovernor(int unit, bool on);           // 0 CPU, 1 GPU, temporary
 void linkGovernorReset();                     // both back to what the profiles say
 void linkGovernorKeep(int unit, bool on);      // the same as linkGovernor, without a notice
+void linkUnlock(bool on);                    // swmon passes the lock screen after every start
 void linkAutostart(bool on);                 // swmon starts with the console, from the next boot
 void linkUsb30(bool on);                     // saved on the SD card, applies after reboot
 void linkPower(bool reboot);                // false = turn the console off
 void linkSaveProfile(int module, int mhz, const std::string& tid, const std::string& mode);  // tid "" = global
 void linkSnapshot();
 void linkWatchCheats(bool on);
+void linkWatchUv(bool on);                     // read the undervolt settings while its page is open
+void linkUvTry(const std::vector<UvChange>& changes);
+void linkUvKeep();
+void linkUvCancel();
 void linkSetCheat(int id, bool on);
