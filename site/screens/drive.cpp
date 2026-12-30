@@ -32,6 +32,10 @@ int main(int argc, char** argv) {  // drive <state file>
                 UvParam u; u.key = key; u.value = v; u.lo = lo; u.hi = hi; u.step = step; u.maxStep = max; u.risk = risk; S.uv.params.push_back(u); };
             p("cpu_uv_low", 1, 0, 8, 1, 1, 1); p("cpu_uv_high", 1, 0, 13, 1, 1, 1); p("cpu_vmin_low", 620, 550, 750, 5, 20, -1);
             p("cpu_vmin_high", 850, 650, 900, 5, 25, -1); p("gpu_table", 2, 0, 4, 1, 1, 1); p("gpu_offset", 10, -50, 20, 5, 10, -1); p("gpu_vmin", 590, 480, 795, 5, 20, -1);
+            auto m = [&](const char* key, int v, int lo, int hi, int risk) {
+                UvParam u; u.key = key; u.value = v; u.lo = lo; u.hi = hi; u.step = 1; u.maxStep = 1; u.risk = risk; S.uv.ram.push_back(u); };
+            m("ram_mhz", 2500000, 1600000, 3200000, 1); m("t1", 4, 0, 7, 1); m("t2", 4, 0, 7, 1); m("t3", 5, 0, 9, 1); m("t4", 4, 0, 6, 1); m("t5", 5, 0, 10, 1);
+            m("t6", 5, 0, 9, 1); m("t7", 6, 0, 9, 1);
             if (what == "trial") { S.uv.trial = "running"; S.uv.changes = {{"cpu_uv_low", 0, 1}, {"cpu_uv_high", 0, 1}}; S.live.uvTrial = "running"; }
         }
         else if (k == "key") { std::string a; is >> a; keys.push_back(a); }

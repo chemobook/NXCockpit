@@ -21,7 +21,7 @@ GRAPHS = {"load-graph": [(0, CPU, 0, 100, "load-graph", 22, 55), (1, GPU, 0, 100
           "mem-graph": [(2, RAM, 0, 100, "mem-graph", 22, 55), (3, TEMP, 20, 90, "mem-graph", 79, 55)],
           "cpu-graph": [(0, CPU, 0, 100, "cpu-graph", 22, 55), (3, TEMP, 20, 90, "cpu-graph", 79, 55)],
           "sens-graph": [(3, TEMP, 20, 90, "temp-graph", 22, 55), (5, PWR, 0, 20, "power-graph", 22, 110)]}
-SCREENS = ["over", "over2", "cpu", "gpu", "ram", "system", "system2", "system3", "sensors", "power", "profile", "simple", "simple-cpu", "uv", "uv-trial"]
+SCREENS = ["over", "over2", "cpu", "gpu", "ram", "system", "system2", "system3", "sensors", "power", "profile", "simple", "simple-cpu", "uv", "uv-trial", "mem"]
 
 
 def state(lang, name):
@@ -61,8 +61,10 @@ def state(lang, name):
         cpu, keys = [1963, 0, 0, 800, 64, 1], ["2"]
     elif name in ("uv", "uv-trial"):
         keys = ["u"]
+    elif name == "mem":
+        keys = ["m"]
     lines = (["ru"] if ru else []) + ["cpu " + " ".join(map(str, cpu)), "gpu " + " ".join(map(str, gpu)), "misc " + " ".join(map(str, misc)),
-             "profile 1785 921 2500 0 0 0 0 0 0 1963 1152 2500"] + [f"key {k}" for k in keys] + (["simple"] if name.startswith("simple") else []) + ({"uv": ["uv sliders"], "uv-trial": ["uv trial"]}.get(name, []))
+             "profile 1785 921 2500 0 0 0 0 0 0 1963 1152 2500"] + [f"key {k}" for k in keys] + (["simple"] if name.startswith("simple") else []) + ({"uv": ["uv sliders"], "uv-trial": ["uv trial"], "mem": ["uv sliders"]}.get(name, []))
     if name in GRAPHS:
         now = [cpu[4], gpu[4], misc[1], misc[2], misc[3], misc[6]]
         lines += ["hist " + " ".join(f"{v:.3f}" for v in row) for row in history(lang, name, now)]

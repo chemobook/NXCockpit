@@ -74,7 +74,7 @@ NXCockpit состоит из программы на приставке и кл
 
 ### Память
 
-Потолок частоты, тайминги t1–t8, VDD2 и VDDQ, DVB, максимум SoC и HP Mode с той же пробой на один запуск: на Cardputer клавиша `M` (экспертный режим), в браузере вкладка «Память». Неверные настройки памяти могут испортить файлы, нужна резервная копия. На приставке это пока не проверялось (swmon 0.7.0, только Mariko).
+Потолок частоты, тайминги t1–t8, VDD2 и VDDQ, DVB, максимум SoC и HP Mode с той же пробой на один запуск: на Cardputer клавиша `M` (экспертный режим), в браузере вкладка «Память». Неверные настройки памяти могут испортить файлы, нужна резервная копия. На приставке проверены проба одного напряжения памяти и отмена; смена частоты и таймингов не проверялась (swmon 0.7.0, только Mariko).
 
 ## English
 
@@ -94,7 +94,7 @@ Cheat files for the running game are read by Atmosphère from `/atmosphere/conte
 
 **Undervolt (swmon 0.6.0).** CPU UV levels, CPU and GPU minimum voltages, the GPU UV table and offset, set with sliders on the Cardputer (expert mode, key `U`) or on the Undervolt tab of the local page, which also explains them. They live in `hoc.kip` and apply after a restart, so a change is a one-boot trial: swmon writes the new values, puts the old ones back on the card as soon as the console has started on the new ones, and keeps them only when you press Keep. A freeze or restart therefore returns to the old values. If the console does not reach swmon, start it from a hekate entry without `kip1`, or copy `atmosphere` and `config` from `/config/swmon/uv/restore/` to the root of the SD card. Needs swmon autostart. Two buttons move the sliders to Horizon OC's own values or to what the console had before; an unknown Horizon OC version is left alone.
 
-**Memory (swmon 0.7.0, Mariko).** RAM clock ceiling, timings t1–t8, VDD2/VDDQ, DVB, SoC maximum and HP mode, with the same one-boot trial (Cardputer key `M`, expert mode; Memory tab in the browser). Wrong memory settings can damage files; have a backup. Not tried on a console yet.
+**Memory (swmon 0.7.0, Mariko).** RAM clock ceiling, timings t1–t8, VDD2/VDDQ, DVB, SoC maximum and HP mode, with the same one-boot trial (Cardputer key `M`, expert mode; Memory tab in the browser). Wrong memory settings can damage files; have a backup. On a console only a trial of one memory voltage and its cancel were checked; clock and timing changes were not.
 
 **Requirements:** Atmosphère and [Horizon OC](https://github.com/Horizon-OC/Horizon-OC). Tested on one console and one Cardputer ADV only: Switch OLED, firmware 23.5.0, Atmosphère 1.12.2, Horizon OC 2.6.1 (swmon 0.5.0, firmware 0.3.3). Sleep in the middle of a game and the Cardputer's own network were not tested separately.
 
