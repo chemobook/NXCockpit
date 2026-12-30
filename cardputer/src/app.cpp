@@ -349,12 +349,12 @@ void list(M5Canvas& c, int y0, int rows, const std::vector<std::pair<std::string
 
 int levels(int p) { return p == OVER ? 3 : p == PTEMP || p == PPOWER ? 2 : p == PSYS ? 2 : p >= PCPU && p <= PRAM ? 1 : 0; }
 
-// A battery with the percentage inside, 35 px wide ("100%" would not fit, so a full one says 100).
+// A battery with the percentage inside, wide enough for "100%" (41 px with the knob).
 void batteryIcon(M5Canvas& c, int x, int pct, uint32_t fill) {
-    c.drawRoundRect(x, 2, 33, 16, 3, T2);
-    c.fillRect(x + 33, 7, 2, 6, T2);
-    if (pct >= 0) c.fillRect(x + 2, 4, 29 * std::min(pct, 100) / 100, 12, fill);
-    text(c, fS, x + 17, 3, pct < 0 ? "—" : pct >= 100 ? std::string("100") : std::to_string(pct) + "%", T1, textdatum_t::top_center);
+    c.drawRoundRect(x, 1, 39, 18, 3, T2);
+    c.fillRect(x + 39, 7, 2, 6, T2);
+    if (pct >= 0) c.fillRect(x + 2, 3, 35 * std::min(pct, 100) / 100, 14, fill);
+    text(c, fS, x + 20, 3, pct < 0 ? "—" : std::to_string(std::min(pct, 100)) + "%", T1, textdatum_t::top_center);
 }
 
 // Top bar: signal, link state, Cardputer battery, page name, console battery.
@@ -366,12 +366,15 @@ void topBar(M5Canvas& c) {
     bool on = sh.conn == Conn::Online;
     c.fillSmoothCircle(25, 10, 3, on ? OK : BAD);
     int own = P->battery();
-    batteryIcon(c, 31, own, own < 20 ? CELL_LOW : CELL_OK);
+    batteryIcon(c, 30, own, own < 20 ? CELL_LOW : CELL_OK);
     if (on) {  // the console's battery; amber while it is on a charger or in the dock
         int pct = (int)lroundf(sh.live.batPct);
-        batteryIcon(c, 204, pct, sh.live.mode != "handheld" ? CELL_PLUG : pct < 20 ? CELL_LOW : CELL_OK);
+        batteryIcon(c, 199, pct, sh.live.mode != "handheld" ? CELL_PLUG : pct < 20 ? CELL_LOW : CELL_OK);
     }
-    text(c, fB, 135, 2, std::string("‹ ") + pageName(page) + " ›", T1, textdatum_t::top_center);
+    // the arrows stay only when there is room for them between the two batteries
+    std::string title = std::string("‹ ") + pageName(page) + " ›";
+    if (width(c, fB, title) > 124) title = pageName(page);
+    text(c, fB, 135, 2, title, T1, textdatum_t::top_center);
 }
 
 // Dots on the right edge: how many screens there are below this one.
