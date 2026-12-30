@@ -64,7 +64,7 @@ int dial(const std::string& ip) {
     fcntl(fd, F_SETFL, fl | O_NONBLOCK);
     if (connect(fd, (sockaddr*)&a, sizeof a) < 0) {
         int e = 0; socklen_t n = sizeof e;
-        if (errno != EINPROGRESS || !waitFd(fd, true, 1500) || getsockopt(fd, SOL_SOCKET, SO_ERROR, &e, &n) < 0 || e) {
+        if (errno != EINPROGRESS || !waitFd(fd, true, 3500) || getsockopt(fd, SOL_SOCKET, SO_ERROR, &e, &n) < 0 || e) {
             close(fd);
             return -1;
         }
@@ -117,6 +117,8 @@ int http(const char* method, const std::string& path, const std::string& body, J
 bool change(const char* method, const std::string& path, const std::string& body, const char* okNotice) {
     JsonDocument d;
     int code = http(method, path, body, d);
+    // 0: nothing was sent, so asking again cannot do it twice
+    for (int i = 0; code == 0 && i < 2; i++) code = http(method, path, body, d);
     if (code == 200) { if (okNotice) notice(okNotice); return true; }
     if (code == 401) {
         std::lock_guard<std::mutex> l(mx);
