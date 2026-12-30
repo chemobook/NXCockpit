@@ -357,7 +357,7 @@ void uvKey(const Key& k, char ch) {
         return;
     }
     if (sh.uv.trial == "running") {
-        if (k.enter && canChange())
+        if (ch == 'k' && canChange())
             ask(tr("Keep these voltages for good? Only if games ran without trouble.", "Оставить эти вольты навсегда? Только если игры шли без сбоев."), [] { linkUvKeep(); });
         if (ch == 'x' && canChange())
             ask(tr("Drop the trial? The old voltages return after a restart.", "Отменить пробу? Старые вольты вернутся после перезагрузки."), [] { uvCancelRunning = true; linkUvCancel(); });
@@ -378,9 +378,17 @@ void uvKey(const Key& k, char ch) {
     if (ch == '=' || ch == '+') uvStep(+1);
     if (ch == 'x' || k.back) uvEdit.clear();
     if (k.enter && !uvChanges().empty() && canChange())
-        ask(tr("Try these voltages? Needs a restart. The next restart brings the old ones back.",
-               "Пробовать? Нужна перезагрузка. Следующая вернёт старые вольты."),
+    {
+        // a jump further than one step toward less voltage (only a loaded set can do that) is named
+        std::string big;
+        for (const UvParam& p : sh.uv.params)
+            if (big.empty() && (uvShown(p) - p.value) * p.risk > p.maxStep)
+                big = uvName(p.key) + " " + uvValue(p.key, p.value) + " → " + uvValue(p.key, uvShown(p));
+        ask(big.empty() ? std::string(tr("Try these voltages? Needs a restart. The next restart brings the old ones back.",
+                                         "Пробовать? Нужна перезагрузка. Следующая вернёт старые вольты."))
+                        : tr("Much less voltage: ", "Сильно меньше вольт: ") + big + tr(". It may crash. Try?", ". Может зависнуть. Пробовать?"),
             [] { linkUvTry(uvChanges()); uvEdit.clear(); });
+    }
 }
 
 // ---------------------------------------------------------------- drawing helpers
@@ -723,7 +731,7 @@ void uvPage(M5Canvas& c) {
         if (u.changes.size() > 3) text(c, fS, 232, y - 2, "+" + std::to_string(u.changes.size() - 3), T3, textdatum_t::top_right);
         text(c, fS, 120, 101, running ? tr("Froze? Just restart", "Зависло? Просто перезагрузи")
                                       : tr("Takes effect after a restart", "Заработает после перезагрузки"), T2, textdatum_t::top_center);
-        footer(c, running ? tr("Enter keep    X drop", "Enter оставить    X отмена") : tr("Enter restart    X cancel", "Enter перезагрузить    X отмена"));
+        footer(c, running ? tr("K keep    X drop", "K оставить    X отмена") : tr("Enter restart    X cancel", "Enter перезагрузить    X отмена"));
         return;
     }
     if (!u.reason.empty()) {

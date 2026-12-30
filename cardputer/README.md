@@ -14,7 +14,7 @@ In both modes `↓` on the CPU, GPU and RAM pages opens the clock graph (dashed 
 
 ## Undervolt page
 
-Expert mode, key `U` (swmon 0.6.0). Sliders for CPU UV levels, CPU and GPU minimum voltages, the GPU table and offset. `;` `.` choose, `-` `+` change, `Enter` tries (asks first, then offers to restart the console), `X` puts the sliders back. A trial lasts one boot: after checking, open the page again and keep it; a restart or freeze returns the old values. See the [main README](../README.md#андервольт).
+Expert mode, key `U` (swmon 0.6.0). Sliders for CPU UV levels, CPU and GPU minimum voltages, the GPU table and offset. `;` `.` choose, `-` `+` change, `Enter` tries (asks first, then offers to restart the console), `X` puts the sliders back. The two rows under the sliders load Horizon OC's own values or the ones the console had before. A trial lasts one boot: after checking, open the page again and press `K` to keep it; a restart or freeze returns the old values. See the [main README](../README.md#андервольт).
 
 ## Gamepads and System pages
 
