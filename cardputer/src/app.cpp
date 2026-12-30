@@ -371,7 +371,7 @@ void uvLoad(int which) {
         risk |= p.risk && uvRiskier(p, v);
     }
     if (uvEdit.empty()) say(tr("Already like this", "Уже так и есть"));
-    else if (risk) say(page == PMEM ? tr("Amber: tighter or faster than now", "Жёлтое: туже или быстрее, чем сейчас")
+    else if (risk) say(page == PMEM ? tr("Amber: tighter or faster than now", "Жёлтое: рискованнее, чем сейчас")
                                     : tr("Amber: less voltage than now", "Жёлтое: вольт меньше, чем сейчас"), PWR, 6000);
     cursor = 0;
 }
@@ -826,7 +826,7 @@ void uvPage(M5Canvas& c) {
     if (sh.paired) {
         if (cursor >= np) hint = tr("Enter: move the sliders", "Enter: переставить ползунки");
         else if (!uvChanges().empty()) hint = tr("Enter try    X reset", "Enter пробовать    X сброс");
-        else if (page == PMEM) hint = uvList()[cursor].key[0] == 't' ? tr("− +   bigger = tighter", "− +   больше = туже") : tr("− +   change", "− +   изменить");
+        else if (page == PMEM) hint = uvList()[cursor].key[0] == 't' ? tr("− +   bigger = tighter", "− +   больше = быстрее") : tr("− +   change", "− +   изменить");
         else hint = uvList()[cursor].risk > 0 ? tr("− +   bigger = fewer volts", "− +   больше = меньше вольт")
                                               : tr("− +   smaller = fewer volts", "− +   меньше = меньше вольт");
     }
