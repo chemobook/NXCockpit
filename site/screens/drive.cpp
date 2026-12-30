@@ -10,7 +10,7 @@ const char* const kModes[4] = {"handheld", "charging_usb", "charging_official", 
 void linkStart() {} void linkNetwork(bool, const std::string&) {} void linkTarget(const std::string&, const std::string&) {} void linkToken(const std::string&) {}
 Shared linkGet() { return S; } std::string linkTakeNotice() { return ""; } void linkPair(const std::string&) {} void linkUnpair() {} void linkOverride(int, int) {} void linkOverrideClear() {}
 void linkGovernor(int, bool) {} void linkGovernorReset() {} void linkSaveProfile(int, int) {} void linkSnapshot() {} void linkWatchCheats(bool) {} void linkSetCheat(int, bool) {}
-void linkAutostart(bool) {} void linkUsb30(bool) {}
+void linkAutostart(bool) {} void linkUsb30(bool) {} void linkPower(bool) {}
 struct Host : Platform {
     uint32_t ms() override { return T; } void save(const Settings&) override {} void applyWifi(const Settings&) override {} bool wifiUp() override { return true; }
     int rssi() override { return -45; } std::string localIp() override { return ""; } int apClients() override { return 0; } std::string apName() override { return ""; }
@@ -31,6 +31,9 @@ int main(int argc, char** argv) {  // drive <state file>
         else if (k == "cheat") { Cheat c{(int)S.cheats.size(), "", false, false}; int on; is >> on; c.on = on; std::getline(is >> std::ws, c.name); S.cheats.push_back(c); S.cheatsOk = true; }
         else if (k == "hist") { std::vector<float> r(6); for (float& x : r) is >> x; hist.push_back(r); }
     }
+    // the System and Sensors pages, as read from the console
+    Live& d = S.live; d.extras = true; d.renderHeight = 896; d.refreshHz = 60; d.usb30 = d.usb30Saved = 0; d.autostart = 1; d.charger = "enough"; d.net = "ethernet";
+    d.tPcb = 52; d.tSkin = 46; d.tBat = 41; d.batMv = 4175; d.powerAvgW = 0; d.ram.targetMhz = 2500; d.ramUsed = 3584;
     appBegin(&host, cfg);
     Live keep = S.live;
     for (auto& r : hist) { S.live.cpu.load = r[0]; S.live.gpu.load = r[1]; S.live.ram.load = r[2]; S.live.tSoc = r[3]; S.live.fan = (int)(r[4] + .5f); S.live.powerW = r[5]; S.seq++; appTick(); }

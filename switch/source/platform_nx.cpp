@@ -324,6 +324,16 @@ bool platAutostart(bool on) {
     return hasBootFlag() == on;
 }
 
+// ---- restart and power off
+// spsm runs the whole shutdown (every service is told first, the SD card is flushed). Our own part of it
+// arrives through psc, so the session is closed at once and nothing is held while the console goes down.
+bool platPower(bool reboot) {
+    Result rc = spsmInitialize();
+    if (R_SUCCEEDED(rc)) { rc = spsmShutdown(reboot); spsmExit(); }
+    if (R_FAILED(rc)) platLog("power: spsm failed 0x%x", rc);
+    return R_SUCCEEDED(rc);
+}
+
 // ---- controllers, charger, network: change slowly, so read at most every 3 s
 static void readExtras(State& s) {
     static State c;

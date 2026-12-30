@@ -61,6 +61,7 @@ void linkGovernor(int unit, bool on);           // 0 CPU, 1 GPU, temporary
 void linkGovernorReset();
 void linkAutostart(bool on);                 // swmon starts with the console, from the next boot
 void linkUsb30(bool on);                     // saved on the SD card, applies after reboot
+void linkPower(bool reboot);                // false = turn the console off
 void linkSaveProfile(int module, int mhz);       // current game (or global), current mode
 void linkSnapshot();
 void linkWatchCheats(bool on);

@@ -2,6 +2,7 @@
 #include "config.h"
 #include "fonts.h"
 #include "link.h"
+#include "names.h"
 #include <algorithm>
 #include <cmath>
 #include <functional>
@@ -17,7 +18,11 @@ struct Font { lgfx::PointerWrapper data; lgfx::VLWfont f; void load(const uint8_
 Font fS, fM, fB, fT, fXL;
 int levels(int p);
 
-enum Page { OVER, PCPU, PGPU, PRAM, PTEMP, PPOWER, PPROFILE, PCHEATS, PPADS, PSYS, PSET, PAGES };
+// System page: the cursor walks over the things that can be pressed; 0 = the game screen above them.
+enum SysItem { SYS_GAME, SYS_USB, SYS_REBOOT, SYS_OFF, SYS_AUTO, SYS_COUNT };
+int sysView(int item) { return item == SYS_GAME ? 0 : item < SYS_AUTO ? 1 : 2; }
+
+enum Page { OVER, PCPU, PGPU, PRAM, PSYS, PSENS, PPROFILE, PCHEATS, PPADS, PSET, PAGES };  // keys 1-9, 0 follow this order
 enum Screen { MAIN, LANG, MODE, SCAN, TEXT, APINFO, PAIRING, CONFIRM, HELP, ABOUT };
 enum Setting { S_LANG, S_MODE, S_NET, S_APPASS, S_IP, S_PAIR, S_BRIGHT, S_SNAP, S_ABOUT, S_COUNT };
 
@@ -51,8 +56,7 @@ const char* pageName(int p) {
         case PCPU: return tr("CPU", "ЦП");
         case PGPU: return tr("GPU", "ГП");
         case PRAM: return tr("RAM", "ОЗУ");
-        case PTEMP: return tr("Temp", "Темп");
-        case PPOWER: return tr("Power", "Питание");
+        case PSENS: return tr("Sensors", "Датчики");
         case PPROFILE: return tr("Profile", "Профиль");
         case PCHEATS: return tr("Cheats", "Читы");
         case PPADS: return tr("Gamepads", "Геймпады");
@@ -81,6 +85,32 @@ int targetMhz(int unit) {
     return 0;
 }
 int governor(int unit) { return unit < 2 ? sh.live.gov[unit] : 0; }
+
+// swmon only knows the title id; names come from the built-in list, else the id is shown.
+std::string gameName(const std::string& tid) {
+    uint64_t id = strtoull(tid.c_str(), nullptr, 16);
+    for (const GameName& g : kGames)
+        if (g.tid == id) {
+            std::string n = g.name;
+            if (n.rfind("The Legend of ", 0) == 0) n.erase(0, 14);  // keep the part that tells the games apart
+            return n;
+        }
+    return tid;
+}
+
+// The Cardputer's battery: its ADC jumps by several percent, so the reading is averaged and shown
+// in steps of 5 that only move when the average has clearly left the step.
+float ownAvg = -1;
+int ownShown = -1;
+uint32_t ownAt = 0;
+void readOwnBattery() {
+    if (ownShown >= 0 && P->ms() - ownAt < 1000) return;
+    ownAt = P->ms();
+    int raw = P->battery();
+    if (raw < 0) return;
+    ownAvg = ownAvg < 0 ? raw : ownAvg + (raw - ownAvg) * 0.05f;
+    if (ownShown < 0 || fabsf(ownAvg - ownShown) >= 4) ownShown = std::min(100, ((int)lroundf(ownAvg) + 2) / 5 * 5);
+}
 
 // ---------------------------------------------------------------- actions
 void goPage(int p) {
@@ -214,6 +244,28 @@ void openSetting(int i) {
     }
 }
 
+void sysPress(int item) {
+    if (item == SYS_USB) {
+        int now = sh.live.usb30Saved >= 0 ? sh.live.usb30Saved : sh.live.usb30;
+        if (now >= 0 && canChange())
+            ask(now ? tr("Switch to USB 2.0? Works after a restart.", "Переключить на USB 2.0? Заработает после перезагрузки.")
+                    : tr("Switch to USB 3.0? Gamepads may lag. Works after a restart.", "Переключить на USB 3.0? Геймпады могут лагать. Заработает после перезагрузки."),
+                [now] { linkUsb30(!now); });
+    } else if (item == SYS_REBOOT || item == SYS_OFF) {
+        bool reboot = item == SYS_REBOOT;
+        if (canChange())
+            ask(reboot ? tr("Restart the Switch? Unsaved game progress will be lost.", "Перезагрузить консоль? Несохранённое в игре пропадёт.")
+                       : tr("Turn the Switch off? Unsaved game progress will be lost.", "Выключить консоль? Несохранённое в игре пропадёт."),
+                [reboot] { linkPower(reboot); });
+    } else if (item == SYS_AUTO) {
+        int now = sh.live.autostart;
+        if (now >= 0 && canChange())
+            ask(now ? tr("Now the remote connects by itself. Stop that? swmon will have to be started by hand.", "Сейчас пульт подключается сам. Отключить это? swmon придётся запускать вручную.")
+                    : tr("Connect the remote by itself every time the Switch is turned on?", "Подключать пульт самому при каждом включении консоли?"),
+                [now] { linkAutostart(!now); });
+    }
+}
+
 // ---------------------------------------------------------------- drawing helpers
 // Sizes are picked for the real 1.14" screen: nothing under 13 px, one topic per screen, the rest below (↓).
 constexpr int TOP = 20;  // height of the top bar
@@ -293,11 +345,22 @@ void tileAt(M5Canvas& c, int i, uint32_t color, const std::string& label, const 
     tile(c, 3 + (i % 2) * 116, TOP + 2 + (i / 2) * 57, 114, 55, color, label, value);
 }
 
-void row(M5Canvas& c, int y, const std::string& label, const std::string& value, uint32_t color) {
-    c.fillRoundRect(3, y, 230, 35, 4, PANEL);
-    c.fillRect(3, y + 4, 3, 27, color);
-    text(c, fM, 12, y + 9, label, T2);
-    text(c, fT, 226, y + 6, value, T1, textdatum_t::top_right);
+void row(M5Canvas& c, int y, const std::string& label, const std::string& value, uint32_t color, int h = 35, bool sel = false) {
+    c.fillRoundRect(3, y, 230, h, 4, sel ? SEL : PANEL);
+    c.fillRect(3, y + 4, sel ? 5 : 3, h - 8, color);
+    int base = y + h / 2 + 6;  // label and value stand on one line
+    text(c, fM, 12, base, label, sel ? T1 : T2, textdatum_t::baseline_left);
+    text(c, fB, 226, base, value, T1, textdatum_t::baseline_right);  // same size as the label
+}
+void button(M5Canvas& c, int y, int h, const std::string& label, uint32_t color, bool sel) {
+    c.fillRoundRect(3, y, 230, h, 4, sel ? color : PANEL);
+    if (!sel) c.fillRect(3, y + 4, 3, h - 8, color);
+    text(c, fB, 118, y + h / 2 + 6, label, sel ? BG : T1, textdatum_t::baseline_center);
+}
+
+// Dots on the right edge: where you are among several screens.
+void dots(M5Canvas& c, int n, int at) {
+    for (int i = 0; i < n; i++) c.fillSmoothCircle(237, 77 - n * 5 + i * 10, 2, i == at ? T1 : T3);
 }
 
 void list(M5Canvas& c, int y0, int rows, const std::vector<std::pair<std::string, std::string>>& items) {
@@ -305,39 +368,68 @@ void list(M5Canvas& c, int y0, int rows, const std::vector<std::pair<std::string
     for (int i = top; i < (int)items.size() && i < top + rows; i++) {
         int y = y0 + (i - top) * 19;
         if (i == cursor) { c.fillRoundRect(3, y, 231, 19, 4, SEL); c.fillRect(3, y, 3, 19, CPU); }
-        std::string right = cut(c, fS, items[i].second, 110);
-        int rw = width(c, fS, right);
-        text(c, fM, 10, y + 1, cut(c, fM, items[i].first, 212 - rw), i == cursor ? T1 : T2);
-        text(c, fS, 229, y + 2, right, i == cursor ? T1 : T3, textdatum_t::top_right);
+        // the value uses the same font as its label; only a long one drops to the small font
+        Font& rf = width(c, fM, items[i].first) + width(c, fM, items[i].second) <= 208 ? fM : fS;
+        std::string right = cut(c, rf, items[i].second, 120);
+        int rw = width(c, rf, right);
+        text(c, fM, 10, y + 15, cut(c, fM, items[i].first, 212 - rw), i == cursor ? T1 : T2, textdatum_t::baseline_left);
+        text(c, rf, 229, y + 15, right, T1, textdatum_t::baseline_right);
     }
-    if ((int)items.size() > rows) c.fillRect(236, y0 + top * (rows * 19) / items.size(), 3, rows * rows * 19 / items.size(), T3);
+    // the same dots as on the data pages: one per screenful (at most 6), the lit one follows the scroll
+    int hidden = (int)items.size() - rows;
+    if (hidden > 0) {
+        int n = std::min(6, ((int)items.size() + rows - 1) / rows);
+        dots(c, n, (top * (n - 1) + hidden / 2) / hidden);
+    }
 }
 
-int levels(int p) { return p == OVER ? 3 : p == PTEMP || p == PPOWER ? 2 : p == PSYS ? 2 : p >= PCPU && p <= PRAM ? 1 : 0; }
+// A plain list to read, nothing to select: the same rows as in Settings.
+void facts(M5Canvas& c, int y0, const std::vector<std::pair<std::string, std::string>>& items) {
+    for (size_t i = 0; i < items.size(); i++) {
+        int y = y0 + (int)i * 19;
+        text(c, fM, 10, y + 15, items[i].first, T2, textdatum_t::baseline_left);
+        text(c, fM, 229, y + 15, items[i].second, T1, textdatum_t::baseline_right);
+    }
+}
 
-// Top bar: signal, link state, page name, console mode, Cardputer battery.
+int levels(int p) { return p == OVER ? 3 : p == PSYS || p == PSENS ? 2 : p >= PCPU && p <= PRAM ? 1 : 0; }
+
+// A battery with its charge inside as a plain number (38 px with the knob, room for a bolt and "100").
+void batteryIcon(M5Canvas& c, int x, int pct, uint32_t fill, bool charging) {
+    c.drawRoundRect(x, 1, 36, 18, 3, T2);
+    c.fillRect(x + 36, 7, 2, 6, T2);
+    if (pct >= 0) c.fillRect(x + 2, 3, 32 * std::min(pct, 100) / 100, 14, fill);
+    if (charging) {  // a lightning bolt left of the number
+        constexpr uint32_t BOLT = 0xFFD23F;  // a uint32_t is read as RGB888
+        c.fillTriangle(x + 6, 3, x + 2, 11, x + 5, 11, BOLT);
+        c.fillTriangle(x + 4, 16, x + 8, 8, x + 5, 8, BOLT);
+    }
+    text(c, fS, x + (charging ? 22 : 18), 3, pct < 0 ? "—" : std::to_string(std::min(pct, 100)), T1, textdatum_t::top_center);
+}
+
+// Top bar: signal, link state, Cardputer battery, page name, console battery.
 void topBar(M5Canvas& c) {
+    constexpr uint32_t CELL_OK = 0x14602A, CELL_LOW = 0x8B2C2C, CELL_PLUG = 0x7A5A00;
     c.fillRect(0, 0, 240, TOP, BAR);
     int bars = !P->wifiUp() ? 0 : cfg.apMode ? 4 : P->rssi() > -55 ? 4 : P->rssi() > -65 ? 3 : P->rssi() > -75 ? 2 : 1;
     for (int i = 0; i < 4; i++) c.fillRect(3 + i * 4, 13 - i * 3, 3, 3 + i * 3, i < bars ? T1 : T3);
     bool on = sh.conn == Conn::Online;
     c.fillSmoothCircle(25, 10, 3, on ? OK : BAD);
-    text(c, fB, 111, 2, std::string("‹ ") + pageName(page) + " ›", T1, textdatum_t::top_center);
-    if (on) {
-        const std::string& m = sh.live.mode;
-        text(c, fS, 208, 3, m == "docked" ? tr("Dock", "Док") : m == "handheld" ? tr("Hand", "Порт") : tr("Chrg", "Зар"), T2, textdatum_t::top_right);
+    batteryIcon(c, 30, ownShown, ownShown >= 0 && ownShown < 20 ? CELL_LOW : CELL_OK, P->usbHost());
+    if (on) {  // the console's battery; amber with a bolt while it is on a charger or in the dock
+        int pct = (int)lroundf(sh.live.batPct);
+        bool plugged = sh.live.mode != "handheld";
+        batteryIcon(c, 202, pct, plugged ? CELL_PLUG : pct < 20 ? CELL_LOW : CELL_OK, plugged);
     }
-    int b = P->battery();
-    c.drawRect(213, 6, 22, 9, T2);
-    c.fillRect(235, 8, 2, 5, T2);
-    if (b >= 0) c.fillRect(215, 8, 18 * std::min(b, 100) / 100, 5, b < 20 ? BAD : OK);
+    // the arrows stay only when there is room for them between the two batteries
+    std::string title = std::string("‹ ") + pageName(page) + " ›";
+    if (width(c, fB, title) > 136) title = pageName(page);
+    text(c, fB, 135, 2, title, T1, textdatum_t::top_center);
 }
 
-// Dots on the right edge: how many screens there are below this one.
 void scrollDots(M5Canvas& c) {
     int n = levels(page) + 1;
-    if (n < 2) return;
-    for (int i = 0; i < n; i++) c.fillSmoothCircle(237, 77 - n * 5 + i * 10, 2, i == level ? T1 : T3);
+    if (n > 1) dots(c, n, level);
 }
 
 // swmon's power figure comes from the battery fuel gauge: it is the flow into (+) or out of (-) the
@@ -345,8 +437,8 @@ void scrollDots(M5Canvas& c) {
 bool onBattery() { return sh.live.mode == "handheld"; }
 std::string flow(float w) {
     if (!sh.live.hasPower) return "—";
-    if (onBattery()) return dec(fabsf(w), " W");
-    return (w > 0.05f ? "+" : w < -0.05f ? "−" : "") + dec(fabsf(w), " W");
+    if (onBattery()) return dec(fabsf(w), tr(" W", " Вт"));
+    return (w > 0.05f ? "+" : w < -0.05f ? "−" : "") + dec(fabsf(w), tr(" W", " Вт"));
 }
 
 // ---------------------------------------------------------------- pages
@@ -371,12 +463,13 @@ void unitPage(M5Canvas& c, int unit) {
     int base = goal ? goal : u.mhz;
     c.fillRoundRect(3, 89, 230, 44, 4, pending[unit] ? SEL : PANEL);
     text(c, fT, 120, 90, "−   " + std::to_string(pending[unit] ? pending[unit] : base) + "   +", pending[unit] ? T1 : T3, textdatum_t::top_center);
-    std::string hint = tr("keys − =  change target", "клавиши − =  цель");
+    std::string hint = tr("keys − +  change target", "клавиши − +  цель");
     uint32_t hc = T3;
     if (!sh.paired) { hint = tr("view only: not paired (S)", "только просмотр: нет пары (S)"); hc = PWR; }
     else if (pending[unit]) { hint = tr("Enter apply · W profile", "Enter да · W в профиль"); hc = OK; }
     else if (gov == 1) { hint = tr("governor ON · G turn off", "говернор ВКЛ · G выкл"); hc = PWR; }
     else if (gov == 0 && unit < 2) hint = tr("governor off · G turn on", "говернор выкл · G вкл");
+    else if (unit == 2) hint = tr("keys − +  ·  no RAM governor", "− + цель · у ОЗУ нет говернора");
     text(c, fS, 120, 115, hint, hc, textdatum_t::top_center);
 }
 
@@ -401,7 +494,7 @@ void pages(M5Canvas& c) {
             } else if (level == 1) {
                 tileAt(c, 0, FAN, tr("Fan", "Вентилятор"), num(v.fan, "%"));
                 tileAt(c, 1, PWR, onBattery() ? tr("Draw, W", "Расход, Вт") : tr("To battery, W", "В батарею, Вт"), v.hasPower ? (onBattery() ? dec(fabsf(v.powerW)) : dec(v.powerW)) : "—");
-                tileAt(c, 2, OK, tr("Battery", "Батарея"), num((int)lroundf(v.batPct), "%"));
+                tileAt(c, 2, OK, tr("Battery, %", "Батарея, %"), num((int)lroundf(v.batPct)));  // "100%" would not fit in the big font
                 tileAt(c, 3, T2, "FPS", num(v.fps));
             } else if (level == 2) {
                 graph(c, 22, 55, H_CPU, 0, 100, CPU, tr("CPU load", "Загрузка ЦП"), num((int)lroundf(v.cpu.load), "%"));
@@ -414,50 +507,43 @@ void pages(M5Canvas& c) {
         case PCPU: unitPage(c, 0); return;
         case PGPU: unitPage(c, 1); return;
         case PRAM: unitPage(c, 2); return;
-        case PTEMP:
+        case PSENS:
             if (level == 0) {
-                tile(c, 3, 26, 114, 80, TEMP, "SoC", deg(v.tSoc));
-                tile(c, 119, 26, 114, 80, FAN, tr("Fan", "Вентилятор"), num(v.fan, "%"));
-                text(c, fS, 118, 114, tr("↓ board, skin, battery", "↓ плата, корпус, батарея"), T3, textdatum_t::top_center);
+                facts(c, 22, {{"SoC", deg(v.tSoc)}, {tr("Board", "Плата"), deg(v.tPcb)}, {tr("Skin", "Корпус"), deg(v.tSkin)},
+                              {tr("Battery", "Батарея"), deg(v.tBat)}, {tr("Fan", "Вентилятор"), num(v.fan, "%")}});
             } else if (level == 1) {
-                row(c, 23, tr("Board", "Плата"), deg(v.tPcb), TEMP);
-                row(c, 61, tr("Skin", "Корпус"), deg(v.tSkin), TEMP);
-                row(c, 99, tr("Battery", "Батарея"), deg(v.tBat), TEMP);
+                facts(c, 22, {{onBattery() ? tr("Console draw", "Расход консоли") : tr("Into battery", "В батарею"), flow(v.powerW)},
+                              {tr("Average", "Среднее"), flow(v.powerAvgW)}, {tr("Battery", "Батарея"), num((int)lroundf(v.batPct), "%")},
+                              {tr("Voltage", "Напряжение"), num(v.batMv, tr(" mV", " мВ"))}});
+                text(c, fS, 120, 119, onBattery() ? tr("all the console takes", "всё, что берёт консоль") : tr("charging: draw not measured", "на зарядке расход не виден"), T3, textdatum_t::top_center);
             } else {
-                graph(c, 22, 55, H_TEMP, 20, 90, TEMP, "SoC", deg(v.tSoc));
-                graph(c, 79, 55, H_FAN, 0, 100, FAN, tr("Fan", "Вентилятор"), num(v.fan, "%"));
-            }
-            return;
-        case PPOWER:
-            if (level == 0) {
-                row(c, 23, onBattery() ? tr("Console draw", "Расход консоли") : tr("Into battery", "В батарею"), flow(v.powerW), PWR);
-                row(c, 61, tr("Battery", "Батарея"), num((int)lroundf(v.batPct), "%"), OK);
-                wrap(c, fS, 6, 99, 228, onBattery() ? tr("All the console takes, from the battery", "Всё, что берёт консоль из батареи") : tr("On a charger the console draw is not measured", "От зарядки расход консоли не измеряется"), T3, true);
-            } else if (level == 1) {
-                row(c, 23, tr("Average", "Среднее"), flow(v.powerAvgW), PWR);
-                row(c, 61, tr("Voltage", "Напряжение"), num(v.batMv, " mV"), OK);
-            } else {
-                graph(c, 22, 110, H_POWER, 0, 20, PWR, onBattery() ? tr("Draw, 0–20 W", "Расход, 0–20 Вт") : tr("Battery flow", "Ток батареи"), flow(v.powerW));
+                graph(c, 22, 55, H_TEMP, 20, 90, TEMP, tr("SoC temperature", "Температура SoC"), deg(v.tSoc));
+                graph(c, 79, 55, H_POWER, 0, 20, PWR, onBattery() ? tr("Draw, 0–20 W", "Расход, 0–20 Вт") : tr("Battery flow", "Ток батареи"), flow(v.powerW));
             }
             return;
         case PPROFILE: {
-            text(c, fS, 8, 23, v.tid.empty() ? tr("global", "общий") : tr("this game", "эта игра"), T3);
-            text(c, fS, 135, 23, tr("CPU", "ЦП"), CPU, textdatum_t::top_right);
-            text(c, fS, 184, 23, tr("GPU", "ГП"), GPU, textdatum_t::top_right);
-            text(c, fS, 232, 23, tr("RAM", "ОЗУ"), RAM, textdatum_t::top_right);
+            // whose profile: the game's name on its own line, the columns under it
+            text(c, fS, 8, 21, v.tid.empty() ? std::string(tr("global", "общий")) : cut(c, fS, gameName(v.tid), 224), T1);
+            text(c, fS, 135, 38, tr("CPU", "ЦП"), CPU, textdatum_t::top_right);
+            text(c, fS, 184, 38, tr("GPU", "ГП"), GPU, textdatum_t::top_right);
+            text(c, fS, 232, 38, tr("RAM", "ОЗУ"), RAM, textdatum_t::top_right);
             const char* names[4] = {tr("Handheld", "Портатив"), "USB", tr("Charger", "Зарядка"), tr("Dock", "Док")};
             for (int m = 0; m < 4; m++) {
-                int y = 41 + m * 19;
+                int y = 56 + m * 19;
                 bool cur = v.mode == kModes[m];
                 if (cur) c.fillRoundRect(3, y - 1, 234, 19, 4, SEL);
                 text(c, fM, 8, y, names[m], cur ? T1 : T2);
                 for (int k = 0; k < 3; k++)
                     text(c, fM, 135 + k * 49 - (k == 2 ? 1 : 0), y, sh.profileOk && sh.profile[m][k] ? std::to_string(sh.profile[m][k]) : "·", cur ? T1 : T2, textdatum_t::top_right);
             }
-            text(c, fS, 120, 119, tr("X: remove manual clocks", "X — снять ручные частоты"), T3, textdatum_t::top_center);
             return;
         }
         case PCHEATS: {
+            if (!v.tid.empty()) {
+                std::string game = gameName(v.tid);
+                Font& f = width(c, fB, game) <= 228 ? fB : fS;
+                text(c, f, 6, 21, cut(c, f, game, 228), T1);
+            }
             if (v.tid.empty()) wrap(c, fM, 6, 58, 228, tr("Start a game on the Switch", "Запусти игру на Switch"), T2, true);
             else if (!sh.cheatsOk) wrap(c, fM, 6, 58, 228, tr("Reading cheats…", "Читаю читы…"), T2, true);
             else if (sh.cheats.empty())
@@ -466,7 +552,7 @@ void pages(M5Canvas& c) {
                 std::vector<std::pair<std::string, std::string>> items;
                 for (auto& ch : sh.cheats) items.push_back({ch.name, ch.master ? "master" : ch.on ? tr("ON", "ВКЛ") : "—"});
                 cursor = std::min(cursor, (int)items.size() - 1);
-                list(c, 21, 6, items);
+                list(c, 39, 5, items);
             }
             return;
         }
@@ -489,34 +575,37 @@ void pages(M5Canvas& c) {
         case PSYS: {
             if (!v.extras) { wrap(c, fM, 6, 46, 228, tr("Update swmon on the Switch (0.4.0)", "Обнови swmon на Switch (0.4.0)"), T2, true); return; }
             if (level == 0) {
-                const char* ch = v.charger == "enough" ? tr("enough", "хватает") : v.charger == "low" ? tr("too weak", "слабый") : v.charger == "unsupported" ? tr("wrong", "не тот") : v.charger == "none" ? tr("none", "нет") : "—";
-                row(c, 23, tr("Charger", "Блок питания"), ch, v.charger == "low" || v.charger == "unsupported" ? BAD : PWR);
-                std::string net = v.net == "ethernet" ? tr("cable", "кабель") : v.net == "wifi" ? "Wi-Fi " + (v.wifiBars < 0 ? std::string() : std::to_string(v.wifiBars) + "/3") : "—";
-                row(c, 61, tr("Network", "Сеть"), net, CPU);
+                row(c, 23, "FPS", num(v.fps), FAN);
+                row(c, 61, tr("Render height", "Высота рендера"), v.renderHeight < 0 ? "—" : std::to_string(v.renderHeight) + "p", GPU);
+                row(c, 99, tr("Screen rate", "Герцовка"), v.refreshHz < 0 ? "—" : std::to_string(v.refreshHz) + tr(" Hz", " Гц"), RAM);
+                return;
+            }
+            if (level == 1) {
                 int u = v.usb30Saved >= 0 ? v.usb30Saved : v.usb30;
                 bool wait = v.usb30 >= 0 && v.usb30Saved >= 0 && v.usb30 != v.usb30Saved;
-                row(c, 99, wait ? tr("USB 3.0, reboot", "USB 3.0, ребут") : "USB 3.0 [U]", u < 0 ? "—" : u ? tr("ON", "ВКЛ") : tr("off", "выкл"), u == 1 ? BAD : OK);
-            } else if (level == 1) {
-                row(c, 23, tr("Render height", "Высота рендера"), v.renderHeight < 0 ? "—" : std::to_string(v.renderHeight) + "p", GPU);
-                row(c, 61, tr("Screen rate", "Частота экрана"), v.refreshHz < 0 ? "—" : std::to_string(v.refreshHz) + tr(" Hz", " Гц"), RAM);
-                row(c, 99, "FPS", num(v.fps), FAN);
+                row(c, 22, wait ? tr("USB after reboot", "USB после рестарта") : tr("USB mode", "Режим USB"), u < 0 ? "—" : u ? "3.0" : "2.0", wait ? PWR : CPU, 30, cursor == SYS_USB);
+                button(c, 55, 30, tr("Restart the Switch", "Перезагрузить консоль"), PWR, cursor == SYS_REBOOT);
+                button(c, 88, 30, tr("Turn the Switch off", "Выключить консоль"), BAD, cursor == SYS_OFF);
             } else {
-                row(c, 23, tr("Autostart [A]", "Автозапуск [A]"), v.autostart < 0 ? "—" : v.autostart ? tr("ON", "ВКЛ") : tr("off", "выкл"), v.autostart == 1 ? OK : T3);
-                row(c, 61, "swmon", sh.swmon.empty() ? "—" : sh.swmon, CPU);
-                wrap(c, fS, 6, 104, 228, tr("From the next boot", "Со следующего включения"), T3, true);
+                row(c, 22, tr("Start with Switch", "Старт с консолью"), v.autostart < 0 ? "—" : v.autostart ? tr("yes", "да") : tr("no", "нет"), v.autostart == 1 ? OK : PWR, 30, true);
+                const char* ch = v.charger == "enough" ? tr("enough", "хватает") : v.charger == "low" ? tr("too weak", "слабая") : v.charger == "unsupported" ? tr("wrong", "не та") : v.charger == "none" ? tr("none", "нет") : "—";
+                row(c, 55, tr("Charger", "Зарядка"), ch, v.charger == "low" || v.charger == "unsupported" ? BAD : PWR, 30);
+                std::string net = v.net == "ethernet" ? tr("cable", "кабель") : v.net == "wifi" ? "Wi-Fi " + (v.wifiBars < 0 ? std::string() : std::to_string(v.wifiBars) + "/3") : "—";
+                row(c, 88, tr("Network", "Сеть"), net, CPU, 30);
             }
+            text(c, fS, 118, 120, level == 1 ? tr(";  .  choose    Enter press", ";  .  выбрать   Enter нажать") : tr("so the remote works at once", "чтобы пульт работал сразу"), T2, textdatum_t::top_center);
             return;
         }
         case PSET: {
             std::vector<std::pair<std::string, std::string>> items = {
                 {tr("Language", "Язык"), tr("English", "Русский")},
-                {tr("Connection", "Связь"), cfg.apMode ? "Cardputer" : "Wi-Fi"},
+                {tr("Connect via", "Связь"), cfg.apMode ? tr("direct", "напрямую") : tr("router", "роутер")},
                 {tr("Network", "Сеть"), cfg.apMode ? P->apName() : cfg.ssid},
-                {tr("AP password", "Пароль AP"), cfg.apPass},
-                {tr("Switch IP", "IP Switch"), cfg.manualIp.empty() ? (sh.conn == Conn::Online ? sh.ip : tr("auto", "авто")) : cfg.manualIp},
-                {tr("Pairing", "Сопряжение"), sh.paired ? tr("yes", "есть") : tr("no", "нет")},
+                {tr("Own Wi-Fi key", "Свой пароль"), cfg.apPass},
+                {tr("Switch IP", "Адрес консоли"), cfg.manualIp.empty() ? (sh.conn == Conn::Online ? sh.ip : tr("auto", "авто")) : cfg.manualIp},
+                {tr("Control", "Управление"), sh.paired ? tr("allowed", "разрешено") : tr("view only", "только смотреть")},
                 {tr("Brightness", "Яркость"), std::to_string((cfg.brightness + 1) * 25) + "%"},
-                {tr("Snapshot", "Снимок настроек"), ""},
+                {tr("Back up settings", "Копия настроек"), tr("to SD", "на SD")},
                 {tr("About", "О программе"), APP_VERSION}};
             list(c, 21, 6, items);
             return;
@@ -577,6 +666,7 @@ void appButton() {
 }
 
 void appTick() {
+    readOwnBattery();
     P->brightness(cfg.brightness);
     linkNetwork(P->wifiUp(), P->localIp());
     sh = linkGet();
@@ -614,9 +704,12 @@ void appTick() {
         else if (n == "ok:reset") say(tr("Manual clocks removed", "Ручные частоты сняты"));
         else if (n == "ok:saved") say(tr("Saved to the profile", "Записано в профиль"));
         else if (n == "ok:snapshot") say(tr("Snapshot saved on the SD card", "Снимок сохранён на SD"));
-        else if (n == "ok:autoon") say(tr("Autostart on", "Автозапуск включён"));
-        else if (n == "ok:autooff") say(tr("Autostart off", "Автозапуск выключен"));
-        else if (n == "ok:usb30") say(tr("Saved. Reboot the Switch", "Записано. Перезагрузи Switch"));
+        else if (n == "ok:autoon") say(tr("The remote will connect by itself", "Пульт будет подключаться сам"));
+        else if (n == "ok:autooff") say(tr("Start swmon by hand from now", "Теперь swmon вручную"));
+        else if (n == "ok:usb30") say(tr("Saved. Restart the Switch", "Нужна перезагрузка"));
+        else if (n == "ok:reboot") say(tr("Restarting the Switch…", "Перезагружаю консоль…"));
+        else if (n == "ok:off") say(tr("Turning the Switch off…", "Выключаю консоль…"));
+        else if (n == "not_found") say(tr("Update swmon on the Switch", "Обнови swmon на Switch"), BAD);
         else if (n == "ok:paired") { say(tr("Paired", "Сопряжено")); if (screen == PAIRING) screen = MAIN; }
         else if (n == "ok:unpaired") say(tr("Pairing removed", "Сопряжение удалено"));
         else if (n == "over_limit") say(tr("Above the safe limit", "Выше безопасного предела"), BAD);
@@ -693,11 +786,11 @@ void appKey(Key k) {
     if (ch == 'h') { screen = HELP; cursorHelp = 0; return; }
     if (ch == 's') { goPage(PSET); return; }
     if (ch >= '1' && ch <= '9') { goPage(ch - '1'); return; }
-    if (ch == '0') { goPage(PSYS); return; }
+    if (ch == '0') { goPage(PSET); return; }
     if (k.left) { goPage(page - 1); return; }
     if (k.right) { goPage(page + 1); return; }
     if (esc || (k.back && page != PCPU && page != PGPU && page != PRAM)) {
-        if (level) level = 0; else goPage(OVER);
+        if (level) level = cursor = 0; else goPage(OVER);
         return;
     }
     if (ch == 'p') { paused = !paused; say(paused ? tr("Graphs paused", "Графики на паузе") : tr("Graphs running", "Графики идут")); return; }
@@ -716,20 +809,12 @@ void appKey(Key k) {
         if (k.down && cursor + 1 < (int)sh.live.pads.size()) cursor++;
         return;
     }
-    if (page == PSYS && ch == 'a') {
-        int now = sh.live.autostart;
-        if (now >= 0 && canChange())
-            ask(now ? tr("Turn autostart off? swmon will not start after a reboot.", "Выключить автозапуск? После перезагрузки swmon сам не запустится.")
-                    : tr("Start swmon together with the Switch from the next boot?", "Запускать swmon вместе со Switch со следующего включения?"),
-                [now] { linkAutostart(!now); });
-        return;
-    }
-    if (page == PSYS && ch == 'u') {
-        int now = sh.live.usb30Saved >= 0 ? sh.live.usb30Saved : sh.live.usb30;
-        if (now >= 0 && canChange())
-            ask(now ? tr("Turn forced USB 3.0 off? Applies after a reboot.", "Выключить принудительный USB 3.0? Подействует после перезагрузки.")
-                    : tr("Turn forced USB 3.0 on? Gamepads may lag. Applies after a reboot.", "Включить принудительный USB 3.0? Геймпады могут лагать. Подействует после перезагрузки."),
-                [now] { linkUsb30(!now); });
+    if (page == PSYS) {
+        if (sh.conn != Conn::Online || !sh.live.extras) return;
+        if (k.up && cursor > 0) cursor--;
+        if (k.down && cursor + 1 < SYS_COUNT) cursor++;
+        level = sysView(cursor);
+        if (k.enter) sysPress(cursor);
         return;
     }
     if (page == PCHEATS) {
@@ -850,9 +935,10 @@ void appDraw(M5Canvas& c) {
         case HELP: {
             header(c, tr("Keys", "Клавиши") + std::string(cursorHelp ? "  2/2" : "  1/2"));
             const char* rows[][2] = {{", /", tr("pages", "карточки")}, {"; .", tr("up / down", "вверх / вниз")},
-                {"1-9 0", tr("jump to page", "сразу к карточке")}, {"- =", tr("clock, then Enter", "частота, затем Enter")},
+                {"1-9 0", tr("jump to page", "сразу к карточке")}, {"- +", tr("clock, then Enter", "частота, затем Enter")},
                 {"W / G", tr("to profile / governor", "в профиль / говернор")}, {"X", tr("remove manual", "снять ручные")}, {"[ ] P", tr("graph time / pause", "графики: время/пауза")},
-                {"S  `", tr("settings / back", "настройки / назад")}, {"U A", tr("USB 3.0 / autostart", "USB 3.0 / автозапуск")}, {"G0", tr("brightness", "яркость")}};
+                {"S  `", tr("settings / back", "настройки / назад")}, {"Enter", tr("press a button", "нажать кнопку")}, {"G0", tr("brightness", "яркость")}};
+            dots(c, 2, cursorHelp);
             for (int i = 0; i < 5; i++) {
                 text(c, fB, 6, 22 + i * 19, rows[i + cursorHelp * 5][0], T1);
                 text(c, fM, 56, 22 + i * 19, rows[i + cursorHelp * 5][1], T2);

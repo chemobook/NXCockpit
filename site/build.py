@@ -19,7 +19,7 @@ T["en"] = dict(
     desc="Free open-source remote for a modded Nintendo Switch: clocks, temperatures, FPS and graphs on an M5Stack Cardputer ADV or in a browser.",
     h1="Your Switch,<br>at a glance", lead="Clocks, temperatures and graphs on a Cardputer. Over your own Wi-Fi.",
     install="Install", offline="Offline dashboard", keys="Press the arrow keys on the drawing",
-    graphs="Graphs", g_load="CPU and GPU load", g_temp="Temperature and fan", g_power="Battery flow",
+    graphs="Graphs", g_load="CPU and GPU load", g_temp="Memory and temperature", g_power="Temperature and battery flow",
     g_note="A graph covers 1, 2 or 5 minutes; P pauses it. The sharp step is the moment the game was closed.",
     web="No Cardputer? Use a browser", web_text="One file. Opens from disk, needs no internet, only your Wi-Fi.",
     web_get="Download the page", web_how="Open the file and type the console's IP address (on the Switch: System Settings › Internet).",
@@ -27,7 +27,7 @@ T["en"] = dict(
     sw="Switch: add the program", sw_steps=["Download the ZIP and unpack it straight onto the Switch's SD card (top level, not into a folder of its own). Put the card back and start the console.", "That is all: swmon starts by itself together with the console."], sw_get="ZIP for the SD card",
     cp="Cardputer: flash the firmware", cp_steps=["Open this page in Chrome or Edge on a computer.", "Switch the Cardputer off. Hold its <b>G0</b> button, plug the cable into the computer, then let go.", "Press <b>Flash</b> below and pick the Cardputer in the window that opens."],
     cp_btn="Flash", cp_bin="Download .bin", cp_bad="This browser cannot flash. Use Chrome or Edge on a computer, or download the .bin.", cp_pro="For experts, from the command line:",
-    con="Connect", con_steps=["On the Cardputer choose the language, then your home Wi-Fi (2.4 GHz).", "Console not found? Press <b>S</b>, choose <b>Switch IP</b> and type the console's address (on the Switch: System Settings › Internet).", "To change clocks, link the two once: press <b>S</b> › <b>Pairing</b>, then on the Switch hold <b>ZL+ZR</b> and press <b>−</b>."], allkeys="All keys",
+    con="Connect", con_steps=["On the Cardputer choose the language, then your home Wi-Fi (2.4 GHz).", "Console not found? Press <b>S</b>, choose <b>Switch IP</b> and type the console's address (on the Switch: System Settings › Internet).", "To change clocks, link the two once: press <b>S</b> › <b>Control</b>, then on the Switch hold <b>ZL+ZR</b> and press <b>−</b>."], allkeys="All keys",
     safe="Risks and what was tested", risk="Overclocking can cause crashes, overheating and data loss. Back up the SD card and the console's memory (NAND) first. The connection is not encrypted: use it only on your own network.",
     tested="Tested on one Switch OLED (firmware 23.5.0, Atmosphère 1.12.2, Horizon OC 2.6.1) and one Cardputer ADV: home Wi-Fi, automatic search, typed address, pairing, live readings, manual clocks, automatic clock control (governor) off, saving a game profile, gamepads, start with the console, power-off and restart. Not tested yet: sleep in the middle of a game, the Cardputer's own network. Updating the Cardputer resets its settings.",
     rm="Something wrong? How to remove", rm_text="Console does not start? Put the SD card into a computer and delete the folder <code>atmosphere/contents/0100000000005357</code>. That also removes the program; delete <code>config/swmon</code> too if you like.",
@@ -37,7 +37,7 @@ T["ru"] = dict(
     desc="Бесплатный открытый пульт для прошитой Nintendo Switch: частоты, температуры, FPS и графики на M5Stack Cardputer ADV или в браузере.",
     h1="Вся Switch<br>на ладони", lead="Частоты, температуры и графики на Cardputer. По вашему Wi-Fi.",
     install="Установить", offline="Пульт без интернета", keys="Нажимайте стрелки на рисунке",
-    graphs="Графики", g_load="Загрузка ЦП и ГП", g_temp="Температура и вентилятор", g_power="Ток батареи",
+    graphs="Графики", g_load="Загрузка ЦП и ГП", g_temp="Память и температура", g_power="Температура и ток батареи",
     g_note="График показывает 1, 2 или 5 минут, клавиша P ставит паузу. Резкая ступенька — момент, когда закрыли игру.",
     web="Нет Cardputer? Хватит браузера", web_text="Один файл. Открывается с диска, интернет не нужен, только ваш Wi-Fi.",
     web_get="Скачать страницу", web_how="Откройте файл и впишите IP-адрес приставки (на Switch: Системные настройки › Интернет).",
@@ -45,7 +45,7 @@ T["ru"] = dict(
     sw="Switch: добавить программу", sw_steps=["Скачайте ZIP и распакуйте его прямо на SD-карту приставки (в самый верх карты, не в отдельную папку). Верните карту и включите приставку.", "Всё: swmon запускается сам вместе с приставкой."], sw_get="ZIP для SD-карты",
     cp="Cardputer: прошить", cp_steps=["Откройте эту страницу на компьютере в Chrome или Edge.", "Выключите Cardputer. Зажмите на нём кнопку <b>G0</b>, подключите кабель к компьютеру и отпустите кнопку.", "Нажмите ниже <b>Прошить</b> и выберите Cardputer в открывшемся окне."],
     cp_btn="Прошить", cp_bin="Скачать .bin", cp_bad="Этот браузер не прошивает. Откройте Chrome или Edge на компьютере или скачайте .bin.", cp_pro="Для опытных, из командной строки:",
-    con="Подключить", con_steps=["На Cardputer выберите язык, затем домашний Wi-Fi (2,4 ГГц).", "Приставка не нашлась? Нажмите <b>S</b>, выберите <b>IP Switch</b> и впишите адрес приставки (на Switch: Системные настройки › Интернет).", "Чтобы менять частоты, один раз свяжите устройства: <b>S</b> › <b>Сопряжение</b>, затем на Switch зажмите <b>ZL+ZR</b> и нажмите <b>−</b>."], allkeys="Все клавиши",
+    con="Подключить", con_steps=["На Cardputer выберите язык, затем домашний Wi-Fi (2,4 ГГц).", "Приставка не нашлась? Нажмите <b>S</b>, выберите <b>Адрес консоли</b> и впишите адрес приставки (на Switch: Системные настройки › Интернет).", "Чтобы менять частоты, один раз свяжите устройства: <b>S</b> › <b>Управление</b>, затем на Switch зажмите <b>ZL+ZR</b> и нажмите <b>−</b>."], allkeys="Все клавиши",
     safe="Риски и что проверено", risk="Разгон может вызвать зависания, перегрев и порчу данных. Сначала сделайте копию SD-карты и памяти приставки (NAND). Связь не зашифрована: пользуйтесь только в своей сети.",
     tested="Проверено на одной Switch OLED (прошивка 23.5.0, Atmosphère 1.12.2, Horizon OC 2.6.1) и одном Cardputer ADV: домашний Wi-Fi, автопоиск, ввод адреса, сопряжение, живые данные, ручные частоты, отключение автоматической регулировки частот (governor), запись в профиль игры, геймпады, запуск вместе с приставкой, выключение и перезагрузка. Ещё не проверено: сон приставки посреди игры и собственная сеть Cardputer. Обновление Cardputer сбрасывает настройки.",
     rm="Что-то не так? Как удалить", rm_text="Приставка не включается? Вставьте SD-карту в компьютер и удалите папку <code>atmosphere/contents/0100000000005357</code>. Этим же удаляется и сама программа; при желании сотрите и <code>config/swmon</code>.",
@@ -55,7 +55,7 @@ T["es"] = dict(
     desc="Mando libre para una Nintendo Switch modificada: frecuencias, temperaturas, FPS y gráficas en M5Stack Cardputer ADV o en el navegador.",
     h1="Tu Switch,<br>de un vistazo", lead="Frecuencias, temperaturas y gráficas en una Cardputer. Por tu Wi-Fi.",
     install="Instalar", offline="Panel sin internet", keys="Pulsa las flechas del dibujo",
-    graphs="Gráficas", g_load="Carga de CPU y GPU", g_temp="Temperatura y ventilador", g_power="Corriente de batería",
+    graphs="Gráficas", g_load="Carga de CPU y GPU", g_temp="Memoria y temperatura", g_power="Temperatura y corriente",
     g_note="Cada gráfico abarca 1, 2 o 5 minutos; P lo pausa. El salto brusco es el momento en que se cerró el juego.",
     web="¿Sin Cardputer? Usa el navegador", web_text="Un solo archivo. Se abre desde el disco, sin internet, solo tu Wi-Fi.",
     web_get="Descargar la página", web_how="Abre el archivo y escribe la IP de la consola (en la Switch: Configuración de la consola › Internet).",
@@ -63,7 +63,7 @@ T["es"] = dict(
     sw="Switch: añadir el programa", sw_steps=["Descarga el ZIP y descomprímelo directamente en la tarjeta SD de la consola (en la raíz, no en una carpeta aparte). Vuelve a poner la tarjeta y enciende la consola.", "Ya está: swmon arranca solo junto con la consola."], sw_get="ZIP para la SD",
     cp="Cardputer: grabar el firmware", cp_steps=["Abre esta página en Chrome o Edge en un ordenador.", "Apaga la Cardputer. Mantén su botón <b>G0</b>, conecta el cable al ordenador y suelta.", "Pulsa abajo <b>Grabar</b> y elige la Cardputer en la ventana que se abre."],
     cp_btn="Grabar", cp_bin="Descargar .bin", cp_bad="Este navegador no puede grabar. Usa Chrome o Edge en un ordenador, o descarga el .bin.", cp_pro="Para expertos, desde la línea de comandos:",
-    con="Conectar", con_steps=["En la Cardputer elige el idioma y tu Wi-Fi de casa (2,4 GHz).", "¿No encuentra la consola? Pulsa <b>S</b>, elige <b>Switch IP</b> y escribe su dirección (en la Switch: Configuración de la consola › Internet).", "Para cambiar frecuencias, vincula los dos una vez: <b>S</b> › <b>Pairing</b> y en la Switch mantén <b>ZL+ZR</b> y pulsa <b>−</b>."], allkeys="Todas las teclas",
+    con="Conectar", con_steps=["En la Cardputer elige el idioma y tu Wi-Fi de casa (2,4 GHz).", "¿No encuentra la consola? Pulsa <b>S</b>, elige <b>Switch IP</b> y escribe su dirección (en la Switch: Configuración de la consola › Internet).", "Para cambiar frecuencias, vincula los dos una vez: <b>S</b> › <b>Control</b> y en la Switch mantén <b>ZL+ZR</b> y pulsa <b>−</b>."], allkeys="Todas las teclas",
     safe="Riesgos y pruebas", risk="El overclock puede causar cuelgues, sobrecalentamiento y pérdida de datos. Antes haz copia de la SD y de la memoria de la consola (NAND). La conexión no va cifrada: úsala solo en tu propia red.",
     tested="Probado en una Switch OLED (firmware 23.5.0, Atmosphère 1.12.2, Horizon OC 2.6.1) y una Cardputer ADV: Wi-Fi doméstico, búsqueda automática, dirección escrita, emparejado, lecturas en vivo, frecuencias manuales, control automático de frecuencias (governor) apagado, guardar el perfil de un juego, mandos, arranque con la consola, apagado y reinicio. Sin probar: reposo en mitad de un juego y la red propia de la Cardputer. Actualizar la Cardputer borra sus ajustes.",
     rm="¿Algo va mal? Cómo desinstalar", rm_text="¿La consola no arranca? Pon la tarjeta SD en un ordenador y borra la carpeta <code>atmosphere/contents/0100000000005357</code>. Así también se desinstala el programa; si quieres, borra además <code>config/swmon</code>.",
@@ -73,7 +73,7 @@ T["de"] = dict(
     desc="Freie Fernbedienung für eine modifizierte Nintendo Switch: Takte, Temperaturen, FPS und Diagramme auf M5Stack Cardputer ADV oder im Browser.",
     h1="Deine Switch<br>im Blick", lead="Takte, Temperaturen und Diagramme auf dem Cardputer. Über dein WLAN.",
     install="Installieren", offline="Offline-Anzeige", keys="Drück die Pfeiltasten in der Zeichnung",
-    graphs="Diagramme", g_load="CPU- und GPU-Last", g_temp="Temperatur und Lüfter", g_power="Akkustrom",
+    graphs="Diagramme", g_load="CPU- und GPU-Last", g_temp="Speicher und Temperatur", g_power="Temperatur und Akkustrom",
     g_note="Ein Graph zeigt 1, 2 oder 5 Minuten; P hält ihn an. Die scharfe Stufe ist der Moment, in dem das Spiel beendet wurde.",
     web="Kein Cardputer? Browser reicht", web_text="Eine Datei. Öffnet von der Festplatte, ohne Internet, nur dein WLAN.",
     web_get="Seite herunterladen", web_how="Datei öffnen und die IP-Adresse der Konsole eingeben (an der Switch: Systemeinstellungen › Internet).",
@@ -81,7 +81,7 @@ T["de"] = dict(
     sw="Switch: Programm hinzufügen", sw_steps=["ZIP herunterladen und direkt auf die SD-Karte der Konsole entpacken (oberste Ebene, nicht in einen eigenen Ordner). Karte wieder einsetzen und Konsole starten.", "Fertig: swmon startet von selbst zusammen mit der Konsole."], sw_get="ZIP für die SD-Karte",
     cp="Cardputer: Firmware flashen", cp_steps=["Diese Seite in Chrome oder Edge am Computer öffnen.", "Cardputer ausschalten. Taste <b>G0</b> gedrückt halten, Kabel an den Computer anschließen, dann loslassen.", "Unten auf <b>Flashen</b> drücken und im Fenster den Cardputer wählen."],
     cp_btn="Flashen", cp_bin=".bin laden", cp_bad="Dieser Browser kann nicht flashen. Nimm Chrome oder Edge am Computer oder lade die .bin.", cp_pro="Für Fortgeschrittene, über die Kommandozeile:",
-    con="Verbinden", con_steps=["Am Cardputer die Sprache wählen, dann dein WLAN zu Hause (2,4 GHz).", "Konsole nicht gefunden? <b>S</b> drücken, <b>Switch IP</b> wählen und die Adresse eingeben (an der Switch: Systemeinstellungen › Internet).", "Um Takte zu ändern, beide einmal koppeln: <b>S</b> › <b>Pairing</b>, dann an der Switch <b>ZL+ZR</b> halten und <b>−</b> drücken."], allkeys="Alle Tasten",
+    con="Verbinden", con_steps=["Am Cardputer die Sprache wählen, dann dein WLAN zu Hause (2,4 GHz).", "Konsole nicht gefunden? <b>S</b> drücken, <b>Switch IP</b> wählen und die Adresse eingeben (an der Switch: Systemeinstellungen › Internet).", "Um Takte zu ändern, beide einmal koppeln: <b>S</b> › <b>Control</b>, dann an der Switch <b>ZL+ZR</b> halten und <b>−</b> drücken."], allkeys="Alle Tasten",
     safe="Risiken und Tests", risk="Übertakten kann Abstürze, Überhitzung und Datenverlust verursachen. Vorher SD-Karte und Konsolenspeicher (NAND) sichern. Die Verbindung ist unverschlüsselt: nur im eigenen Netz nutzen.",
     tested="Getestet mit einer Switch OLED (Firmware 23.5.0, Atmosphère 1.12.2, Horizon OC 2.6.1) und einem Cardputer ADV: Heim-WLAN, automatische Suche, eingegebene Adresse, Koppeln, Live-Werte, manuelle Takte, automatische Taktregelung (Governor) aus, Spielprofil speichern, Gamepads, Start mit der Konsole, Ausschalten und Neustart. Noch nicht getestet: Ruhemodus mitten im Spiel, eigenes Netz des Cardputers. Ein Update setzt seine Einstellungen zurück.",
     rm="Probleme? Entfernen", rm_text="Die Konsole startet nicht? SD-Karte in den Computer stecken und den Ordner <code>atmosphere/contents/0100000000005357</code> löschen. Damit ist auch das Programm entfernt; auf Wunsch zusätzlich <code>config/swmon</code> löschen.",
@@ -91,7 +91,7 @@ T["fr"] = dict(
     desc="Télécommande libre pour une Nintendo Switch modifiée : fréquences, températures, FPS et graphiques sur M5Stack Cardputer ADV ou dans le navigateur.",
     h1="Votre Switch<br>d'un coup d'œil", lead="Fréquences, températures et graphiques sur un Cardputer. Par votre Wi-Fi.",
     install="Installer", offline="Tableau hors ligne", keys="Appuyez sur les flèches du dessin",
-    graphs="Graphiques", g_load="Charge CPU et GPU", g_temp="Température et ventilateur", g_power="Courant batterie",
+    graphs="Graphiques", g_load="Charge CPU et GPU", g_temp="Mémoire et température", g_power="Température et courant",
     g_note="Un graphique couvre 1, 2 ou 5 minutes ; P le met en pause. La marche nette est le moment où le jeu a été fermé.",
     web="Pas de Cardputer ? Le navigateur suffit", web_text="Un seul fichier. S'ouvre depuis le disque, sans internet, juste votre Wi-Fi.",
     web_get="Télécharger la page", web_how="Ouvrez le fichier et saisissez l'adresse IP de la console (sur la Switch : Paramètres de la console › Internet).",
@@ -99,7 +99,7 @@ T["fr"] = dict(
     sw="Switch : ajouter le programme", sw_steps=["Téléchargez le ZIP et décompressez-le directement sur la carte SD de la console (à la racine, pas dans un dossier à part). Remettez la carte et allumez la console.", "C'est tout : swmon démarre tout seul avec la console."], sw_get="ZIP pour la carte SD",
     cp="Cardputer : flasher", cp_steps=["Ouvrez cette page dans Chrome ou Edge sur ordinateur.", "Éteignez le Cardputer. Maintenez son bouton <b>G0</b>, branchez le câble à l'ordinateur, puis relâchez.", "Appuyez ci-dessous sur <b>Flasher</b> et choisissez le Cardputer dans la fenêtre."],
     cp_btn="Flasher", cp_bin="Télécharger .bin", cp_bad="Ce navigateur ne peut pas flasher. Utilisez Chrome ou Edge sur ordinateur, ou téléchargez le .bin.", cp_pro="Pour les experts, en ligne de commande :",
-    con="Connecter", con_steps=["Sur le Cardputer, choisissez la langue puis le Wi-Fi de la maison (2,4 GHz).", "Console introuvable ? Appuyez sur <b>S</b>, choisissez <b>Switch IP</b> et saisissez son adresse (sur la Switch : Paramètres de la console › Internet).", "Pour modifier les fréquences, associez les deux une fois : <b>S</b> › <b>Pairing</b>, puis sur la Switch maintenez <b>ZL+ZR</b> et appuyez sur <b>−</b>."], allkeys="Toutes les touches",
+    con="Connecter", con_steps=["Sur le Cardputer, choisissez la langue puis le Wi-Fi de la maison (2,4 GHz).", "Console introuvable ? Appuyez sur <b>S</b>, choisissez <b>Switch IP</b> et saisissez son adresse (sur la Switch : Paramètres de la console › Internet).", "Pour modifier les fréquences, associez les deux une fois : <b>S</b> › <b>Control</b>, puis sur la Switch maintenez <b>ZL+ZR</b> et appuyez sur <b>−</b>."], allkeys="Toutes les touches",
     safe="Risques et essais", risk="L'overclocking peut provoquer plantages, surchauffe et perte de données. Sauvegardez d'abord la carte SD et la mémoire de la console (NAND). La connexion n'est pas chiffrée : uniquement sur votre propre réseau.",
     tested="Testé sur une Switch OLED (firmware 23.5.0, Atmosphère 1.12.2, Horizon OC 2.6.1) et un Cardputer ADV : Wi-Fi domestique, recherche automatique, adresse saisie, appairage, mesures en direct, fréquences manuelles, réglage automatique des fréquences (governor) coupé, enregistrement d'un profil de jeu, manettes, démarrage avec la console, extinction et redémarrage. Pas encore testé : mise en veille en plein jeu, réseau propre du Cardputer. Une mise à jour efface ses réglages.",
     rm="Un problème ? Désinstallation", rm_text="La console ne démarre pas ? Mettez la carte SD dans un ordinateur et supprimez le dossier <code>atmosphere/contents/0100000000005357</code>. Cela désinstalle aussi le programme ; supprimez également <code>config/swmon</code> si vous le souhaitez.",
@@ -109,7 +109,7 @@ T["zh"] = dict(
     desc="开源免费的 Nintendo Switch（已改机）遥控器：在 M5Stack Cardputer ADV 或浏览器上查看频率、温度、FPS 和曲线。",
     h1="Switch 状态<br>一眼看清", lead="频率、温度和曲线，显示在 Cardputer 上。走你自己的 Wi-Fi。",
     install="安装", offline="离线面板", keys="点击图上的方向键",
-    graphs="曲线图", g_load="CPU 与 GPU 负载", g_temp="温度与风扇", g_power="电池电流",
+    graphs="曲线图", g_load="CPU 与 GPU 负载", g_temp="内存与温度", g_power="温度与电池电流",
     g_note="曲线图显示 1、2 或 5 分钟，按 P 暂停。陡降处是游戏关闭的时刻。",
     web="没有 Cardputer？用浏览器", web_text="单个文件。从本地打开，无需互联网，只需你的 Wi-Fi。",
     web_get="下载页面", web_how="打开文件，输入主机的 IP 地址（在 Switch 上：设置 › 互联网）。",
@@ -117,7 +117,7 @@ T["zh"] = dict(
     sw="Switch：添加程序", sw_steps=["下载 ZIP，直接解压到主机的 SD 卡最外层（不要放进单独的文件夹）。插回卡并开机。", "完成：swmon 会随主机自动启动。"], sw_get="SD 卡 ZIP",
     cp="Cardputer：刷写固件", cp_steps=["在电脑的 Chrome 或 Edge 中打开本页。", "将 Cardputer 关机。按住它的 <b>G0</b> 键，把线插到电脑上，然后松开。", "点击下方的<b>刷写</b>按钮，在弹出的窗口中选择 Cardputer。"],
     cp_btn="刷写", cp_bin="下载 .bin", cp_bad="此浏览器无法刷写。请用电脑上的 Chrome 或 Edge，或下载 .bin。", cp_pro="高级用户可用命令行：",
-    con="连接", con_steps=["在 Cardputer 上选择语言，再选家里的 Wi-Fi（2.4 GHz）。", "找不到主机？按 <b>S</b>，选择 <b>Switch IP</b>，输入主机地址（在 Switch 上：设置 › 互联网）。", "要修改频率，需先配对一次：<b>S</b> › <b>Pairing</b>，然后在 Switch 上按住 <b>ZL+ZR</b> 再按 <b>−</b>。"], allkeys="全部按键",
+    con="连接", con_steps=["在 Cardputer 上选择语言，再选家里的 Wi-Fi（2.4 GHz）。", "找不到主机？按 <b>S</b>，选择 <b>Switch IP</b>，输入主机地址（在 Switch 上：设置 › 互联网）。", "要修改频率，需先配对一次：<b>S</b> › <b>Control</b>，然后在 Switch 上按住 <b>ZL+ZR</b> 再按 <b>−</b>。"], allkeys="全部按键",
     safe="风险与测试范围", risk="超频可能导致死机、过热和数据丢失。请先备份 SD 卡和主机存储（NAND）。连接未加密，只在自己的网络中使用。",
     tested="仅在一台 Switch OLED（固件 23.5.0、Atmosphère 1.12.2、Horizon OC 2.6.1）和一台 Cardputer ADV 上测试：家用 Wi-Fi、自动搜索、手动地址、配对、实时数据、手动频率、关闭自动调频（governor）、保存游戏配置、手柄、随主机启动、关机与重启。尚未测试：游戏中途休眠、Cardputer 自建网络。更新固件会清除其设置。",
     rm="出问题了？如何删除", rm_text="主机无法开机？把 SD 卡插到电脑上，删除文件夹 <code>atmosphere/contents/0100000000005357</code>。这样程序也就卸载了；如需要，可一并删除 <code>config/swmon</code>。",
@@ -171,7 +171,7 @@ footer{border-top:1px solid var(--line);padding:30px 0 46px;color:var(--mut);fon
 """
 
 # Screens reachable with the arrow keys on the drawn Cardputer: rows are pages (left/right), columns go down.
-PAGES = [["over", "over2", "load-graph", "mem-graph"], ["cpu", "cpu-graph"], ["gpu"], ["temp-graph"], ["power-graph"], ["profile"]]
+PAGES = [["over", "over2", "load-graph", "mem-graph"], ["cpu", "cpu-graph"], ["gpu"], ["ram"], ["system", "system2", "system3"], ["sensors", "power", "sens-graph"], ["profile"]]
 
 JS = """<script>(function(){var d=document.getElementById('demo');if(!d)return;var P=%s,p=0,l=0,i=d.querySelector('.big img'),s=d.querySelector('#lcd'),base=d.dataset.base,touched=false;
 function show(){var u=base+P[p][l]+'.svg';i.src=u;s.setAttribute('href',u)}
@@ -311,7 +311,7 @@ def page(lang):
 <div><h1>{t["h1"]}</h1><p class="lead">{t["lead"]}</p><div class="btns"><a class="btn" href="#setup">{t["install"]}</a><a class="btn alt" href="#web">{t["offline"]}</a></div></div>
 <div id="demo" data-base="{s}">{device(s + "over.svg")}<div class="lcd big"><img src="{s}over.svg" width="960" height="540" alt="NXCockpit, Cardputer ADV"></div><p class="hint">{t["keys"]}</p></div>
 </div>
-<section><h2>{t["graphs"]}</h2><div class="three">{mini(s + "load-graph.svg", t["g_load"])}{mini(s + "temp-graph.svg", t["g_temp"])}{mini(s + "power-graph.svg", t["g_power"])}</div><p class="note">{t["g_note"]}</p></section>
+<section><h2>{t["graphs"]}</h2><div class="three">{mini(s + "load-graph.svg", t["g_load"])}{mini(s + "mem-graph.svg", t["g_temp"])}{mini(s + "sens-graph.svg", t["g_power"])}</div><p class="note">{t["g_note"]}</p></section>
 <section id="web"><div class="web"><div><h2>{t["web"]}</h2><p class="lead">{t["web_text"]}</p><p><a class="btn" href="{up}offline/nxcockpit.html" download="nxcockpit.html">{t["web_get"]}</a></p><p class="lead">{t["web_how"]}</p></div>
 <div class="win"><i></i><i></i><i></i><img src="{web}" width="1100" height="690" loading="lazy" alt="{t["offline"]}"></div></div></section>
 <section id="setup"><h2>{t["setup"]}</h2>{setup}</section>

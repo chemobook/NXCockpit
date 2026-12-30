@@ -77,6 +77,8 @@ struct Cardputer : Platform {
         return true;
     }
     int battery() override { return M5Cardputer.Power.getBatteryLevel(); }
+    // The ADV board has no charge sensor. A computer on the USB port is the one case that can be seen.
+    bool usbHost() override { return HWCDC::isPlugged(); }
     void brightness(int level) override {
         if (level == lastBright) return;
         lastBright = level;
