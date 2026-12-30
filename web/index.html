@@ -172,6 +172,9 @@ details summary{cursor:pointer;font-weight:700}details>*+*{margin-top:8px}
         <div class="k" data-t="aboutconsole"></div>
         <div id="pads" class="row"></div>
         <p class="muted small row" id="hw"></p>
+        <label class="row small" id="unlockrow" hidden><input type="checkbox" id="unlock"><span data-t="unlock"></span></label>
+        <p class="muted small" id="unlockhelp" hidden data-t="unlockhelp"></p>
+        <p class="note small" id="unlockold" hidden data-t="unlockold"></p>
         <div id="pairedtools">
           <div class="row"><button id="snapshot" data-t="snapshot"></button><button id="forget" data-t="forget"></button></div>
           <p class="muted small row" data-t="snaphelp"></p>
@@ -189,6 +192,7 @@ en:{tabmain:"Console",tabuv:"Undervolt",uvopen:"Open",
 uvintro:"Undervolt means the same clock on less voltage: less heat, longer battery, sometimes higher clocks. Every chip is different. Too little voltage causes crashes and freezes, so change one thing at a time, one step at a time.",
 uvtry:"Try after restart",uvresetsliders:"Reset sliders",uvkeep:"Keep these values",uvrestart:"Restart the console",uvcancel:"Cancel the trial",uvautostart:"Turn swmon autostart on",
 uvpair:"To change anything, pair the page with the console on the Console tab first.",
+unlock:"Skip the lock screen after the console starts",unlockhelp:"swmon presses HOME by itself. It always does so after a restart from this page or the remote and during an undervolt trial; this switch is for every other start. Anyone who picks up the console gets straight to the menu. Needs swmon autostart.",unlockold:"After a restart the console waits on the lock screen: press the same button three times. Without that a docked console falls asleep and leaves the network. swmon 0.6.3 can do it for you.",
 uvtryhelp:"The new values work for one boot only. If you do not press Keep, the next restart brings the old ones back.",
 uvold:"Undervolt needs swmon 0.6.0 or newer on the console.",
 uvarmed:"Written: {0}. Restart the console to try it.",uvrunning:"Trial running: {0}. Play and test. If all is well press Keep. A restart or a freeze brings the old values back.",
@@ -232,6 +236,7 @@ ru:{tabmain:"Приставка",tabuv:"Андервольт",uvopen:"Откры
 uvintro:"Андервольт: та же частота при меньшем напряжении. Меньше нагрев, дольше батарея, иногда доступны частоты выше. Чипы у всех разные. Если напряжения мало, игры вылетают и консоль виснет, поэтому меняйте по одной настройке и по одному шагу.",
 uvtry:"Пробовать после перезагрузки",uvresetsliders:"Вернуть ползунки",uvkeep:"Оставить эти значения",uvrestart:"Перезагрузить приставку",uvcancel:"Отменить пробу",uvautostart:"Включить автозапуск swmon",
 uvpair:"Чтобы что-то менять, сначала сопрягите страницу с приставкой на вкладке «Приставка».",
+unlock:"Без блокировки: открывать меню самой после включения",unlockhelp:"swmon сама нажимает HOME. После перезагрузки с этой страницы или с пульта и во время пробы андервольта она делает это всегда, а переключатель нужен для остальных включений. Взявший приставку сразу попадёт в меню. Нужен автозапуск swmon.",unlockold:"После перезагрузки приставка ждёт на экране блокировки: нажмите три раза одну и ту же кнопку. Иначе приставка в доке уснёт и пропадёт из сети. swmon 0.6.3 умеет делать это сама.",
 uvtryhelp:"Новые значения действуют один запуск. Если не нажать «Оставить», следующая перезагрузка вернёт старые.",
 uvold:"Для андервольта на приставке нужна программа swmon 0.6.0 или новее.",
 uvarmed:"Записано: {0}. Перезагрузите приставку, чтобы попробовать.",uvrunning:"Идёт проба: {0}. Играйте и проверяйте. Всё хорошо: нажмите «Оставить». Перезагрузка или зависание вернут старые значения.",
@@ -328,6 +333,9 @@ function renderPads(){
  const names={pro:"Pro Controller",joycons:"Joy-Con",joy_left:"Joy-Con L",joy_right:"Joy-Con R",handheld:"Joy-Con"};
  const list=p.map(x=>chip(x.player?x.player+".":"",[names[x.type]||x.type,x.player?({bluetooth:"Bluetooth",usb:"USB"}[x.conn]||""):t.handheldpad,x.battery==null?"":"~"+x.battery*25+"%"+(x.charging?" ⚡":"")].filter(Boolean).join(" · ")));
  $("pads").replaceChildren(el("span","muted",t.pads+":"),...(list.length?list:[el("span",null,t.nopads)]))}
+function renderUnlock(){const has=!!state&&typeof state.unlock==="boolean";
+ $("unlockrow").hidden=$("unlockhelp").hidden=!has;$("unlockold").hidden=!state||has;
+ if(has){$("unlock").checked=state.unlock;$("unlock").disabled=!token||!live}}
 function renderHw(){if(!hw){$("hw").textContent="";return}const s=hw.speedo||{},d=hw.dram||{};
  $("hw").textContent="Speedo CPU "+num(s.cpu)+" · GPU "+num(s.gpu)+" · SoC "+num(s.soc)+" · RAM "+num(d.gb)+" GB (id "+num(d.id)+")"}
 function renderWho(){if(info)$("who").textContent=[info.name,"FW "+info.fw,"AMS "+info.ams,"swmon "+info.swmon,base.replace(/:8765$/,"")].join(" · ")}
@@ -437,7 +445,7 @@ function renderPair(){
  $("paircard").hidden=!!token;$("pairedtools").hidden=!token;$("pair").disabled=!!pairing;$("paircancel").hidden=!pairing;
  $("countdown").textContent=pairing&&pairing.left!=null?fill(t.waiting,pairing.left):""}
 function renderStatus(){const s=$("status");s.replaceChildren();if(!info){$("tabs").hidden=true;return}s.append(el("span",live?"dot":"dot off"),live?t.online1:t.lost);$("live").classList.toggle("stale",!live)}
-function renderAll(){renderWho();renderStatus();renderMetrics();renderGame();renderPads();renderHw();renderClocks();renderCheats(true);renderPair();cards.forEach(draw);uvBanner()}
+function renderAll(){renderWho();renderStatus();renderMetrics();renderGame();renderPads();renderUnlock();renderHw();renderClocks();renderCheats(true);renderPair();cards.forEach(draw);uvBanner()}
 
 function setLang(l){lang=l;t=T[l];store.set("nxc.lang",l);document.documentElement.lang=l;$("lang").textContent=l=="ru"?"EN":"RU";
  document.querySelectorAll("[data-t]").forEach(e=>e.textContent=t[e.dataset.t]);$("addr").placeholder=t.addr;$("search").placeholder=t.search;
@@ -484,7 +492,7 @@ function openLive(my){
 function update(s){
  const back=!live,mode=state&&state.mode;state=s;live=true;
  for(const c of cards){const v=c.m.val(s);if(v!=null){c.data.push(v);if(c.data.length>600)c.data.shift()}}
- renderStatus();renderMetrics();cards.forEach(draw);renderGame();renderPads();
+ renderStatus();renderMetrics();cards.forEach(draw);renderGame();renderPads();renderUnlock();
  // the clock list depends on the mode (dock or handheld)
  if((back||mode!==s.mode))loadFreqs(session);
  renderClocks();uvBanner();
@@ -515,6 +523,7 @@ $("reset").onclick=async()=>{clockRows.forEach(r=>{r.sel.value="0";r.sel.blur()}
  if(!await change("/api/v1/clock/override",{method:"POST",body:{cpu_mhz:0,gpu_mhz:0,ram_mhz:0}}))return;
  if(state&&state.governor!==undefined){await change("/api/v1/governor",{method:"POST",body:{reset:true}});govTouched=false}renderClocks()};
 $("govoff").onclick=async()=>{if(await change("/api/v1/governor",{method:"POST",body:{cpu:false,gpu:false}})){govTouched=true;renderClocks()}};
+$("unlock").onchange=async()=>{const i=$("unlock");i.disabled=true;if(!await change("/api/v1/unlock",{method:"POST",body:{enabled:i.checked}}))i.checked=!i.checked;i.disabled=false};
 $("snapshot").onclick=()=>change("/api/v1/snapshot",{method:"POST"},r=>t.saved+r.path);
 $("forget").onclick=async()=>{if(!confirm(t.forgetq))return;if(await change("/api/v1/pair",{method:"DELETE"}))unpair()};
 $("rename").onclick=()=>{$("nameform").hidden=false;$("name").value=gameName(tidNow())||"";$("name").dataset.tid=tidNow();$("name").focus()};
