@@ -15,8 +15,8 @@ NXCockpit состоит из программы на приставке и кл
 
 | Часть | Что это | Состояние |
 |---|---|---|
-| [`switch/`](switch/) | **swmon**, фоновая программа (sysmodule) на Switch | версия 0.5.0 |
-| [`cardputer/`](cardputer/) | карманный пульт на Cardputer ADV | версия 0.3.5 |
+| [`switch/`](switch/) | **swmon**, фоновая программа (sysmodule) на Switch | версия 0.6.0 |
+| [`cardputer/`](cardputer/) | карманный пульт на Cardputer ADV | версия 0.5.0 |
 | [`web/`](web/) | страница в браузере | чтение проверено на приставке (файл с диска, Chrome); изменения не проверены |
 
 ### Что умеет программа на приставке
@@ -28,6 +28,21 @@ NXCockpit состоит из программы на приставке и кл
 - Снимок рабочих настроек (`config.ini`, `hoc.kip`, `hekate_ipl.ini`) на SD-карту.
 - С версии 0.4.4: геймпады (номер игрока, Bluetooth или USB, заряд), блок питания, сеть, высота рендера и частота экрана, переключатели принудительного USB 3.0 и автозапуска.
 - С версии 0.5.0: перезагрузка и выключение приставки с пульта.
+- С версии 0.6.0: [андервольт с безопасным откатом](#андервольт).
+
+### Андервольт
+
+Та же частота при меньшем напряжении: меньше нагрев и расход. Настраивается ползунками на Cardputer (экспертный режим, клавиша `U`) или на вкладке «Андервольт» локальной страницы, где есть пояснения, порядок настройки и проверка стабильности.
+
+Менять можно уровни UV ЦП, минимальные напряжения ЦП и ГП, таблицу UV ГП и сдвиг напряжения ГП. Horizon OC хранит их в `hoc.kip`, поэтому они действуют после перезагрузки. Безопасность устроена так:
+
+1. «Пробовать»: swmon записывает новые значения и запоминает старые. За одну пробу в сторону меньшего напряжения можно сделать только небольшой шаг.
+2. Приставка перезагружается и работает на новых значениях. swmon при запуске сразу возвращает на карту старые.
+3. Всё хорошо: «Оставить». Зависло, вылетело, перезагрузилось: включите снова, старые значения уже на месте.
+
+Если приставка не доходит до запуска swmon, загрузите её в hekate пунктом без `kip1` (в UltraNX это Safe Mode): swmon вернёт значения. Запасной путь: скопировать папки `atmosphere` и `config` из `/config/swmon/uv/restore/` в корень SD-карты на компьютере. Нужен автозапуск swmon.
+
+**Состояние:** проверено в эмуляторе на компьютере. На приставке запись напряжений ещё не проверялась.
 
 ### Что нужно
 
@@ -53,7 +68,7 @@ NXCockpit состоит из программы на приставке и кл
 - Связь идёт по обычному HTTP без шифрования. Не используйте в общих и чужих сетях.
 - Нажатие на приставке подтверждает **последний** запрос на сопряжение. Сопрягайте только в доверенной сети.
 - Частоты принимаются только из списка Horizon OC (и стандартной сетки частот для профилей), ЦП и ГП не выше встроенных пределов. Для ОЗУ отдельного предела нет.
-- Перед изменением профиля сохраняется копия в `/config/swmon/backup/`. Напряжения программа не меняет.
+- Перед изменением профиля сохраняется копия в `/config/swmon/backup/`. Напряжения программа меняет только через пробу андервольта (см. выше).
 
 ---
 
@@ -63,13 +78,15 @@ NXCockpit is a program on the console plus clients that talk to it over a small 
 
 | Part | What it is | State |
 |---|---|---|
-| [`switch/`](switch/) | **swmon**, a background program (sysmodule) on the Switch | version 0.5.0 |
-| [`cardputer/`](cardputer/) | pocket remote on Cardputer ADV | version 0.3.5 |
+| [`switch/`](switch/) | **swmon**, a background program (sysmodule) on the Switch | version 0.6.0 |
+| [`cardputer/`](cardputer/) | pocket remote on Cardputer ADV | version 0.5.0 |
 | [`web/`](web/) | the same in a browser | reading tested on a console (file from disk, Chrome); changes not tested |
 
-**The sysmodule** reports CPU/GPU/RAM clocks, load, voltages, temperatures, fan, battery, FPS (with SaltyNX) and the running game; reads and writes Horizon OC game profiles; sets temporary clocks; restarts or turns off the console; and saves a snapshot of working settings.
+**The sysmodule** reports CPU/GPU/RAM clocks, load, voltages, temperatures, fan, battery, FPS (with SaltyNX) and the running game; reads and writes Horizon OC game profiles; sets temporary clocks; restarts or turns off the console; saves a snapshot of working settings; and tries undervolt settings safely.
 
 Cheat files for the running game are read by Atmosphère from `/atmosphere/contents/<Title ID>/cheats/<Build ID>.txt`.
+
+**Undervolt (swmon 0.6.0).** CPU UV levels, CPU and GPU minimum voltages, the GPU UV table and offset, set with sliders on the Cardputer (expert mode, key `U`) or on the Undervolt tab of the local page, which also explains them. They live in `hoc.kip` and apply after a restart, so a change is a one-boot trial: swmon writes the new values, puts the old ones back on the card as soon as the console has started on the new ones, and keeps them only when you press Keep. A freeze or restart therefore returns to the old values. If the console does not reach swmon, start it from a hekate entry without `kip1`, or copy `atmosphere` and `config` from `/config/swmon/uv/restore/` to the root of the SD card. Needs swmon autostart. Tested in the computer emulator only; writing voltages has not been tested on a console yet.
 
 **Requirements:** Atmosphère and [Horizon OC](https://github.com/Horizon-OC/Horizon-OC). Tested on one console and one Cardputer ADV only: Switch OLED, firmware 23.5.0, Atmosphère 1.12.2, Horizon OC 2.6.1 (swmon 0.5.0, firmware 0.3.3). Sleep in the middle of a game and the Cardputer's own network were not tested separately.
 
