@@ -630,6 +630,21 @@ void unitPage(M5Canvas& c, int unit) {
         std::string name = over ? tr("Overclock +", "Разгон +") + std::to_string(over) + "%" : u.overrideMhz ? tr("Manual", "Вручную") : tr("Speed", "Скорость");
         gauge(c, 45, name, part, num(u.mhz, tr(" MHz", " МГц")), -999, false, u.overrideMhz ? 0xFFD23F : T1);
         gauge(c, 68, tr("Heat", "Нагрев"), warmth(t), deg(t));
+        if (unit == 2)  // how full the memory is
+            gauge(c, 91, tr("In use", "Занято"), sh.live.ramTotal > 0 ? (float)sh.live.ramUsed / sh.live.ramTotal : -1,
+                  sh.live.ramUsed < 0 ? "—" : dec(sh.live.ramUsed / 1024.0f, tr(" GB", " ГБ")));
+        else
+            gauge(c, 91, tr("Voltage", "Напряжение"), u.mv < 0 ? -1 : (u.mv - 500) / 700.0f, num(u.mv, tr(" mV", " мВ")));
+        // the bottom strip: what the governor does (or what to press) on the left, the clock on the right
+        bool waiting = pending[unit];
+        std::string note = !sh.paired ? tr("not paired: S", "нет пары: S") : waiting ? tr("Enter yes · W", "Enter да · W")
+                         : gov == 1 ? tr("governor ON · G", "говернор ВКЛ · G") : gov == 0 && unit < 2 ? tr("governor off · G", "говернор выкл · G")
+                         : tr("target", "цель");
+        uint32_t ink = !sh.paired ? PWR : waiting ? OK : gov == 1 ? PWR : T2;
+        int shown = waiting ? pending[unit] : goal ? goal : u.mhz;
+        c.fillRoundRect(3, 113, 228, 21, 4, waiting ? SEL : PANEL);
+        text(c, fS, 9, 129, note, ink, textdatum_t::baseline_left);
+        text(c, fB, 225, 129, "−  " + std::to_string(shown) + "  +", T1, textdatum_t::baseline_right);
     } else {
     c.fillRoundRect(3, 22, 126, 64, 4, PANEL);
     c.fillRect(3, 26, 3, 56, color);
@@ -642,6 +657,7 @@ void unitPage(M5Canvas& c, int unit) {
     std::string extra = unit == 2 ? (sh.live.ramUsed < 0 ? "" : dec(sh.live.ramUsed / 1024.0f, "G")) : num(u.mv, "mV");
     text(c, fS, 139, 67, num((int)lroundf(u.load), "%") + " · " + extra, T2);
     }
+    if (!cfg.expert) return;
     int base = goal ? goal : u.mhz;
     c.fillRoundRect(3, 89, 230, 44, 4, pending[unit] ? SEL : PANEL);
     text(c, fT, 120, 90, "−   " + std::to_string(pending[unit] ? pending[unit] : base) + "   +", pending[unit] ? T1 : T3, textdatum_t::top_center);
