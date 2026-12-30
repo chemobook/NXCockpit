@@ -360,6 +360,9 @@ std::string handle(const std::string& method, const std::string& path, const std
         std::string msg;
         std::string code = path == "/api/v1/uv/try" ? uv::tryValues(body, freshState().autostart, msg)
                            : path == "/api/v1/uv/keep" ? uv::keep(msg) : uv::cancel(msg);
+        std::string who = "?";
+        for (auto& c : g_pair.clients()) if (c.token == auth.substr(7)) who = c.name;
+        platLog("uv: %s asked by '%s': %s", path.c_str() + 11, who.c_str(), code.empty() ? "done" : code.c_str());
         g_stateAt = 0;
         if (!code.empty()) return error(code == "internal" ? 500 : code == "bad_request" ? 400 : 409, code.c_str(), msg);
         return reply(200, path == "/api/v1/uv/try" ? "{\"ok\":true,\"reboot_required\":true}" : "{\"ok\":true}");

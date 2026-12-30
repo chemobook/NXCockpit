@@ -649,13 +649,13 @@ uint32_t platMaxRamKhz() {
 }
 
 void platLog(const char* fmt, ...) {
-    // Appends to /config/swmon/log.txt, trimmed at 64 KB.
+    // Appends to /config/swmon/log.txt, one older file is kept past 64 KB.
     static bool trimmed = false;
     const char* path = "/config/swmon/log.txt";
     if (!trimmed) {
         trimmed = true;
         FILE* t = fopen(path, "rb");
-        if (t) { fseek(t, 0, SEEK_END); long sz = ftell(t); fclose(t); if (sz > 65536) remove(path); }
+        if (t) { fseek(t, 0, SEEK_END); long sz = ftell(t); fclose(t); if (sz > 65536) { const char* old = "/config/swmon/log.old.txt"; remove(old); rename(path, old); } }
     }
     FILE* f = fopen(path, "ab");
     if (!f) return;
