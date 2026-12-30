@@ -473,7 +473,7 @@ void onBar(M5Canvas& c, Font& f, int x, int y, const std::string& s, uint32_t co
 }
 // One line of the simple mode: a wide bar filled up to `part` (0..1), green through amber to red along
 // its length, with the name, the value and the temperature of that part written inside it.
-void gauge(M5Canvas& c, int y, const std::string& label, float part, const std::string& value, float temp = -999, bool die = false, uint32_t ink = T1) {
+void gauge(M5Canvas& c, int y, const std::string& label, float part, const std::string& value, float temp = -999, bool die = false, uint32_t ink = T1, float mark = -1) {
     constexpr int X = 3, W = 228, H = 21;
     c.fillRect(X, y, W, H, GRID);
     int n = part < 0 ? 0 : (int)lroundf(std::min(part, 1.0f) * W);
@@ -485,6 +485,9 @@ void gauge(M5Canvas& c, int y, const std::string& label, float part, const std::
         uint32_t col = mix(16) | mix(8) | mix(0);
         c.drawFastVLine(X + i, y, H, col);
     }
+    constexpr uint32_t MARK = 0x3CFF5A;  // uint32_t: read as RGB888
+    if (mark >= 0)  // two notches, above and below the writing
+        for (int my : {y, y + H - 4}) c.fillRect(X + (int)lroundf(mark * W) - 2, my, 5, 4, MARK);
     for (int dx : {X, X + W - 1}) { c.drawPixel(dx, y, BG); c.drawPixel(dx, y + H - 1, BG); }  // soft corners
     int base = y + 16;
     onBar(c, fM, X + 6, base, label, ink, textdatum_t::baseline_left);
@@ -633,18 +636,24 @@ void unitPage(M5Canvas& c, int unit) {
         if (unit == 2)  // how full the memory is
             gauge(c, 91, tr("In use", "Занято"), sh.live.ramTotal > 0 ? (float)sh.live.ramUsed / sh.live.ramTotal : -1,
                   sh.live.ramUsed < 0 ? "—" : dec(sh.live.ramUsed / 1024.0f, tr(" GB", " ГБ")));
-        else
-            gauge(c, 91, tr("Voltage", "Напряжение"), u.mv < 0 ? -1 : (u.mv - 500) / 700.0f, num(u.mv, tr(" mV", " мВ")));
+        else {
+            // Green line: about what a Mariko console takes at Nintendo's own clock (Horizon OC tables, speedo
+            // near 1650: CPU 1020 MHz, GPU 460 handheld / 768 dock). The name turns red above the guide's limit.
+            int stock = sh.soc != "mariko" ? 0 : unit == 0 ? 640 : sh.live.mode == "docked" ? 645 : 610;
+            gauge(c, 91, tr("Voltage", "Напряжение"), u.mv < 0 ? -1 : (u.mv - 500) / 700.0f, num(u.mv, tr(" mV", " мВ")),
+                  -999, false, u.mv > (unit == 0 ? 1120 : 825) ? 0xFF9A9A : T1, stock ? (stock - 500) / 700.0f : -1);
+        }
         // the bottom strip: what the governor does (or what to press) on the left, the clock on the right
         bool waiting = pending[unit];
-        std::string note = !sh.paired ? tr("not paired: S", "нет пары: S") : waiting ? tr("Enter yes · W", "Enter да · W")
+        std::string note = !sh.paired ? tr("not paired: S", "нет пары: S") : waiting ? tr("Enter yes · W save", "Enter да · W сохранить")
                          : gov == 1 ? tr("governor ON · G", "говернор ВКЛ · G") : gov == 0 && unit < 2 ? tr("governor off · G", "говернор выкл · G")
                          : tr("target", "цель");
         uint32_t ink = !sh.paired ? PWR : waiting ? OK : gov == 1 ? PWR : T2;
         int shown = waiting ? pending[unit] : goal ? goal : u.mhz;
         c.fillRoundRect(3, 113, 228, 21, 4, waiting ? SEL : PANEL);
         text(c, fS, 9, 129, note, ink, textdatum_t::baseline_left);
-        text(c, fB, 225, 129, "−  " + std::to_string(shown) + "  +", T1, textdatum_t::baseline_right);
+        // while a change waits, the note needs the room of the two signs
+        text(c, fB, 225, 129, waiting ? std::to_string(shown) : "−  " + std::to_string(shown) + "  +", T1, textdatum_t::baseline_right);
     } else {
     c.fillRoundRect(3, 22, 126, 64, 4, PANEL);
     c.fillRect(3, 26, 3, 56, color);
