@@ -390,7 +390,7 @@ void onBar(M5Canvas& c, Font& f, int x, int y, const std::string& s, uint32_t co
 }
 // One line of the simple mode: a wide bar filled up to `part` (0..1), green through amber to red along
 // its length, with the name, the value and the temperature of that part written inside it.
-void gauge(M5Canvas& c, int y, const std::string& label, float part, const std::string& value, float temp = -999, bool die = false, uint32_t ink = T1) {
+void gauge(M5Canvas& c, int y, const std::string& label, float part, const std::string& value, float temp = -999, bool die = false, uint32_t ink = T1, float mark = -1) {
     constexpr int X = 3, W = 228, H = 21;
     c.fillRect(X, y, W, H, GRID);
     int n = part < 0 ? 0 : (int)lroundf(std::min(part, 1.0f) * W);
@@ -402,6 +402,8 @@ void gauge(M5Canvas& c, int y, const std::string& label, float part, const std::
         uint32_t col = mix(16) | mix(8) | mix(0);
         c.drawFastVLine(X + i, y, H, col);
     }
+    constexpr uint32_t MARK = 0x3CFF5A;  // uint32_t: read as RGB888
+    if (mark >= 0) c.fillRect(X + (int)lroundf(mark * W) - 1, y, 3, H, MARK);
     for (int dx : {X, X + W - 1}) { c.drawPixel(dx, y, BG); c.drawPixel(dx, y + H - 1, BG); }  // soft corners
     int base = y + 16;
     onBar(c, fM, X + 6, base, label, ink, textdatum_t::baseline_left);
@@ -551,13 +553,11 @@ void unitPage(M5Canvas& c, int unit) {
             gauge(c, 91, tr("In use", "Занято"), sh.live.ramTotal > 0 ? (float)sh.live.ramUsed / sh.live.ramTotal : -1,
                   sh.live.ramUsed < 0 ? "—" : dec(sh.live.ramUsed / 1024.0f, tr(" GB", " ГБ")));
         else {
-            // the usual range from the Horizon OC guide (docs: CPU up to 1120 mV, GPU up to 825), a green line under the bar
-            int top = unit == 0 ? 1120 : 825;
+            // Green line: about what a Mariko console takes at Nintendo's own clock (Horizon OC tables, speedo
+            // near 1650: CPU 1020 MHz, GPU 460 handheld / 768 dock). The name turns red above the guide's limit.
+            int stock = sh.soc != "mariko" ? 0 : unit == 0 ? 640 : sh.live.mode == "docked" ? 645 : 610;
             gauge(c, 91, tr("Voltage", "Напряжение"), u.mv < 0 ? -1 : (u.mv - 500) / 700.0f, num(u.mv, tr(" mV", " мВ")),
-                  -999, false, u.mv > top ? 0xFF9A9A : T1);
-            int to = 3 + (top - 500) * 228 / 700;
-            c.fillRect(4, 108, to - 4, 3, 0x2BE04A);
-            c.fillRect(to - 1, 104, 2, 7, 0x2BE04A);  // where the usual range ends
+                  -999, false, u.mv > (unit == 0 ? 1120 : 825) ? 0xFF9A9A : T1, stock ? (stock - 500) / 700.0f : -1);
         }
         // the bottom strip: what the governor does (or what to press) on the left, the clock on the right
         bool waiting = pending[unit];
