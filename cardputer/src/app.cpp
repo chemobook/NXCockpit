@@ -473,7 +473,7 @@ void onBar(M5Canvas& c, Font& f, int x, int y, const std::string& s, uint32_t co
 }
 // One line of the simple mode: a wide bar filled up to `part` (0..1), green through amber to red along
 // its length, with the name, the value and the temperature of that part written inside it.
-void gauge(M5Canvas& c, int y, const std::string& label, float part, const std::string& value, float temp = -999, bool die = false) {
+void gauge(M5Canvas& c, int y, const std::string& label, float part, const std::string& value, float temp = -999, bool die = false, uint32_t ink = T1) {
     constexpr int X = 3, W = 228, H = 21;
     c.fillRect(X, y, W, H, GRID);
     int n = part < 0 ? 0 : (int)lroundf(std::min(part, 1.0f) * W);
@@ -487,7 +487,7 @@ void gauge(M5Canvas& c, int y, const std::string& label, float part, const std::
     }
     for (int dx : {X, X + W - 1}) { c.drawPixel(dx, y, BG); c.drawPixel(dx, y + H - 1, BG); }  // soft corners
     int base = y + 16;
-    onBar(c, fM, X + 6, base, label, T1, textdatum_t::baseline_left);
+    onBar(c, fM, X + 6, base, label, ink, textdatum_t::baseline_left);
     bool hasTemp = temp > -100;
     onBar(c, fB, hasTemp ? 184 : X + W - 6, base, value, T1, textdatum_t::baseline_right);
     if (hasTemp) onBar(c, fB, X + W - 6, base, deg(temp), heat(temp, die) == BAD ? 0xFF9A9A : heat(temp, die) == PWR ? 0xFFD23F : T1, textdatum_t::baseline_right);
@@ -495,6 +495,13 @@ void gauge(M5Canvas& c, int y, const std::string& label, float part, const std::
 float share(float v) { return v < 0 ? -1 : v / 100; }
 float warmth(float t) { return t <= -100 ? -1 : (t - 25) / 65; }  // 25° empty, 90° full
 std::string pct(float v) { return v < 0 ? "—" : std::to_string((int)lroundf(v)) + "%"; }
+
+// How far above what Nintendo runs this console at in this mode, percent; 0 = not above it.
+int overStock(int unit, int mhz) {
+    static const int kStock[2][3] = {{1020, 460, 1331}, {1020, 768, 1600}};  // handheld, dock: CPU, GPU, RAM
+    int stock = kStock[sh.live.mode == "docked"][unit];
+    return mhz > stock ? (int)lroundf((mhz - stock) * 100.0f / stock) : 0;
+}
 
 // The clocks a unit can be set to here, for the scale of its bar and graph.
 void clockRange(int unit, int& lo, int& hi) {
@@ -619,7 +626,9 @@ void unitPage(M5Canvas& c, int unit) {
     if (!cfg.expert) {
         float part = hi > lo ? (float)(u.mhz - lo) / (hi - lo) : -1;
         gauge(c, 22, tr("Load", "Загрузка"), share(u.load), pct(u.load));
-        gauge(c, 45, u.overrideMhz ? tr("Manual", "Вручную") : tr("Speed", "Скорость"), part, num(u.mhz, tr(" MHz", " МГц")));
+        int over = overStock(unit, u.mhz);  // above the factory clock: say so, a manual clock in amber
+        std::string name = over ? tr("Overclock +", "Разгон +") + std::to_string(over) + "%" : u.overrideMhz ? tr("Manual", "Вручную") : tr("Speed", "Скорость");
+        gauge(c, 45, name, part, num(u.mhz, tr(" MHz", " МГц")), -999, false, u.overrideMhz ? 0xFFD23F : T1);
         gauge(c, 68, tr("Heat", "Нагрев"), warmth(t), deg(t));
     } else {
     c.fillRoundRect(3, 22, 126, 64, 4, PANEL);
