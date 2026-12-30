@@ -53,10 +53,31 @@ static float wave(float base, float amp, float period) {
     return base + amp * sinf(2 * 3.14159f * t / period) + (rand() % 100 - 50) / 50.0f;
 }
 static int g_gov[2] = {-1, -1};
+#include <unistd.h>
+void platNetReset() {}
+#include <csignal>
+// Test hooks: SIGUSR1 = going to sleep, SIGUSR2 = woke up.
+static volatile sig_atomic_t g_power = 0;
+static void onPower(int sig) { g_power = sig == SIGUSR1 ? 1 : 2; }
+Power platPowerPoll() {
+    static bool hooked = false;
+    if (!hooked) { signal(SIGUSR1, onPower); signal(SIGUSR2, onPower); hooked = true; }
+    return g_power == 1 ? Power::Down : g_power == 2 ? Power::Up : Power::None;
+}
+void platPowerRelease() {}
+void platPowerAck() { g_power = 0; }
+#include <cstdlib>
+void platShutdown() { exit(0); }
+void platSleepMs(int ms) { usleep(ms * 1000); }
+static bool g_usb30 = false, g_autostart = false;
+bool platAutostart(bool on) { g_autostart = on; return true; }
+bool platUsb30(bool on) { g_usb30 = on; return true; }
 bool platState(State& s) {
     s = State();
     s.tMs = platNowMs();
     s.mode = "handheld";
+    s.pads = {{1, "pro", 1, 3, false}, {0, "handheld", 2, 4, true}};
+    s.charger = 1; s.netType = 1; s.wifiBars = 2; s.renderHeight = 720; s.refreshHz = 60; s.usb30 = 0; s.usb30Saved = g_usb30; s.autostart = g_autostart;
     for (int i = 0; i < 2; i++) s.gov[i] = g_gov[i] < 0 ? 1 : g_gov[i];
     s.appTid = 0x0100F2C0115B6000ULL;
     uint32_t base[MOD_COUNT];

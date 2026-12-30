@@ -1,6 +1,7 @@
 // Switch implementation of the platform interface: libnx + Horizon OC (hoc:clk).
 #include "core.hpp"
 
+#include <sys/stat.h>
 #include <switch.h>
 #include <cstdarg>
 #include <cstdio>
@@ -106,7 +107,11 @@ const char* profileName(u32 p) {
 u32 mhz(u32 hz) { return hz / 1000000; }  // truncate, as Horizon OC profiles do (1963.5 MHz -> 1963)
 }  // namespace
 
+static void powerInit();
+static void powerExit();
+
 bool platInit() {
+    powerInit();
     if (R_SUCCEEDED(nifmInitialize(NifmServiceType_User))) g_nifm = true;
     if (R_SUCCEEDED(timeInitialize())) g_time = true;
     hocConnect();  // may fail if hoc-clk starts later; retried on every read
@@ -115,6 +120,7 @@ bool platInit() {
 }
 
 void platExit() {
+    powerExit();
     stopLoadThreads();
     if (g_hoc) hocclkIpcExit();
     if (g_hid) hidExit();
@@ -129,6 +135,8 @@ uint64_t platNowMs() {
     if (g_time && R_SUCCEEDED(timeGetCurrentTime(TimeType_UserSystemClock, &sec))) return sec * 1000ULL + platMonoMs() % 1000;
     return 0;
 }
+
+void platSleepMs(int ms) { svcSleepThread((s64)ms * 1000000LL); }
 
 uint32_t platIpv4() {
     u32 ip = 0;
@@ -215,6 +223,235 @@ bool platGovernor(int cpu, int gpu) {  // -1 both: follow profiles; -2: keep tha
     return true;
 }
 
+static bool g_extrasHid = false;
+static u64 g_extrasAt = 0;  // 0 = read controllers, charger, network and USB 3.0 again now
+
+// ---- forced USB 3.0 (Atmosphere system_settings.ini; read at boot)
+static const char* kSettingsIni = "/atmosphere/config/system_settings.ini";
+
+static std::string readFile(const char* path) {
+    std::string d;
+    FILE* f = fopen(path, "rb");
+    if (!f) return d;
+    char b[1024];
+    size_t n;
+    while ((n = fread(b, 1, sizeof b, f)) > 0 && d.size() < 65536) d.append(b, n);
+    fclose(f);
+    return d;
+}
+
+// Finds "usb30_force_enabled" inside [usb]. Returns the line start, npos if absent; sets where [usb] ends its header.
+static size_t findUsbKey(const std::string& d, size_t& sectionBody) {
+    bool inUsb = false;
+    sectionBody = std::string::npos;
+    for (size_t p = 0; p < d.size();) {
+        size_t e = d.find('\n', p);
+        size_t next = e == std::string::npos ? d.size() : e + 1;
+        size_t q = d.find_first_not_of(" \t", p);
+        if (q != std::string::npos && q < next) {
+            if (d[q] == '[') {
+                inUsb = d.compare(q, 5, "[usb]") == 0;
+                if (inUsb) sectionBody = next;
+            } else if (inUsb && d.compare(q, 19, "usb30_force_enabled") == 0) return p;
+        }
+        p = next;
+    }
+    return std::string::npos;
+}
+
+static int usb30Saved() {
+    std::string d = readFile(kSettingsIni);
+    size_t body, at = findUsbKey(d, body);
+    if (at == std::string::npos) return d.empty() ? -1 : 0;
+    size_t bang = d.find("u8!", at), eol = d.find('\n', at);
+    if (bang == std::string::npos || (eol != std::string::npos && bang > eol)) return -1;
+    return strtoul(d.c_str() + bang + 3, nullptr, 0) ? 1 : 0;
+}
+
+bool platUsb30(bool on) {
+    std::string d = readFile(kSettingsIni);
+    if (d.size() >= 65536) return false;
+    mkdir("/atmosphere/config", 0777);
+    if (!d.empty()) {
+        mkdir("/config/swmon/backup", 0777);
+        char bak[96];
+        snprintf(bak, sizeof bak, "/config/swmon/backup/system_settings-%llu.ini", (unsigned long long)platNowMs());
+        FILE* f = fopen(bak, "wb");
+        if (!f) return false;
+        bool ok = fwrite(d.data(), 1, d.size(), f) == d.size();
+        if (fclose(f) || !ok) return false;
+    }
+    std::string line = std::string("usb30_force_enabled = u8!0x") + (on ? "1" : "0") + "\n";
+    size_t body, at = findUsbKey(d, body);
+    if (at != std::string::npos) {
+        size_t e = d.find('\n', at);
+        d.replace(at, e == std::string::npos ? std::string::npos : e + 1 - at, line);
+    } else if (body != std::string::npos) {
+        if (body && d[body - 1] != '\n') line = "\n" + line;
+        d.insert(body, line);
+    } else {
+        if (!d.empty() && d.back() != '\n') d += '\n';
+        d += "[usb]\n" + line;
+    }
+    FILE* f = fopen(kSettingsIni, "wb");
+    if (!f) return false;
+    bool ok = fwrite(d.data(), 1, d.size(), f) == d.size();
+    ok = !fclose(f) && ok;
+    g_extrasAt = 0;
+    return ok;
+}
+
+// ---- autostart: only swmon's own flag
+static const char* kFlagDir = "/atmosphere/contents/0100000000005357/flags";
+static const char* kBootFlag = "/atmosphere/contents/0100000000005357/flags/boot2.flag";
+
+static bool hasBootFlag() {
+    struct stat st;
+    return stat(kBootFlag, &st) == 0;
+}
+
+bool platAutostart(bool on) {
+    if (on) {
+        mkdir(kFlagDir, 0777);
+        if (!hasBootFlag()) {
+            FILE* f = fopen(kBootFlag, "wb");
+            if (!f || fclose(f)) return false;
+        }
+    } else {
+        remove(kBootFlag);
+    }
+    g_extrasAt = 0;
+    return hasBootFlag() == on;
+}
+
+// ---- controllers, charger, network: change slowly, so read at most every 3 s
+static void readExtras(State& s) {
+    static State c;
+    u64 now = armTicksToNs(armGetSystemTick()) / 1000000ULL;
+    if (!g_extrasAt || now - g_extrasAt >= 3000) {
+        g_extrasAt = now;
+        c = State();
+        // Shared memory reads only; input is never configured. The other services have few sessions, and
+        // keeping them open can make the system run out of them at reboot, so they are closed again.
+        if (!g_extrasHid) g_extrasHid = R_SUCCEEDED(hidInitialize());
+        bool hidsys = R_SUCCEEDED(hidsysInitialize());
+        for (int i = 0; g_extrasHid && i <= 8; i++) {
+            HidNpadIdType id = i == 0 ? HidNpadIdType_Handheld : (HidNpadIdType)(HidNpadIdType_No1 + i - 1);
+            u32 style = hidGetNpadStyleSet(id);
+            if (!style) continue;
+            Pad p;
+            p.player = i;
+            p.type = style & HidNpadStyleTag_NpadFullKey ? "pro" : style & HidNpadStyleTag_NpadHandheld ? "handheld"
+                   : style & HidNpadStyleTag_NpadJoyDual ? "joycons" : style & HidNpadStyleTag_NpadJoyLeft ? "joy_left"
+                   : style & HidNpadStyleTag_NpadJoyRight ? "joy_right" : "other";
+            HidPowerInfo a = {}, b = {};
+            if (style & HidNpadStyleTag_NpadJoyDual) {
+                hidGetNpadPowerInfoSplit(id, &a, &b);
+                if (b.battery_level < a.battery_level) a = b;  // show the weaker Joy-Con
+            } else {
+                hidGetNpadPowerInfoSingle(id, &a);
+            }
+            if (a.battery_level <= 4) p.battery = (int)a.battery_level;
+            p.charging = a.is_charging;
+            // Ask for the player's link first; the per-pad call reported "rail" for a Pro-style pad on FW 23.5.0.
+            u8 npad = 0;
+            HidsysUniquePadId ids[4];
+            s32 n = 0;
+            HidNpadInterfaceType itf = (HidNpadInterfaceType)0;
+            if (hidsys && hosversionAtLeast(10, 0, 0) && R_FAILED(hidsysGetNpadInterfaceType(id, &npad))) npad = 0;
+            if (hidsys && (R_FAILED(hidsysGetUniquePadsFromNpad(id, ids, 4, &n)) || n <= 0 || R_FAILED(hidsysGetUniquePadInterface(ids[0], &itf))))
+                itf = (HidNpadInterfaceType)0;
+            int link = npad >= 1 && npad <= 3 ? (int)npad : (int)itf;
+            if (link >= 1 && link <= 3) p.conn = link;
+            static int seen[9];
+            if (seen[i] != 1 + npad * 100 + (int)itf * 10 + n) {
+                seen[i] = 1 + npad * 100 + (int)itf * 10 + n;
+                platLog("pad %d: style 0x%x, link %d, pad link %d, pads %d", i, style, (int)npad, (int)itf, (int)n);
+            }
+            c.pads.push_back(p);
+        }
+        if (hidsys) hidsysExit();
+        bool psm = R_SUCCEEDED(psmInitialize());
+        PsmChargerType ct;
+        if (psm && R_SUCCEEDED(psmGetChargerType(&ct))) c.charger = (int)ct;
+        if (psm) psmExit();
+        NifmInternetConnectionType type;
+        u32 bars = 0;
+        NifmInternetConnectionStatus status;
+        if (g_nifm && R_SUCCEEDED(nifmGetInternetConnectionStatus(&type, &bars, &status))) { c.netType = (int)type; c.wifiBars = (int)bars; }
+        bool set = R_SUCCEEDED(setsysInitialize());
+        u8 v = 0;
+        u64 got = 0;
+        if (set && R_SUCCEEDED(setsysGetSettingsItemValue("usb", "usb30_force_enabled", &v, sizeof v, &got)) && got == 1) c.usb30 = v ? 1 : 0;
+        if (set) setsysExit();
+        c.usb30Saved = usb30Saved();
+        c.autostart = hasBootFlag() ? 1 : 0;
+    }
+    s.pads = c.pads; s.charger = c.charger; s.netType = c.netType; s.wifiBars = c.wifiBars;
+    s.usb30 = c.usb30; s.usb30Saved = c.usb30Saved; s.autostart = c.autostart;
+}
+
+// ---- sleep and shutdown (psc)
+static PscPmModule g_psc;
+static bool g_pscOk = false, g_pscReady = false;
+static PscPmState g_pscState = PscPmState_Awake;
+
+static void powerInit() {
+    if (R_FAILED(pscmInitialize())) return;
+    const u32 deps[] = {PscPmModuleId_Fs};
+    Result rc = pscmGetPmModule(&g_psc, (PscPmModuleId)0x5357, deps, 1, true);
+    g_pscOk = R_SUCCEEDED(rc);
+    if (!g_pscOk) { platLog("power: psc module failed 0x%x", rc); pscmExit(); }
+}
+
+Power platPowerPoll() {
+    if (!g_pscOk) return Power::None;
+    if (!g_pscReady) {
+        if (R_FAILED(eventWait(&g_psc.event, 0))) return Power::None;
+        u32 flags = 0;
+        if (R_FAILED(pscPmModuleGetRequest(&g_psc, &g_pscState, &flags))) return Power::None;
+        g_pscReady = true;
+    }
+    if (g_pscState == PscPmState_ReadyShutdown) return Power::Off;
+    return g_pscState == PscPmState_Awake || g_pscState == PscPmState_ReadyAwaken || g_pscState == PscPmState_ReadyAwakenCritical
+               ? Power::Up : Power::Down;
+}
+
+void platPowerAck() {
+    if (!g_pscOk || !g_pscReady) return;
+    pscPmModuleAcknowledge(&g_psc, g_pscState);
+    g_pscReady = false;
+}
+
+static void powerExit() {
+    if (!g_pscOk) return;
+    pscPmModuleFinalize(&g_psc);
+    pscPmModuleClose(&g_psc);
+    pscmExit();
+    g_pscOk = false;
+}
+
+void platPowerRelease() {
+    platPairWatch(false);
+    if (g_extrasHid) { hidExit(); g_extrasHid = false; }
+    g_extrasAt = 0;
+    if (g_hoc) { hocclkIpcExit(); g_hoc = false; g_full = false; }  // reconnects on the next read
+}
+
+// Nothing of ours may be left open while the console powers off: a hang here needs a held power button.
+void platShutdown() {
+    platPowerRelease();
+    stopLoadThreads();
+    socketExit();
+    if (g_time) timeExit();
+    if (g_nifm) nifmExit();
+    fsdevUnmountAll();
+    fsExit();
+    platPowerAck();
+    powerExit();
+    svcExitProcess();
+}
+
 bool platState(State& s) {
     s = State();
     s.tMs = platNowMs();
@@ -229,6 +466,7 @@ bool platState(State& s) {
     }
     if (memOk) { s.ramUsedMb = (int)(used >> 20); s.ramTotalMb = (int)(total >> 20); }
 
+    readExtras(s);
     if (!readCtx()) return memOk;
     auto& st = g_ctx.stable;  // fixed layout, safe with any hoc-clk version
     static const int mods[MOD_COUNT] = {HocClkModule_CPU, HocClkModule_GPU, HocClkModule_MEM};
@@ -276,6 +514,9 @@ bool platState(State& s) {
         if (d > 5 && d < 120) s.tDram = d;  // raw MR4 value is not a real temperature on some versions
         if (g_ctx.isSaltyNXInstalled && s.appTid && g_ctx.fps > 0 && g_ctx.fps < 250) s.fps = g_ctx.fps;  // 254/255 = no data
         s.rebootRequired = g_ctx.rebootRequired;
+        if (s.appTid && g_ctx.resolutionHeight >= 200 && g_ctx.resolutionHeight <= 2160) s.renderHeight = g_ctx.resolutionHeight;
+        u32 hz = g_ctx.realFreqs[HocClkModule_Display];
+        if (hz >= 20 && hz <= 240) s.refreshHz = (int)hz;
         u32 word = st.overrideFreqs[HocClkModule_Governor];
         if (!word) word = govProfileWord(g_ctx.applicationId, g_ctx.profile);
         s.gov[0] = GovernorStateCpu(word) == ComponentGovernor_Enabled;

@@ -117,6 +117,15 @@ Frequencies Horizon OC accepts on this console: `{"cpu_mhz":[...], "gpu_mhz":[..
 
 `governor` (swmon 0.3.0+) is `{"cpu":true,"gpu":true}`: whether the Horizon OC governor is on right now, or `null` if unknown. While it is on, a CPU/GPU clock from a profile or an override is only the ceiling; the governor picks the real clock from the load.
 
+Since 0.4.0 `state` also has:
+- `pads`: `[{"player":1,"type":"pro","conn":"bluetooth","battery":3,"charging":false}]`. `player` 0 is the console's own handheld controls. `type`: `pro`, `handheld`, `joycons`, `joy_left`, `joy_right`, `other`. `conn`: `bluetooth`, `usb`, `rail`, `unknown`. `battery` is 0-4 or null and only approximate on third-party pads.
+- `charger`: `none`, `enough`, `low`, `unsupported` or null: what the power supply can deliver. The console does not measure watts or dock temperature.
+- `net`: `{"type":"wifi","wifi_bars":2}` or `{"type":"ethernet"}`; bars 0-3.
+- `display`: `{"render_height":720,"refresh_hz":60}`, each may be null (render height needs SaltyNX).
+- `usb30`: `{"running":false,"saved":false}`: forced USB 3.0 now and as written in `system_settings.ini`.
+
+- `autostart`: whether swmon starts with the console (its own `flags/boot2.flag`), or null.
+
 ## 4. Pairing
 
 The page can only read until it is paired. Pairing is confirmed **with buttons on the Switch itself**, so a stranger on the same Wi-Fi cannot change the overclock.
@@ -144,6 +153,12 @@ Only the fields given are changed. `0` removes the override. Answer: `{"ok":true
 
 ### POST /api/v1/governor (since 0.3.0)
 `{"cpu":false}`, `{"gpu":true}` or `{"reset":true}`. A temporary switch like a clock override: the profiles are not written and a reboot drops it. `reset` returns both to what the profiles say. Answer `{"ok":true}`.
+
+### POST /api/v1/usb30 (since 0.4.0)
+`{"enabled":false}`. Writes `usb30_force_enabled` to `/atmosphere/config/system_settings.ini`, keeping a copy of the old file in `/config/swmon/backup/`. Takes effect after a reboot.
+
+### POST /api/v1/autostart (since 0.4.0)
+`{"enabled":true}`. Creates or removes `/atmosphere/contents/0100000000005357/flags/boot2.flag`, nothing else. Takes effect at the next boot. If the console does not boot, hold Volume+ and Volume− while Atmosphère starts (maintenance mode: no autostart) or remove that folder from the card.
 
 ### PUT /api/v1/profiles?tid=0100F2C0115B6000
 Change one mode of a game profile. Written by Horizon OC itself, so its own config file stays consistent.
