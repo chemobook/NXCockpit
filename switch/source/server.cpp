@@ -31,6 +31,7 @@ struct Conn {
     int fd = -1;
     std::string in, out;
     bool ws = false, closeAfterWrite = false;
+    uint32_t peer = 0;  // client IPv4 address
     float hz = 1;
     uint64_t nextSend = 0, lastActive = 0;
 };
@@ -234,7 +235,10 @@ std::string checkFreqs(const std::string& body, Mode mode, uint32_t want[MOD_COU
     for (int k = 0; k < MOD_COUNT; k++) {
         want[k] = UINT32_MAX;
         int64_t v;
-        if (!jsonInt(body, kModKeys[k], v)) continue;
+        if (!jsonInt(body, kModKeys[k], v)) {
+            if (jsonFind(body, kModKeys[k])) return error(400, "bad_request", std::string(kModKeys[k]) + " must be a whole number");
+            continue;
+        }
         if (v == 0) { want[k] = 0; continue; }
         std::vector<uint32_t> list;
         if (!platFreqs((Module)k, list)) return error(503, "hoc_unavailable", "Horizon OC did not return the frequency list");
@@ -259,7 +263,7 @@ Mode currentMode() {
 }
 
 std::string handle(const std::string& method, const std::string& path, const std::string& query,
-                   const std::string& auth, const std::string& body) {
+                   const std::string& auth, const std::string& body, const std::string& origin, uint32_t peer) {
     bool authed = auth.size() > 7 && auth.compare(0, 7, "Bearer ") == 0 && g_pair.valid(auth.substr(7));
     if (method == "OPTIONS") return reply(204, "");
 
@@ -289,10 +293,12 @@ std::string handle(const std::string& method, const std::string& path, const std
             return reply(200, profileJson(tid, p));
         }
         if (path == "/api/v1/pair/status") {
-            const Pairing::Pending* p = g_pair.find(qparam(query, "id"));
+            const Pairing::Pending* p = g_pair.find(qparam(query, "id"), peer);
             if (!p) return error(404, "not_found", "unknown pair_id");
             JsonW j; j.obj();
             if (p->approved) j.kv("state", "approved").kv("token", p->token);
+            // "expired" makes every client, old ones too, stop and offer to try again
+            else if (p->contested) j.kv("state", "expired").kv("reason", "conflict");
             else if (platMonoMs() - p->startMs > 60000) j.kv("state", "expired");
             else j.kv("state", "pending");
             return reply(200, j.end().s);
@@ -321,9 +327,10 @@ std::string handle(const std::string& method, const std::string& path, const std
         }
     }
     if (method == "POST" && path == "/api/v1/pair/start") {
+        if (!body.empty() && !jsonValid(body)) return error(400, "bad_request", "body is not valid JSON");
         std::string name = "unknown";
         jsonStr(body, "client", name, 64);
-        std::string id = g_pair.start(name);
+        std::string id = g_pair.start(name, ipStr(peer) + " " + origin, peer);
         JsonW j; j.obj().kv("pair_id", id).kv("method", "buttons").kv("combo", "ZL+ZR+Minus").kvi("expires_s", 60).end();
         return reply(200, j.s);
     }
@@ -336,6 +343,9 @@ std::string handle(const std::string& method, const std::string& path, const std
         return known ? error(401, "unauthorized", "pair first: POST /api/v1/pair/start")
                      : error(404, "not_found", path);
     }
+    // some commands take no body; a body that is there must be whole, correct JSON
+    if ((method == "POST" || method == "PUT") && !body.empty() && !jsonValid(body))
+        return error(400, "bad_request", "body is not valid JSON");
     if (method == "GET" && path == "/api/v1/pair/clients") {
         JsonW j; j.obj().key("clients").arr();
         for (auto& c : g_pair.clients())
@@ -361,6 +371,8 @@ std::string handle(const std::string& method, const std::string& path, const std
         bool cpu = false, gpu = false, reset = false;
         bool hasCpu = jsonBool(body, "cpu", cpu), hasGpu = jsonBool(body, "gpu", gpu);
         jsonBool(body, "reset", reset);
+        if ((!hasCpu && jsonFind(body, "cpu")) || (!hasGpu && jsonFind(body, "gpu")))
+            return error(400, "bad_request", "cpu and gpu must be true or false");
         if (!hasCpu && !hasGpu && !reset) return error(400, "bad_request", "need cpu, gpu or reset");
         if (!platGovernor(reset ? -1 : hasCpu ? cpu : -2, reset ? -1 : hasGpu ? gpu : -2))
             return error(503, "hoc_unavailable", "Horizon OC refused the governor change");
@@ -558,7 +570,7 @@ void processRequest(Conn& c) {
         platLog("live client, %zu total", liveCount());
         return;
     }
-    c.out = handle(method, path, query, header("Authorization"), body);
+    c.out = handle(method, path, query, header("Authorization"), body, header("Origin"), c.peer);
     c.closeAfterWrite = true;
 }
 
@@ -721,7 +733,9 @@ void serverRun(volatile bool* running) {
         for (int k = 0; k < n; k++) {
             if (!fds[k].revents) continue;
             if (idx[k] == -1) {
-                int fd = accept(g_listen, nullptr, nullptr);
+                sockaddr_in from{};
+                socklen_t fromLen = sizeof from;
+                int fd = accept(g_listen, (sockaddr*)&from, &fromLen);
                 if (fd < 0) {
                     int e = errno;
                     if (e == EAGAIN || e == EWOULDBLOCK || e == EINTR) continue;
@@ -740,6 +754,7 @@ void serverRun(volatile bool* running) {
                 if (!slot) { close(fd); continue; }
                 setNonBlock(fd);
                 slot->fd = fd;
+                slot->peer = from.sin_addr.s_addr;
                 slot->lastActive = platMonoMs();
                 continue;
             }

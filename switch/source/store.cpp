@@ -24,15 +24,46 @@ bool mkdirs(const std::string& rel) {
     return stat(full.c_str(), &st) == 0 && S_ISDIR(st.st_mode);
 }
 
+static const char* kPrev = ".swmon-prev";
+
+// A rename cannot replace a file on FAT, so the old one is moved aside first. If power is lost in
+// between, recoverFile() brings it back.
 bool writeFile(const std::string& rel, const std::string& data) {
-    std::string tmp = sdPath(rel) + ".tmp";
+    std::string path = sdPath(rel), tmp = path + ".tmp", prev = path + kPrev;
     FILE* f = fopen(tmp.c_str(), "wb");
     if (!f) return false;
     bool ok = fwrite(data.data(), 1, data.size(), f) == data.size();
+    ok = (fflush(f) == 0) && ok;
     ok = (fclose(f) == 0) && ok;
     if (!ok) { remove(tmp.c_str()); return false; }
-    remove(sdPath(rel).c_str());
-    return rename(tmp.c_str(), sdPath(rel).c_str()) == 0;
+    recoverFile(rel);
+    if (fileExists(rel)) {
+        remove(prev.c_str());
+        if (rename(path.c_str(), prev.c_str())) { remove(tmp.c_str()); return false; }
+    }
+    if (rename(tmp.c_str(), path.c_str())) {
+        rename(prev.c_str(), path.c_str());
+        remove(tmp.c_str());
+        return false;
+    }
+    remove(prev.c_str());
+    platSdCommit();
+    return true;
+}
+
+void recoverFile(const std::string& rel) {
+    std::string path = sdPath(rel), prev = path + kPrev;
+    if (!fileExists(rel) && !rename(prev.c_str(), path.c_str())) {
+        platSdCommit();
+        platLog("brought back %s", rel.c_str());
+    }
+}
+
+void removeFile(const std::string& rel) {
+    std::string path = sdPath(rel);
+    remove((path + kPrev).c_str());
+    remove(path.c_str());
+    platSdCommit();
 }
 
 bool copyFile(const std::string& from, const std::string& to) {
@@ -84,6 +115,7 @@ static std::string randHex(size_t bytes) {
 
 void Pairing::load() {
     clients_.clear();
+    recoverFile(kClientsFile);
     FILE* f = fopen(sdPath(kClientsFile).c_str(), "rb");
     if (!f) return;
     char line[256];
@@ -133,8 +165,15 @@ bool Pairing::remove(const std::string& t) {
     return false;
 }
 
-std::string Pairing::start(const std::string& name) {
-    Pending p{randHex(3), name, "", platMonoMs(), false};
+std::string Pairing::start(const std::string& name, const std::string& source, uint32_t peer) {
+    uint64_t now = platMonoMs();
+    // asking again replaces this client's own waiting request
+    for (size_t i = 0; i < pending_.size();)
+        if (!pending_[i].approved && pending_[i].source == source) pending_.erase(pending_.begin() + i); else i++;
+    Pending p{randHex(16), name, "", source, peer, now, false, false};
+    for (auto& o : pending_)
+        if (!o.approved && now - o.startMs <= kPairTimeoutMs) o.contested = p.contested = true;
+    if (p.contested) platLog("pair: requests from different clients overlap, none of them can be approved");
     pending_.push_back(p);
     if (pending_.size() > 4) pending_.erase(pending_.begin());
     platPairWatch(true);
@@ -142,13 +181,15 @@ std::string Pairing::start(const std::string& name) {
     return p.id;
 }
 
-const Pairing::Pending* Pairing::find(const std::string& id) const {
-    for (auto& p : pending_) if (p.id == id) return &p;
+const Pairing::Pending* Pairing::find(const std::string& id, uint32_t peer) const {
+    for (auto& p : pending_) if (p.id == id && p.peer == peer) return &p;
     return nullptr;
 }
 
 bool Pairing::watching() const {
-    for (auto& p : pending_) if (!p.approved) return true;
+    uint64_t now = platMonoMs();
+    for (auto& p : pending_)
+        if (!p.approved && !p.contested && now - p.startMs <= kPairTimeoutMs) return true;
     return false;
 }
 
@@ -157,10 +198,9 @@ void Pairing::tick(uint64_t now, bool combo) {
     for (size_t i = 0; i < pending_.size();)
         if (now - pending_[i].startMs > 2 * kPairTimeoutMs) pending_.erase(pending_.begin() + i); else i++;
     if (combo) {
-        // approve only the newest request that is still waiting, so one press approves one client
-        for (size_t i = pending_.size(); i-- > 0;) {
-            Pending& p = pending_[i];
-            if (!p.approved && now - p.startMs <= kPairTimeoutMs) {
+        // at most one waiting request is uncontested, so one press approves one client
+        for (Pending& p : pending_) {
+            if (!p.approved && !p.contested && now - p.startMs <= kPairTimeoutMs) {
                 p.approved = true;
                 p.token = add(p.name);
                 platLog("pair %s approved", p.id.c_str());
