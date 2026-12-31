@@ -12,7 +12,7 @@ NXCockpit is a program on the console plus clients that talk to it over a small 
 
 | Part | What it is | State |
 |---|---|---|
-| [`switch/`](switch/) | **swmon**, a background program (sysmodule) on the Switch | version 0.8.2 |
+| [`switch/`](switch/) | **swmon**, a background program (sysmodule) on the Switch | version 0.8.3 |
 | [`cardputer/`](cardputer/) | pocket remote on Cardputer ADV | version 0.6.1 |
 | [`web/`](web/) | the same in a browser (English and Russian) | reading tested on a console (file from disk, Chrome); changes not tested |
 

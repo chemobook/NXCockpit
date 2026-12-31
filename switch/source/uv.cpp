@@ -147,6 +147,7 @@ bool scanKip(Table& t, const uint8_t* patch = nullptr, long patchOff = 0, size_t
 
 std::string readAll(const std::string& rel, size_t max = 65536) {
     std::string d;
+    recoverFile(rel);
     FILE* f = fopen(sdPath(rel).c_str(), "rb");
     if (!f) return d;
     char b[1024];
@@ -379,7 +380,7 @@ void finish(const char* result) {
     Trial t = g_trial;
     t.state = result;
     writeFile(kLast, trialText(t));
-    remove(sdPath(kTrial).c_str());
+    removeFile(kTrial);
     platSdCommit();
     platLog("uv: trial ended: %s", result);
     g_trial = Trial();
@@ -525,8 +526,10 @@ std::string tryValues(const std::string& body, int autostart, std::string& msg) 
     if (autostart == 0) { msg = "turn on swmon autostart first: it is what brings the old values back"; return "need_autostart"; }
     int64_t x;
     bool wantVolt = false, wantRam = false;
-    for (const Param* q : allParams())
+    for (const Param* q : allParams()) {
         if (jsonInt(body, q->key, x)) (q >= kRam && q < kRam + sizeof kRam / sizeof *kRam ? wantRam : wantVolt) = true;
+        else if (jsonFind(body, q->key)) { msg = std::string(q->key) + " must be a whole number"; return "bad_request"; }
+    }
     if (wantVolt && wantRam) { msg = "try voltage and memory one at a time"; return "one_at_a_time"; }
     // a trial that was written but not booted yet is replaced, unless it is the other kind
     if (g_trial.state == "armed") {

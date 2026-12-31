@@ -19,6 +19,7 @@ The page should try in this order: saved address, `switchmon.local`, then ask th
 - Port **8765**, plain HTTP and WebSocket on the same port. No HTTPS (the page is opened from disk, `file://`).
 - All answers are JSON, UTF-8.
 - CORS: every answer has `Access-Control-Allow-Origin: *`, `Access-Control-Allow-Headers: Authorization, Content-Type`, `Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS`, `Access-Control-Allow-Private-Network: true`. `OPTIONS` returns 204.
+- A request body, when there is one, is a single JSON object. Broken JSON, repeated keys or a value of the wrong type are refused with `bad_request`.
 - Errors: HTTP status + `{"error":"code","msg":"text"}`. Codes: `bad_request`, `unauthorized`, `not_found`, `hoc_unavailable`, `over_limit`, `not_in_freq_list`, `busy`, `internal`.
 - Units are always written in the field name: `_mhz`, `_mv`, `_c` (°C, 1 decimal), `_mw`, `_pct` (0–100, 1 decimal).
 - Reading needs no token, except `/api/v1/device` (serial numbers). **Anything that changes the console needs a token** (section 4).
@@ -144,14 +145,22 @@ Since 0.4.0 `state` also has:
 The page can only read until it is paired. Pairing is confirmed **with buttons on the Switch itself**, so a stranger on the same Wi-Fi cannot change the overclock.
 
 1. `POST /api/v1/pair/start` with `{"client":"Web page · Chrome · laptop"}`
-   → `{"pair_id":"a1b2c3","combo":"ZL+ZR+Minus","expires_s":60}`
+   → `{"pair_id":"a1b2c3d4e5f60718293a4b5c6d7e8f90","combo":"ZL+ZR+Minus","expires_s":60}`
 2. The page shows: "Hold ZL + ZR on the Switch and press −".
-3. The page polls `GET /api/v1/pair/status?id=a1b2c3` once a second
+3. The page polls `GET /api/v1/pair/status?id=<pair_id>` once a second
    → `{"state":"pending"}` … `{"state":"approved","token":"<32 hex>"}`, or `"expired"`.
 4. The page stores the token in `localStorage` and sends it in every changing request: `Authorization: Bearer <token>`. For WebSocket a token is not needed.
 5. `GET /api/v1/pair/clients` (token) lists paired clients; `DELETE /api/v1/pair` (token) forgets the calling client.
 
 Tokens are stored on the SD card in `/config/swmon/clients.tsv`, at most 8. A new pairing over the limit removes the oldest.
+
+The buttons cannot say which request they confirm, so (since 0.8.3):
+
+- only the address that sent `pair/start` can read its status and token; others get 404;
+- asking again from the same address and web origin replaces that client's waiting request;
+- if requests from different clients wait at the same time, none of them can be approved: their status answers `{"state":"expired","reason":"conflict"}`. Wait a minute and pair again. Another device on the network can therefore stop a pairing, but cannot get the token that was meant for you.
+
+Traffic is plain HTTP: somebody able to intercept the local network can still read a token. Pair and use NXCockpit on a network you trust.
 
 The Cardputer can show a 4-digit code instead of a button combo later; the protocol leaves room for `"method":"code"` in the `pair/start` answer.
 

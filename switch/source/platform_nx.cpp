@@ -1,5 +1,6 @@
 // Switch implementation of the platform interface: libnx + Horizon OC (hoc:clk).
 #include "core.hpp"
+#include "store.hpp"
 
 #include <sys/stat.h>
 #include <switch.h>
@@ -275,6 +276,7 @@ static int usb30Saved() {
 }
 
 bool platUsb30(bool on) {
+    recoverFile(kSettingsIni);
     std::string d = readFile(kSettingsIni);
     if (d.size() >= 65536) return false;
     mkdir("/atmosphere/config", 0777);
@@ -299,10 +301,7 @@ bool platUsb30(bool on) {
         if (!d.empty() && d.back() != '\n') d += '\n';
         d += "[usb]\n" + line;
     }
-    FILE* f = fopen(kSettingsIni, "wb");
-    if (!f) return false;
-    bool ok = fwrite(d.data(), 1, d.size(), f) == d.size();
-    ok = !fclose(f) && ok;
+    bool ok = writeFile(kSettingsIni, d);
     g_extrasAt = 0;
     return ok;
 }

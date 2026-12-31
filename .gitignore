@@ -11,3 +11,4 @@ sdroot/
 !switch/release/*.nsp
 .pio/
 cardputer/host/sim
+switch/tests/unit
