@@ -10,5 +10,6 @@ bool setEnabled(bool on);
 void armOnce();           // the next start only, whatever the switch says (restart asked over Wi-Fi)
 void begin(bool trial);   // once, when swmon starts; trial: an undervolt trial is under way
 void step();              // from the server loop
+bool active();            // presses are still to come
 void cancel();            // sleep or shutdown: let the controller go
 }

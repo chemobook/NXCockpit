@@ -715,7 +715,7 @@ void serverRun(volatile bool* running) {
             fds[n] = {c.fd, (short)(POLLIN | (c.out.empty() ? 0 : POLLOUT)), 0};
             idx[n++] = (int)i;
         }
-        int timeout = g_pair.watching() ? 50 : anyLive ? 100 : 250;
+        int timeout = g_pair.watching() || unlock::active() ? 50 : anyLive ? 100 : 250;
         int r = poll(fds, n, timeout);
         if (r < 0 && errno != EINTR) {
             platLog("poll failed, errno %d", errno);

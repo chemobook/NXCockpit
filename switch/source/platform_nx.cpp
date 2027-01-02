@@ -652,6 +652,35 @@ static u64 readButtons() {
     return b;
 }
 
+// Used while the lock screen is being skipped. HOME is not part of these states, so the virtual
+// controller is never taken for a person. Several samples: a short tap between two looks still counts.
+static bool g_inputHid = false;
+
+bool platUserInput() {
+    if (!g_inputHid) {
+        if (R_FAILED(hidInitialize())) return false;
+        hidInitializeTouchScreen();
+        g_inputHid = true;
+    }
+    static HidNpadHandheldState hh[16];
+    static HidNpadFullKeyState fk[16];
+    static HidNpadJoyDualState jd[16];
+    for (size_t i = 0, n = hidGetNpadStatesHandheld(HidNpadIdType_Handheld, hh, 16); i < n; i++)
+        if (hh[i].buttons) return true;
+    for (int id = HidNpadIdType_No1; id <= HidNpadIdType_No8; id++) {
+        for (size_t i = 0, n = hidGetNpadStatesFullKey((HidNpadIdType)id, fk, 16); i < n; i++)
+            if (fk[i].buttons) return true;
+        for (size_t i = 0, n = hidGetNpadStatesJoyDual((HidNpadIdType)id, jd, 16); i < n; i++)
+            if (jd[i].buttons) return true;
+    }
+    HidTouchScreenState touch = {};
+    return hidGetTouchScreenStates(&touch, 1) && touch.count > 0;
+}
+
+void platUserInputEnd() {
+    if (g_inputHid) { hidExit(); g_inputHid = false; }
+}
+
 void platPairWatch(bool on) {
     if (on && !g_hid) {
         Result rc = hidInitialize();
