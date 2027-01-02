@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-#define SWMON_VERSION "0.8.3"
+#define SWMON_VERSION "0.8.4"
 #define SWMON_API 1
 #define SWMON_HTTP_PORT 8765
 #define SWMON_BEACON_PORT 8766
@@ -138,6 +138,9 @@ bool platAppRunning();
 bool platPadOpen();
 bool platPadHome(bool down);
 void platPadClose();
+// A button, a stick or the screen is being used. Our own HOME presses do not count.
+bool platUserInput();
+void platUserInputEnd();
 void platPairWatch(bool on);                       // start/stop reading buttons
 bool platPairComboPressed();                       // ZL+ZR held and Minus pressed
 CheatResult platCheats(uint64_t appTid, CheatList& out, std::string& err);  // appTid from State, 0 = none

@@ -39,9 +39,17 @@ void finish(const char* why) {
     platLog("unlock: done after %d rounds (%s)", g_rounds, why);
 }
 
+// Somebody is at the console: from here a HOME press would throw them out of whatever they opened.
+bool userIsHere() {
+    if (!platUserInput()) return false;
+    finish("the controls are in use");
+    return true;
+}
+
 }  // namespace
 
 bool enabled() { return exists(kOn); }
+bool active() { return g_on; }
 
 bool setEnabled(bool on) {
     if (on) return touch(kOn);
@@ -64,6 +72,7 @@ void begin(bool trial) {
 void step() {
     if (!g_on) return;
     uint64_t now = platUptimeMs();
+    if (userIsHere()) return;
     if (now < g_next) return;
     if (platAppRunning()) return finish("a game is running");
     if (!g_open) {
@@ -72,6 +81,7 @@ void step() {
         platSleepMs(600);  // the system takes a moment to notice a new controller
     }
     for (int i = 0; i < kPresses; i++) {
+        if (userIsHere()) return;
         if (!platPadHome(true)) return finish("press failed");
         platSleepMs(80);
         platPadHome(false);
@@ -83,6 +93,7 @@ void step() {
 }
 
 void cancel() {
+    if (g_on) platUserInputEnd();
     if (g_open) platPadClose();
     g_open = false;
     g_on = false;

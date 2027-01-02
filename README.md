@@ -12,7 +12,7 @@ NXCockpit is a program on the console plus clients that talk to it over a small 
 
 | Part | What it is | State |
 |---|---|---|
-| [`switch/`](switch/) | **swmon**, a background program (sysmodule) on the Switch | version 0.8.3 |
+| [`switch/`](switch/) | **swmon**, a background program (sysmodule) on the Switch | version 0.8.4 |
 | [`cardputer/`](cardputer/) | pocket remote on Cardputer ADV | version 0.6.1 |
 | [`web/`](web/) | the same in a browser (English and Russian) | reading tested on a console (file from disk, Chrome); changes not tested |
 
@@ -30,7 +30,7 @@ Cheat files for the running game are read by Atmosphère from `/atmosphere/conte
 
 ### Past the lock screen
 
-After a cold start the Switch waits on its lock screen even with Screen Lock off, and a docked console that gets no press sleeps and leaves the network. Since 0.6.3 swmon can press HOME for you (never A, which could start a game), through a virtual controller that exists only for those seconds. It always does so after a restart asked over Wi-Fi and while an undervolt trial is under way. For every other start, turn on “Skip lock screen” in the Cardputer settings (`POST /api/v1/unlock {"enabled": true}`). Needs swmon autostart.
+After a cold start the Switch waits on its lock screen even with Screen Lock off, and a docked console that gets no press sleeps and leaves the network. Since 0.6.3 swmon can press HOME for you (never A, which could start a game), through a virtual controller that exists only for those seconds. Since 0.8.4 it stops at once when you press a button, move a stick or touch the screen. It always does so after a restart asked over Wi-Fi and while an undervolt trial is under way. For every other start, turn on “Skip lock screen” in the Cardputer settings (`POST /api/v1/unlock {"enabled": true}`). Needs swmon autostart.
 
 ### Undervolt
 

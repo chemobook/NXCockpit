@@ -185,7 +185,7 @@ Only the fields given are changed. `0` removes the override. Answer: `{"ok":true
 ### POST /api/v1/unlock (since 0.6.3, token)
 
 `{"enabled": true}`: after every start of the console swmon presses HOME (a virtual controller) until the
-lock screen is gone; stops if a game is running. Off by default; `GET /api/v1/state` reports it as `unlock`.
+lock screen is gone; stops if a game is running, and (since 0.8.4) as soon as a person uses a button, a stick or the touch screen. Off by default; `GET /api/v1/state` reports it as `unlock`.
 Whatever the switch says, the same happens once after `POST /api/v1/power {"reboot": true}` and while an
 undervolt trial is under way.
 
